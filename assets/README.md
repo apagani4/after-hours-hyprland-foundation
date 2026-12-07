@@ -10,3 +10,14 @@ asset to this directory.
 original procedural compositions authored for this project. They contain no
 third-party image, font file or traced artwork. The SVG is the editable source;
 the PNG files are raster exports for wallpaper backends that do not load SVG.
+
+## Phase 06 — environmental studies
+
+`backgrounds/nocturne-litho-*` is the discarded graphical evolution study. It
+adds printmaking hatch and grain but retains the previous band vocabulary.
+
+`backgrounds/pigment-room-*` is the selected Phase 06 study: original offline
+SVG compositions with irregular displaced brush forms, transparent pigment
+layers, restrained grain and complementary left/right framing. The SVG files
+are editable sources and the PNG files are raster exports. No third-party
+images, fonts or traced artwork are used.

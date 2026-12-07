@@ -69,6 +69,28 @@
 - [ ] Add robust input automation for launcher text and slider interaction.
 - [ ] Resolve the official Quickshell/Qt package alignment before production.
 
+## Phase 06 — refinement and character (current hypothesis)
+
+- [x] Compare a graphic Nocturne Litho study with a material Pigment Room
+      study using the same monitor framing.
+- [x] Select and install the original Pigment Room pair as offline-rendered
+      backgrounds, keeping both SVG sources and a reversible alternative.
+- [x] Reduce permanent diagnostic labels and give the compact bar a clearer
+      typographic scale and icon-led actions.
+- [x] Rank real desktop entries by name, generic name and keyword, with icon
+      fallback and one-shot asynchronous index refresh.
+- [x] Reorganize MIX around real PipeWire controls, context and session action
+      hierarchy.
+- [x] Add a single JSON preference surface shared by shell and wallpaper
+      helper, with an explicit override path for installed users.
+- [x] Capture and inspect empty, application, launcher, MIX, notification and
+      no-effects states on both monitors.
+- [x] Measure fresh idle CPU/RSS and repeated overlay cycles; document GPU and
+      VRAM attribution limits.
+- [ ] Confirm the direction with the owner before treating it as final.
+- [ ] Resolve the official Quickshell/Qt package alignment before production.
+- [ ] Add robust input automation for launcher text and slider interaction.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

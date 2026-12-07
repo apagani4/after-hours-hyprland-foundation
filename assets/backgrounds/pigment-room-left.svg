@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#17111f"/>
+      <stop offset=".48" stop-color="#27172e"/>
+      <stop offset="1" stop-color="#33203a"/>
+    </linearGradient>
+    <filter id="pigment" x="-12%" y="-12%" width="124%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".018 .09" numOctaves="3" seed="13" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper-grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="4" seed="19"/><feColorMatrix values="1 0 0 0 .03  0 1 0 0 .02  0 0 1 0 .02  0 0 0 .15 0"/></filter>
+    <radialGradient id="warm" cx=".56" cy=".24" r=".62"><stop stop-color="#f9db9b" stop-opacity=".30"/><stop offset="1" stop-color="#f9db9b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#paper)"/>
+  <ellipse cx="1060" cy="240" rx="680" ry="360" fill="url(#warm)"/>
+  <g filter="url(#pigment)" stroke-linecap="round" fill="none">
+    <path d="M-160 880C170 790 300 845 520 690S880 460 1240 580s510 45 790-140" stroke="#7c4f9d" stroke-width="190" opacity=".68"/>
+    <path d="M-120 926C190 828 340 900 570 744s360-195 670-95 480 60 760-120" stroke="#c45f75" stroke-width="42" opacity=".72"/>
+    <path d="M190 240C460 110 650 280 900 220s480-160 790 30" stroke="#3b8f91" stroke-width="150" opacity=".53"/>
+    <path d="M220 310C500 170 680 340 940 280s470-140 735 22" stroke="#e49a68" stroke-width="28" opacity=".78"/>
+    <path d="M-60 1050C300 920 500 1020 760 860s460-180 800-70 350 64 520-30" stroke="#23172d" stroke-width="210" opacity=".80"/>
+  </g>
+  <g fill="none" stroke-linecap="round" opacity=".52">
+    <path d="M60 910C330 805 430 865 650 720s400-187 640-98" stroke="#f6cf99" stroke-width="5"/>
+    <path d="M40 935C330 830 435 890 660 748s390-175 625-92" stroke="#f5ebf2" stroke-opacity=".25" stroke-width="3"/>
+    <path d="M220 188C470 86 680 245 900 196s462-148 776 32" stroke="#f5ebf2" stroke-opacity=".28" stroke-width="4"/>
+  </g>
+  <g fill="#f9db9b" opacity=".74"><circle cx="270" cy="160" r="5"/><circle cx="680" cy="420" r="3"/><circle cx="1120" cy="110" r="4"/><circle cx="1510" cy="430" r="3"/></g>
+  <rect width="1920" height="1080" filter="url(#paper-grain)" opacity=".18"/>
+</svg>

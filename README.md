@@ -43,16 +43,18 @@ reversible hypothesis rather than a final visual identity. See
 [`docs/audit/phase-04-desktop.md`](docs/audit/phase-04-desktop.md) and
 [`docs/decisions/0006-whole-desktop-composition.md`](docs/decisions/0006-whole-desktop-composition.md).
 
-Phase 05 replaces Ledger as the active hypothesis with `Nocturne Field`: a
-compact 56 px instrument line that separates the focused monitor from the
-secondary display, removes permanent branding and lets two original
-procedural backgrounds form a complementary environment. The launcher now
-uses real desktop-entry icons and keyboard selection; the Mix surface exposes
-real output/microphone mute, PipeWire volume, notifications, audio devices and
-session lock actions. Start the optional backgrounds with
-`scripts/background.sh start`. The study is deliberately reversible and is
-not an approved final identity; see
-[`docs/audit/phase-05-artistic-recomposition.md`](docs/audit/phase-05-artistic-recomposition.md).
+Phase 05 replaced Ledger as the active hypothesis with `Nocturne Field`: a
+compact instrument line that separates the focused monitor from the secondary
+display and removes permanent branding. Phase 06 keeps that useful structure
+but selects `Pigment Room` as a more material environmental study: two
+original offline-painted compositions, a larger and quieter information scale,
+icon-led shell actions, a ranked real launcher and a MIX surface with explicit
+control hierarchy. `Nocturne Field` and `Nocturne Litho` remain reversible
+background studies. Start the selected backgrounds with
+`scripts/background.sh start`; choose another set with
+`AFTER_HOURS_BACKGROUND_SET=nocturne-field scripts/background.sh start`. The
+direction remains a hypothesis pending owner review; see
+[`docs/audit/phase-06-refinement.md`](docs/audit/phase-06-refinement.md).
 
 ## Repository layout
 
@@ -85,9 +87,11 @@ The script does not change login, Hyprland, UWSM or system configuration.
 
 ## Current limitations
 
-This is the first composition release, not the final art-directed identity.
+This is an evolving composition release, not the final art-directed identity.
 Quickshell `0.3.2` is still pre-1.0 and the local package reports it was built
 against Qt `6.12.0` while the installed runtime is `6.12.1`; rebuild or package
 alignment is required before treating it as production-stable. MPRIS shows an
 empty state when no player is present, and notification rendering remains in
-SwayNC rather than being replaced by a new daemon.
+SwayNC rather than being replaced by a new daemon. The selected Pigment Room
+PNG exports are larger than the Phase 05 background pair; this cache cost is
+documented and may be revisited after owner review.

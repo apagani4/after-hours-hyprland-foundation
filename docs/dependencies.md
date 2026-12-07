@@ -47,3 +47,10 @@ or source-build dependency stacks would not improve the selected architecture.
 
 - `rsvg-convert` is only needed when regenerating the checked-in PNG exports
   from the original SVG background sources. It is not a runtime dependency.
+
+## Preferences
+
+The shell uses Quickshell `FileView` and `JsonAdapter`, available in the
+installed 0.3.x package, to read one small JSON document. No additional
+configuration framework is introduced. `jq` remains the only helper needed by
+the background script to read the selected background set and order monitors.

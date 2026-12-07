@@ -18,9 +18,20 @@ The host uses Hyprland's Lua configuration, so workspace clicks dispatch
 
 The active `field` composition is an exploratory combination of an ambient
 procedural environment, a compact instrument line and focused utility sheets.
-Tokens live in `Theme.qml`; no personal path, host identifier or simulated
-service value is embedded.
+Tokens live in `Theme.qml`; user-facing choices are loaded through
+`Preferences.qml` from `config/personal/preferences.json` (or an explicit
+`AFTER_HOURS_PREFERENCES` path). No personal path, host identifier or
+simulated service value is embedded.
+
+The launcher is backed by the live `DesktopEntries` model. It ranks name,
+generic name and keyword matches, uses theme icons when available and falls
+back to a quiet mark when an icon is absent. Quickshell 0.3.x can populate the
+desktop index after the first frame, so the shell listens to the documented
+change signal and performs one startup refresh rather than polling.
+
+`pigment-room` is the selected Phase 06 environment. `nocturne-field` and
+`nocturne-litho` remain available to the background helper for comparison.
 
 For live comparison, run `qs -p components/quickshell/study-rail.qml`,
-`study-ledger.qml` or `study-corner.qml`. `shell.qml` exposes the Phase 05
+`study-ledger.qml` or `study-corner.qml`. `shell.qml` exposes the Phase 06
 field study; the earlier compositions remain reversible studies.

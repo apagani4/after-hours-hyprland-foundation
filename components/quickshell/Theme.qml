@@ -1,6 +1,7 @@
 import QtQuick
 
 QtObject {
+    property var preferences
     // Shared design tokens. Components should express hierarchy with these
     // roles instead of inventing a new surface for every module.
     readonly property color inkDeep: "#120E1D"
@@ -27,10 +28,10 @@ QtObject {
     readonly property color accentAlt: rose
     readonly property color glow: gold
 
-    readonly property int barHeight: 56
-    readonly property int barInsetTop: 7
+    readonly property int barHeight: preferences ? preferences.barHeight : 58
+    readonly property int barInsetTop: preferences ? preferences.barInsetTop : 6
     readonly property int barInsetX: 20
-    readonly property int barContentHeight: 42
+    readonly property int barContentHeight: barHeight - (barInsetTop * 2)
     readonly property int railWidth: 74
     readonly property int edge: 16
     readonly property int radius: 2

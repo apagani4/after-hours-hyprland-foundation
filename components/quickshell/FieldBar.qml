@@ -26,45 +26,24 @@ Item {
         color: bar.theme.panel
     }
 
-    // Two offset marks act as a registration point, not a logo.
-    Rectangle {
-        x: bar.theme.barInsetX
-        y: 13
-        width: 5
-        height: 29
-        color: bar.theme.accent
-        rotation: -7
-    }
-    Rectangle {
-        x: bar.theme.barInsetX + 8
-        y: 15
-        width: 2
-        height: 25
-        color: bar.theme.glow
-        rotation: 7
-        opacity: 0.75
-    }
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: bar.theme.hairline
-    }
+    // A small registration mark gives the bar a physical beginning without
+    // turning the desktop into a branded product panel.
+    Rectangle { x: bar.theme.barInsetX; y: 13; width: 4; height: 30; color: bar.theme.accent; rotation: -7 }
+    Rectangle { x: bar.theme.barInsetX + 8; y: 15; width: 2; height: 25; color: bar.theme.glow; rotation: 7; opacity: 0.72 }
+    Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: bar.theme.hairline }
 
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: bar.theme.barInsetX + 28
         anchors.rightMargin: bar.theme.barInsetX
-        anchors.topMargin: 7
-        anchors.bottomMargin: 7
-        spacing: 18
+        anchors.topMargin: bar.theme.barInsetTop
+        anchors.bottomMargin: bar.theme.barInsetTop
+        spacing: 20
 
         Row {
-            Layout.preferredWidth: 296
+            Layout.preferredWidth: 306
             Layout.alignment: Qt.AlignVCenter
-            spacing: 3
-
+            spacing: 4
             Repeater {
                 model: 10
                 delegate: Item {
@@ -73,111 +52,118 @@ Item {
                     property bool active: bar.monitor && bar.monitor.activeWorkspace
                         && bar.monitor.activeWorkspace.id === workspaceId
                     property int windows: bar.workspaceWindows(workspaceId)
-                    width: 27
-                    height: 38
-
+                    width: 26
+                    height: 40
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 2
+                        y: 3
                         text: String(parent.workspaceId).padStart(2, "0")
                         color: parent.active ? bar.theme.paper : bar.theme.muted
-                        font.family: "Noto Sans Mono"
-                        font.pixelSize: 12
+                        font.family: "Noto Sans"
+                        font.pixelSize: parent.active ? 14 : 13
                         font.bold: parent.active
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        width: parent.active ? 22 : parent.windows > 0 ? 6 : 2
+                        width: parent.active ? 22 : parent.windows > 0 ? 7 : 2
                         height: parent.active ? 3 : 1
                         color: parent.active ? bar.theme.accent : parent.windows > 0 ? bar.theme.accentAlt : bar.theme.line
                     }
                     MouseArea {
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
+                        onEntered: parent.opacity = 0.72
+                        onExited: parent.opacity = 1
                         onClicked: bar.shell.dispatchWorkspace(parent.workspaceId)
                     }
                 }
             }
         }
 
-        Rectangle {
-            Layout.preferredWidth: 1
-            Layout.preferredHeight: 28
-            color: bar.theme.line
-        }
+        Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 30; color: bar.theme.line }
 
         Column {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             spacing: 1
             Text {
-                text: bar.shell.activePlayer
-                    ? (bar.shell.activePlayer.trackTitle || "Untitled")
-                    : (bar.focused ? "READY / FOCUSED" : "QUIET / SECONDARY")
+                text: bar.shell.preferences.showMedia && bar.shell.activePlayer
+                    ? (bar.shell.activePlayer.trackTitle || "Untitled") : "No track"
                 color: bar.shell.activePlayer ? bar.theme.paper : bar.theme.muted
                 font.family: "Noto Sans"
-                font.pixelSize: 13
+                font.pixelSize: 14
                 font.bold: !!bar.shell.activePlayer
                 elide: Text.ElideRight
                 width: parent.width
             }
             Text {
-                text: bar.shell.activePlayer
+                text: bar.shell.preferences.showMedia && bar.shell.activePlayer
                     ? (bar.shell.activePlayer.trackArtist || bar.shell.activePlayer.identity || "MPRIS")
-                    : (bar.monitor && bar.monitor.name ? bar.monitor.name : "DISPLAY")
+                    : (bar.focused ? "Workspace " + (bar.monitor && bar.monitor.activeWorkspace ? bar.monitor.activeWorkspace.id : "—") : "Secondary display")
                 color: bar.theme.muted
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 10
+                font.family: "Noto Sans"
+                font.pixelSize: 11
                 elide: Text.ElideRight
                 width: parent.width
             }
         }
 
         Column {
-            Layout.preferredWidth: 166
+            Layout.preferredWidth: 182
             Layout.alignment: Qt.AlignVCenter
             spacing: 1
             Text {
                 anchors.right: parent.right
                 text: bar.shell.clockTick >= 0 ? Qt.formatTime(new Date(), "hh:mm") : ""
                 color: bar.theme.paper
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 16
+                font.family: "Noto Sans"
+                font.pixelSize: 17
                 font.bold: true
             }
             Text {
                 anchors.right: parent.right
-                text: bar.shell.audioLabel + "  /  " + bar.shell.networkLabel
+                text: Qt.formatDate(new Date(), "ddd d MMM")
                 color: bar.theme.muted
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 9
-                elide: Text.ElideLeft
-                width: parent.width
+                font.family: "Noto Sans"
+                font.pixelSize: 11
             }
         }
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 88
+            Layout.preferredWidth: 72
             Layout.alignment: Qt.AlignVCenter
-            spacing: 14
-            Text {
-                text: "FIND"
-                color: bar.shell.launcherOpen ? bar.theme.accent : bar.theme.muted
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 10
-                font.bold: bar.shell.launcherOpen
-                MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: bar.shell.toggleLauncher() }
+            spacing: 16
+            Item {
+                width: 24
+                height: 34
+                Text { anchors.centerIn: parent; text: "⌕"; color: bar.shell.launcherOpen ? bar.theme.accent : bar.theme.paper; font.family: "Noto Sans"; font.pixelSize: 24 }
+                MouseArea { id: searchArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleLauncher() }
+                ToolTip.visible: searchArea.containsMouse
+                ToolTip.text: "Search applications"
             }
-            Text {
-                text: "MIX"
-                color: bar.shell.controlOpen ? bar.theme.glow : bar.theme.muted
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 10
-                font.bold: bar.shell.controlOpen
-                MouseArea { anchors.fill: parent; anchors.margins: -10; onClicked: bar.shell.toggleControl() }
+            Item {
+                width: 24
+                height: 34
+                Rectangle { x: 2; y: 9; width: 20; height: 2; color: bar.shell.controlOpen ? bar.theme.glow : bar.theme.paper }
+                Rectangle { x: 2; y: 16; width: 20; height: 2; color: bar.shell.controlOpen ? bar.theme.glow : bar.theme.paper }
+                Rectangle { x: 2; y: 23; width: 20; height: 2; color: bar.shell.controlOpen ? bar.theme.glow : bar.theme.paper }
+                Rectangle { x: bar.shell.controlOpen ? 15 : 7; y: 6; width: 3; height: 8; color: bar.theme.accent }
+                Rectangle { x: bar.shell.controlOpen ? 7 : 16; y: 13; width: 3; height: 8; color: bar.theme.accent }
+                Rectangle { x: bar.shell.controlOpen ? 16 : 9; y: 20; width: 3; height: 8; color: bar.theme.accent }
+                MouseArea { id: mixArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleControl() }
+                ToolTip.visible: mixArea.containsMouse
+                ToolTip.text: "Open mix"
             }
+        }
+
+        Row {
+            Layout.preferredWidth: 128
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 12
+            Text { text: bar.shell.audioLabel; color: bar.theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+            Text { visible: bar.shell.preferences.showNetwork; text: bar.shell.networkConnected ? "NET" : "OFF"; color: bar.shell.networkConnected ? bar.theme.muted : bar.theme.accent; font.family: "Noto Sans"; font.pixelSize: 11 }
         }
     }
 }

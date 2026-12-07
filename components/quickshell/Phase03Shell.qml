@@ -16,7 +16,8 @@ Scope {
     property bool launcherOpen: false
     property bool controlOpen: false
     property int clockTick: 0
-    property var theme: Local.Theme {}
+    property var preferences: Local.Preferences {}
+    property var theme: Local.Theme { preferences: root.preferences }
     property var applications: DesktopEntries.applications.values
     property var audioSink: Pipewire.defaultAudioSink
     property var audioSource: Pipewire.defaultAudioSource
@@ -25,13 +26,14 @@ Scope {
     property string audioLabel: audioSink && audioSink.audio
                               ? (audioSink.audio.muted ? "MUTED" : "VOL " + Math.round(audioSink.audio.volume * 100) + "%")
                               : "AUDIO —"
-    property string networkLabel: {
+    property bool networkConnected: {
         var devices = Networking.devices.values
         for (var i = 0; i < devices.length; ++i) {
-            if (devices[i].connected) return devices[i].name || "connected"
+            if (devices[i].connected) return true
         }
-        return "offline"
+        return false
     }
+    property string networkLabel: networkConnected ? "ONLINE" : "OFFLINE"
     property var activePlayer: {
         var players = Mpris.players.values
         for (var i = 0; i < players.length; ++i) {
@@ -114,6 +116,23 @@ Scope {
             if (root.audioSource) tracked.push(root.audioSource)
             return tracked
         }
+    }
+
+    // DesktopEntries is populated asynchronously on some 0.3.x builds. Keep
+    // the launcher reactive to the documented signal and perform one startup
+    // refresh only; this avoids a permanent polling loop.
+    Connections {
+        target: DesktopEntries
+        function onApplicationsChanged() {
+            root.applications = DesktopEntries.applications.values
+        }
+    }
+
+    Timer {
+        interval: 800
+        running: true
+        repeat: false
+        onTriggered: root.applications = DesktopEntries.applications.values
     }
 
     IpcHandler {

@@ -7,7 +7,8 @@ mode=${1:-status}
 case "$mode" in
   quickshell)
     pkill -x waybar 2>/dev/null || true
-    exec qs -n -d -p "$repo_dir/components/quickshell"
+    AFTER_HOURS_PREFERENCES="${AFTER_HOURS_PREFERENCES:-$repo_dir/config/personal/preferences.json}" \
+      exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)
     qs kill 2>/dev/null || true

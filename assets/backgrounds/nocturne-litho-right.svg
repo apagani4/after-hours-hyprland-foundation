@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#191224"/>
+      <stop offset=".5" stop-color="#37234f"/>
+      <stop offset="1" stop-color="#21152f"/>
+    </linearGradient>
+    <pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+      <path d="M0 0V16 M8 0V16" stroke="#ff956c" stroke-opacity=".13" stroke-width="2"/>
+    </pattern>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" seed="47"/><feColorMatrix values="1 0 0 0 .03  0 1 0 0 .01  0 0 1 0 .02  0 0 0 .13 0"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#ground)"/>
+  <path d="M0 330C220 250 420 350 640 290s450-100 680 12 360 84 640-60v315c-250 115-490 100-720-10s-440-70-650-15-380 18-590 75Z" fill="#d75b9e" fill-opacity=".29"/>
+  <path d="M-10 535C240 420 425 550 690 430s470-100 680-5 390 120 570-8" fill="none" stroke="#f9db9b" stroke-opacity=".37" stroke-width="10"/>
+  <path d="M-20 558C230 445 430 574 690 455s464-101 682-9 390 121 570-3" fill="none" stroke="#ff956c" stroke-opacity=".38" stroke-width="3"/>
+  <path d="M1090 -60C1340 65 1500 50 1930 0v180c-270 70-570 22-850-72Z" fill="#8355ba" fill-opacity=".45"/>
+  <path d="M-10 920C300 820 510 940 760 845s470-80 710 34 290 90 470 28v190H-10Z" fill="#120e1d" fill-opacity=".70"/>
+  <path d="M0 0H1920V1080H0Z" fill="url(#hatch)" opacity=".26"/>
+  <g fill="#f5ebf2" opacity=".54">
+    <circle cx="180" cy="160" r="2"/><circle cx="500" cy="120" r="3"/><circle cx="920" cy="220" r="2"/><circle cx="1340" cy="300" r="3"/><circle cx="1710" cy="170" r="2"/>
+  </g>
+  <rect width="1920" height="1080" filter="url(#grain)" opacity=".20"/>
+</svg>

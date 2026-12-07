@@ -11,15 +11,33 @@ Item {
     required property var applications
     property string search: ""
     property int selectedIndex: 0
+    property bool motionEnabled: !shell.preferences || shell.preferences.motion
+
     property var filteredApplications: {
         var source = overlay.applications || []
         var term = overlay.search.toLowerCase().trim()
-        var out = []
-        for (var i = 0; i < source.length && out.length < 14; ++i) {
+        var ranked = []
+        for (var i = 0; i < source.length; ++i) {
             var app = source[i]
-            var haystack = ((app.name || "") + " " + (app.genericName || "") + " " + (app.keywords || "")).toLowerCase()
-            if (!term || haystack.indexOf(term) >= 0) out.push(app)
+            var name = (app.name || "").toLowerCase()
+            var generic = (app.genericName || "").toLowerCase()
+            var rawKeywords = app.keywords || ""
+            var keywords = (rawKeywords instanceof Array ? rawKeywords.join(" ") : String(rawKeywords)).toLowerCase()
+            var haystack = name + " " + generic + " " + keywords
+            if (!term || haystack.indexOf(term) >= 0) {
+                var score = 0
+                if (term && name.indexOf(term) === 0) score += 30
+                else if (term && name.indexOf(term) >= 0) score += 20
+                else if (term && generic.indexOf(term) >= 0) score += 10
+                ranked.push({ app: app, score: score })
+            }
         }
+        ranked.sort(function(a, b) {
+            if (a.score !== b.score) return b.score - a.score
+            return (a.app.name || "").localeCompare(b.app.name || "")
+        })
+        var out = []
+        for (var j = 0; j < ranked.length && out.length < 14; ++j) out.push(ranked[j].app)
         return out
     }
 
@@ -32,53 +50,50 @@ Item {
 
     focus: shell.launcherOpen || shell.controlOpen
     Keys.onEscapePressed: { shell.closeOverlays(); event.accepted = true }
-
-    // Do not veil the whole monitor. The panel and focus state carry the
-    // interaction; the environmental composition remains visible.
     MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() }
 
     Rectangle {
         id: launcher
         visible: shell.launcherOpen
+        opacity: shell.launcherOpen ? 1 : 0
+        scale: shell.launcherOpen ? 1 : 0.985
         color: theme.panel
+        radius: 9
+        border.color: theme.line
+        border.width: 1
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.topMargin: 76
-        anchors.leftMargin: 54
-        width: Math.min(820, parent.width - 108)
-        height: Math.min(640, parent.height - 98)
+        anchors.leftMargin: 48
+        width: Math.min(780, parent.width - 96)
+        height: Math.min(700, parent.height - 98)
+        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.accent }
-        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 1; color: theme.hairline }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.accent; radius: 2 }
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 28
             anchors.leftMargin: 34
-            spacing: 16
-
+            spacing: 14
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "INDEX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true }
-                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Text { text: "INDEX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
+                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             }
-            Text {
-                text: "Find a place to begin."
-                color: theme.muted
-                font.family: "Noto Sans"
-                font.pixelSize: 12
-            }
+            Text { text: "Search by name, description, or keyword."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13 }
             TextField {
                 id: search
                 Layout.fillWidth: true
-                Layout.preferredHeight: 56
+                Layout.preferredHeight: 58
                 placeholderText: "Search applications"
                 color: theme.ink
                 placeholderTextColor: theme.muted
                 font.family: "Noto Sans"
                 font.pixelSize: 19
                 leftPadding: 16
-                background: Rectangle { color: theme.darkPlum; border.color: theme.accentAlt; border.width: 1; radius: theme.radius }
+                background: Rectangle { color: theme.darkPlum; border.color: theme.accentAlt; border.width: 1; radius: 6 }
                 onTextChanged: { overlay.search = text; overlay.selectedIndex = 0 }
                 Keys.onDownPressed: { overlay.selectedIndex = Math.min(overlay.selectedIndex + 1, overlay.filteredApplications.length - 1); event.accepted = true }
                 Keys.onUpPressed: { overlay.selectedIndex = Math.max(overlay.selectedIndex - 1, 0); event.accepted = true }
@@ -87,8 +102,8 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "APPLICATIONS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; Layout.fillWidth: true }
-                Text { text: overlay.filteredApplications.length + " AVAILABLE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Text { text: "APPLICATIONS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
+                Text { text: overlay.filteredApplications.length + " RESULTS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             }
             ListView {
                 id: results
@@ -101,85 +116,109 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
+                    property string iconSource: modelData.icon && Quickshell.hasThemeIcon(modelData.icon)
+                        ? Quickshell.iconPath(modelData.icon) : ""
                     width: ListView.view.width
-                    height: 54
+                    height: 58
+                    radius: 5
                     color: index === overlay.selectedIndex ? theme.panelRaised : "transparent"
-                    Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: index === overlay.selectedIndex ? 4 : 1; color: theme.accent }
+                    Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: index === overlay.selectedIndex ? 4 : 1; color: theme.accent; radius: 2 }
                     IconImage {
                         anchors.left: parent.left
                         anchors.leftMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 28
-                        height: 28
-                        source: modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
-                        opacity: status === Image.Ready ? 1 : 0
+                        width: 30
+                        height: 30
+                        source: parent.iconSource
+                        visible: parent.iconSource.length > 0
                     }
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 60
+                        anchors.leftMargin: 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "·"
+                        color: theme.accent
+                        font.family: "Noto Sans"
+                        font.pixelSize: 26
+                        visible: parent.iconSource.length === 0
+                    }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 64
+                        anchors.right: parent.right
+                        anchors.rightMargin: 170
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.name
                         color: theme.ink
                         font.family: "Noto Sans"
-                        font.pixelSize: 14
+                        font.pixelSize: 15
+                        elide: Text.ElideRight
                     }
                     Text {
                         anchors.right: parent.right
-                        anchors.rightMargin: 14
+                        anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.genericName || modelData.id
                         color: theme.muted
-                        font.family: "Noto Sans Mono"
-                        font.pixelSize: 10
+                        font.family: "Noto Sans"
+                        font.pixelSize: 11
+                        elide: Text.ElideLeft
+                        width: 145
+                        horizontalAlignment: Text.AlignRight
                     }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onEntered: overlay.selectedIndex = index
                         onClicked: { modelData.execute(); overlay.shell.closeOverlays() }
                     }
                 }
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Beginning)
             }
-            Text { text: "↑ ↓  MOVE     ENTER  OPEN"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+            Text { text: "↑ ↓  MOVE     ENTER  OPEN"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
         }
     }
 
     Rectangle {
         id: controls
         visible: shell.controlOpen
+        opacity: shell.controlOpen ? 1 : 0
+        scale: shell.controlOpen ? 1 : 0.985
         color: theme.panel
+        radius: 9
+        border.color: theme.line
+        border.width: 1
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 70
-        anchors.rightMargin: 34
-        width: Math.min(470, parent.width - 68)
-        height: Math.min(610, parent.height - 86)
+        anchors.rightMargin: 28
+        width: Math.min(500, parent.width - 56)
+        height: Math.min(650, parent.height - 86)
+        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.glow }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.glow; radius: 2 }
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 28
             anchors.leftMargin: 34
-            spacing: 16
-
+            spacing: 15
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "MIX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true }
-                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Text { text: "MIX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
+                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             }
-            Text { text: "Sound, attention, and the room."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12 }
+            Text { text: "Sound and attention, in one place."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13 }
 
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "MUTED" : "OUTPUT"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; Layout.fillWidth: true }
-                Text { text: shell.audioLabel; color: theme.paper; font.family: "Noto Sans Mono"; font.pixelSize: 18; font.bold: true }
+                Text { text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "OUTPUT MUTED" : "OUTPUT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
+                Text { text: shell.audioLabel; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 19; font.bold: true }
             }
             Slider {
                 id: volumeSlider
                 Layout.fillWidth: true
-                Layout.preferredHeight: 28
+                Layout.preferredHeight: 34
                 from: 0
                 to: 1
                 value: shell.audioVolume
@@ -189,50 +228,52 @@ Item {
                     y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
                     width: volumeSlider.availableWidth
                     height: 8
-                    Rectangle { anchors.fill: parent; color: theme.darkPlum }
-                    Rectangle { width: parent.width * volumeSlider.visualPosition; height: parent.height; color: theme.coral }
-                    Rectangle { x: parent.width * volumeSlider.visualPosition; width: 2; height: parent.height; color: theme.gold }
+                    Rectangle { anchors.fill: parent; color: theme.darkPlum; radius: 4 }
+                    Rectangle { width: parent.width * volumeSlider.visualPosition; height: parent.height; color: theme.coral; radius: 4 }
                 }
-                handle: Rectangle { x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width); y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2; width: 14; height: 22; color: theme.paper; border.color: theme.coral; border.width: 2; radius: 1 }
+                handle: Rectangle { x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width); y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2; width: 14; height: 24; color: theme.paper; border.color: theme.coral; border.width: 2; radius: 2 }
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 38
-                    color: "transparent"
+                    height: 40
+                    color: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? theme.panelRaised : "transparent"
                     border.color: theme.line
                     border.width: 1
-                    Text { anchors.centerIn: parent; text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "UNMUTE OUTPUT" : "MUTE OUTPUT"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.toggleAudioMute() }
+                    radius: 4
+                    Text { anchors.centerIn: parent; text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "UNMUTE OUTPUT" : "MUTE OUTPUT"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.toggleAudioMute() }
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 38
-                    color: "transparent"
+                    height: 40
+                    color: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? theme.panelRaised : "transparent"
                     border.color: theme.line
                     border.width: 1
-                    Text { anchors.centerIn: parent; text: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "UNMUTE MIC" : "MUTE MIC"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.toggleMicrophoneMute() }
+                    radius: 4
+                    Text { anchors.centerIn: parent; text: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "UNMUTE MIC" : "MUTE MIC"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.toggleMicrophoneMute() }
                 }
             }
 
             Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 18
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "NETWORK"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    Text { text: shell.networkLabel; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14 }
+                    Text { text: "NETWORK"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    Text { text: shell.networkLabel; color: shell.networkConnected ? theme.paper : theme.accent; font.family: "Noto Sans"; font.pixelSize: 15; font.bold: true }
                 }
                 Column {
                     Layout.fillWidth: true
-                    Text { text: "DISPLAYS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    Text { text: Quickshell.screens.length + " ACTIVE"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14 }
+                    Text { text: "DISPLAYS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    Text { text: Quickshell.screens.length + " ACTIVE"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 15; font.bold: true }
                 }
             }
+            Text { text: shell.activePlayer ? "Playing · " + (shell.activePlayer.trackTitle || "Untitled") : "No media session"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -242,8 +283,9 @@ Item {
                     color: "transparent"
                     border.color: theme.line
                     border.width: 1
-                    Text { anchors.centerIn: parent; text: "NOTIFICATIONS"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.openNotifications() }
+                    radius: 4
+                    Text { anchors.centerIn: parent; text: "NOTIFICATIONS"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.openNotifications() }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -251,23 +293,18 @@ Item {
                     color: "transparent"
                     border.color: theme.line
                     border.width: 1
-                    Text { anchors.centerIn: parent; text: "AUDIO DEVICES"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.openAudioMixer() }
+                    radius: 4
+                    Text { anchors.centerIn: parent; text: "AUDIO DEVICES"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.openAudioMixer() }
                 }
             }
-            RowLayout {
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 10
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 42
-                    color: "transparent"
-                    border.color: theme.line
-                    border.width: 1
-                    Text { anchors.centerIn: parent; text: "LOCK SESSION"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.lockSession() }
-                }
-                Text { text: shell.focusedWorkspaceLabel; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                height: 44
+                color: theme.accent
+                radius: 4
+                Text { anchors.centerIn: parent; text: "LOCK SESSION"; color: theme.inkDeep; font.family: "Noto Sans"; font.pixelSize: 11; font.bold: true }
+                MouseArea { anchors.fill: parent; onClicked: shell.lockSession() }
             }
         }
     }
