@@ -51,5 +51,6 @@ host snapshots. Local commits are allowed; remote publication is not.
   local commit.
 - Overwrite `informe.txt` with the results of the current mission.
 - Keep `/informe.txt` in `.gitignore` and verify that it is not tracked by Git.
-- The chat response must contain only a brief summary and the report location.
+- The final Codex response must also include the complete current report, in
+  addition to the report location.
 - Never include credentials or secrets in the report.

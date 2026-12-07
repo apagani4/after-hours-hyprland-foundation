@@ -6,8 +6,21 @@
 - [x] Execute an isolated QtQuick prototype and keep Waybar as fallback.
 - [x] Capture three visual directions without changing the active shell.
 - [x] Establish centralized prototype tokens and measure local client cost.
-- [ ] Port the selected prototype to the installed Quickshell package after
-      interactive installation approval is available.
+- [x] Port the selected study to the installed Quickshell package in an
+      isolated native shell.
+
+## Phase 02 — native shell and first functional release
+
+- [x] Verify official Quickshell installation and available modules.
+- [x] Implement the isolated multi-monitor Quickshell shell.
+- [x] Bind workspaces, PipeWire, networking, MPRIS, desktop entries and the
+      existing notification service.
+- [x] Keep Waybar as a switchable fallback and measure both clients.
+- [x] Audit distributable files and prepare the local GitHub preflight.
+- [ ] Resolve the local Quickshell/Qt package alignment warning.
+- [ ] Add session-level autostart only after explicit user approval.
+- [ ] Perform microphone, screen-sharing, lock/unlock and fullscreen-VRR tests.
+- [ ] Choose the next art direction after reviewing the native captures.
 
 ## Foundation — current
 
@@ -18,13 +31,13 @@
 - [x] Smoke-test Wayland screenshot and clipboard paths.
 - [x] Create a minimal Waybar prototype without making it the final UI.
 
-## Architecture prototype
+## Architecture prototype — historical checklist
 
-- [ ] Install/pin Quickshell only after documenting its dependency delta.
-- [ ] Build equivalent clock/workspace/audio/network prototypes on Quickshell
+- [x] Install and document Quickshell's dependency delta.
+- [x] Build equivalent clock/workspace/audio/network surfaces on Quickshell
       and Waybar.
-- [ ] Measure idle and animation behavior with a repeatable protocol.
-- [ ] Decide the final shell and record the decision revision.
+- [x] Measure idle behavior with a repeatable protocol.
+- [x] Record the Phase 02 implementation decision.
 
 ## System foundation
 

@@ -5,17 +5,12 @@ Linux and CachyOS. The visual language is inspired by night jazz, urban
 illustration, collage, printmaking, and controlled dark glass — not a clone of
 any reference configuration.
 
-## Phase 1 status
+## Foundation status
 
-The live PCCASA session now uses explicit dual-monitor modes:
-
-- DP-1 / Lenovo C24-20: `1920x1080@74.97`, left, VRR disabled.
-- DP-3 / LG UltraGear: `1920x1080@143.98`, right and primary, fullscreen-only
-  VRR policy (`vrr=2`).
-- Workspaces 1–5 are persistent on DP-3; 6–10 are persistent on DP-1.
-
-The active session is launched through UWSM from Plasma Login Manager. No
-login method was changed. See [the audit](docs/audit/phase-1-foundation.md)
+The portable baseline supports explicit dual-monitor modes, a primary output,
+per-monitor VRR policy and workspace ownership through a local hardware
+profile. The active login path remains unchanged and is managed by the host's
+existing UWSM integration. See [the audit](docs/audit/phase-1-foundation.md)
 and [the architecture decision](docs/decisions/0001-shell-architecture.md).
 
 Phase 01 visual and architecture exploration adds an executable QtQuick study
@@ -25,11 +20,18 @@ the expressive primary shell, Waybar as fallback, and independent utilities
 where they are simpler. See [ADR 0003](docs/decisions/0003-shell-architecture-phase-01.md)
 and [the phase audit](docs/audit/phase-2-architecture-visual.md).
 
+Phase 02 adds the first native Quickshell shell in
+[`components/quickshell/`](components/quickshell/), with reactive monitor,
+Hyprland workspace, MPRIS, PipeWire, NetworkManager and desktop-entry
+bindings. Waybar remains available as a fallback. See
+[`docs/audit/phase-02-native-shell.md`](docs/audit/phase-02-native-shell.md)
+and [`docs/decisions/0004-native-shell.md`](docs/decisions/0004-native-shell.md).
+
 ## Repository layout
 
 ```text
 config/       portable Hyprland and component configuration
-hardware/     host adaptations and examples
+hardware/     host adaptations and generic examples
 personal/     user-owned choices, never required by the base install
 components/   future shell, notifications, launcher and control surfaces
 scripts/      install, rollback and diagnostics
@@ -42,13 +44,22 @@ assets/       publishable assets with provenance records
 ## Safety
 
 The repository does not replace the live configuration automatically. The
-installer supports `--dry-run`, creates timestamped backups, and has a paired
-rollback path. Read the scripts and documentation before applying changes.
+installer supports `--dry-run`, optionally installs the shell with `--shell`,
+creates timestamped backups, and has a paired rollback path. Read the scripts
+and documentation before applying changes.
+
+## Activation and fallback
+
+The shell is isolated from the active Hyprland configuration. From the
+repository root, use `scripts/shell-mode.sh quickshell` to start it, `waybar`
+to switch to the fallback, `stop` to stop both, or `status` to inspect them.
+The script does not change login, Hyprland, UWSM or system configuration.
 
 ## Current limitations
 
-This phase establishes the foundation; it does not implement the final
-art-directed shell. Clipboard history, a dedicated lock/idle policy, audio
-input UI, and framework prototypes beyond the Waybar smoke test remain open
-work. The keyboard layout remains the existing `us` setting until the physical
-layout is confirmed.
+This is the first functional release, not the final art-directed shell.
+Quickshell `0.3.2` is still pre-1.0 and the local package reports it was built
+against Qt `6.12.0` while the installed runtime is `6.12.1`; rebuild or package
+alignment is required before treating it as production-stable. MPRIS shows an
+empty state when no player is present, and notification rendering remains in
+SwayNC rather than being replaced by a new daemon.

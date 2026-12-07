@@ -2,6 +2,7 @@
 set -euo pipefail
 
 target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland"
+shell_target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/after-hours"
 backup_root="${XDG_STATE_HOME:-$HOME/.local/state}/after-hours-hyprland/backups"
 backup_dir="${1:-}"
 if [[ -z "$backup_dir" ]]; then
@@ -11,6 +12,22 @@ fi
 printf 'Restore %s to %s? [y/N] ' "$backup_dir" "$target_dir"
 read -r answer
 [[ "$answer" == y || "$answer" == Y ]] || exit 0
-mkdir -p "$target_dir"
-cp -a "$backup_dir/." "$target_dir/"
+if [[ -f "$backup_dir/target-absent" ]]; then
+  rm -rf "$target_dir"
+elif [[ -d "$backup_dir/config" ]]; then
+  rm -rf "$target_dir"
+  mkdir -p "$target_dir"
+  cp -a "$backup_dir/config/." "$target_dir/"
+else
+  # Backward compatibility with backups created before the optional shell.
+  mkdir -p "$target_dir"
+  cp -a "$backup_dir/." "$target_dir/"
+fi
+if [[ -f "$backup_dir/shell-absent" ]]; then
+  rm -rf "$shell_target"
+elif [[ -d "$backup_dir/quickshell" ]]; then
+  rm -rf "$shell_target"
+  mkdir -p "$shell_target"
+  cp -a "$backup_dir/quickshell/." "$shell_target/"
+fi
 printf 'Restored portable configuration.\n'
