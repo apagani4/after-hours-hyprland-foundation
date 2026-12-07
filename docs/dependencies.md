@@ -26,3 +26,16 @@
 AGS/Astal and Eww were not added. No exact package candidates were available
 in the configured official repositories during this phase, and installing AUR
 or source-build dependency stacks would not improve the selected architecture.
+
+## Phase 04 desktop profiles
+
+- Kitty is an optional terminal profile. It is copied only with
+  `scripts/install.sh --desktop`; the user's terminal choice remains portable
+  configuration, not a hard-coded shell dependency.
+- SwayNC is reused as the notification daemon. The project supplies a scoped
+  JSON/CSS profile rather than replacing the daemon or changing a global GTK
+  theme.
+- Fastfetch is an optional presentation profile and does not participate in
+  shell runtime logic.
+- No global Qt or GTK theme was changed. That avoids coupling GNOME and KDE to
+  this project and keeps the desktop profile reversible.

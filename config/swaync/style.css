@@ -1,0 +1,58 @@
+:root {
+  --cc-bg: rgba(18, 14, 29, 0.97);
+  --noti-bg: 38, 27, 50;
+  --noti-bg-alpha: 0.98;
+  --noti-border-color: rgba(249, 219, 155, 0.36);
+  --noti-bg-hover: rgba(55, 35, 79, 0.98);
+  --text-color: #f5ebf2;
+  --text-color-disabled: rgba(245, 235, 242, 0.55);
+  --border-radius: 2px;
+  --border: 1px solid var(--noti-border-color);
+  --hover-transition: background 0.16s ease-in-out;
+}
+
+* { font-family: "Noto Sans", sans-serif; font-size: 13px; }
+notificationwindow, blankwindow { background: transparent; }
+
+.notification-row { background: none; outline: none; }
+.notification-row:focus { background: rgba(131, 85, 186, 0.18); }
+.notification-row .notification-background { padding: 6px 12px; }
+.notification-row .notification-background .notification {
+  border-radius: var(--border-radius);
+  border: var(--border);
+  border-left: 4px solid #ff956c;
+  padding: 0;
+  background: rgba(var(--noti-bg), var(--noti-bg-alpha));
+}
+.notification-row .notification-background .notification .notification-default-action {
+  padding: 4px;
+  margin: 0;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+  color: var(--text-color);
+  border-radius: var(--border-radius);
+}
+.notification-row .notification-background .notification .notification-default-action:hover { background: var(--noti-bg-hover); }
+.notification-content { padding: 10px 12px; }
+.notification-content .summary { color: #f9db9b; font-weight: 700; }
+.notification-content .body { color: #f5ebf2; }
+.notification-content .time { color: #d75b9e; }
+.close-button { background: rgba(255, 149, 108, 0.2); color: #f5ebf2; border-radius: 100%; border: none; box-shadow: none; }
+.floating-notifications { background: transparent; }
+.floating-notifications .notification { box-shadow: none; }
+
+.control-center {
+  background: var(--cc-bg);
+  color: var(--text-color);
+  border: 1px solid rgba(245, 235, 242, 0.34);
+  border-right: none;
+  border-radius: var(--border-radius) 0 0 var(--border-radius);
+  padding: 14px;
+}
+.control-center .control-center-list { background: transparent; }
+.control-center .control-center-list .notification { box-shadow: none; }
+.widget { margin: 8px; padding: 8px; border-radius: var(--border-radius); }
+.widget-title > label { color: #d75b9e; font-size: 14px; font-weight: 700; }
+.widget-title > button { background: transparent; border: 1px solid rgba(245, 235, 242, 0.28); border-radius: var(--border-radius); color: #f5ebf2; padding: 5px 9px; }
+.widget-dnd label { color: #f9db9b; }

@@ -113,14 +113,14 @@ Scope {
             color: "transparent"
             anchors {
                 top: root.study !== "corner"
-                left: root.study === "rail"
+                left: root.study !== "rail"
                 right: root.study !== "rail"
                 bottom: root.study === "rail" || root.study === "corner"
             }
             margins {
-                top: root.study === "corner" ? 0 : 10
-                left: root.study === "rail" ? 10 : 16
-                right: root.study === "rail" ? 0 : 16
+                top: 0
+                left: root.study === "rail" ? 10 : 0
+                right: root.study === "rail" ? 0 : 0
                 bottom: root.study === "corner" ? 16 : 0
             }
             implicitWidth: root.study === "rail" ? root.theme.railWidth

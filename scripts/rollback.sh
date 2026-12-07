@@ -3,6 +3,7 @@ set -euo pipefail
 
 target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland"
 shell_target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/after-hours"
+desktop_target="${XDG_CONFIG_HOME:-$HOME/.config}"
 backup_root="${XDG_STATE_HOME:-$HOME/.local/state}/after-hours-hyprland/backups"
 backup_dir="${1:-}"
 if [[ -z "$backup_dir" ]]; then
@@ -29,5 +30,18 @@ elif [[ -d "$backup_dir/quickshell" ]]; then
   rm -rf "$shell_target"
   mkdir -p "$shell_target"
   cp -a "$backup_dir/quickshell/." "$shell_target/"
+fi
+if [[ -d "$backup_dir/desktop" ]]; then
+  while IFS= read -r -d '' backup; do
+    relative=${backup#"$backup_dir/desktop/"}
+    target="$desktop_target/$relative"
+    if [[ "$backup" == *.absent ]]; then
+      target="${target%.absent}"
+      rm -f "$target"
+    else
+      mkdir -p "$(dirname "$target")"
+      cp -a "$backup" "$target"
+    fi
+  done < <(find "$backup_dir/desktop" -type f -print0)
 fi
 printf 'Restored portable configuration.\n'

@@ -3,19 +3,23 @@ set -euo pipefail
 
 dry_run=0
 install_shell=0
+install_desktop=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --shell) install_shell=1 ;;
-    *) printf 'Usage: %s [--dry-run] [--shell]\n' "$0" >&2; exit 2 ;;
+    --desktop) install_desktop=1 ;;
+    *) printf 'Usage: %s [--dry-run] [--shell] [--desktop]\n' "$0" >&2; exit 2 ;;
   esac
 done
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland"
 shell_target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/after-hours"
+desktop_target="${XDG_CONFIG_HOME:-$HOME/.config}"
 backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/after-hours-hyprland/backups/$(date -u +%Y%m%dT%H%M%SZ)"
 config_backup_dir="$backup_dir/config"
+desktop_backup_dir="$backup_dir/desktop"
 target_existed=0
 shell_existed=0
 [[ -e "$target_dir" ]] && target_existed=1
@@ -25,6 +29,7 @@ printf 'Target: %s\n' "$target_dir"
 printf 'Backup: %s\n' "$backup_dir"
 printf 'Mode: %s\n' "$([[ $dry_run -eq 1 ]] && echo simulation || echo apply)"
 printf 'Shell: %s\n' "$([[ $install_shell -eq 1 ]] && echo enabled || echo skipped)"
+printf 'Desktop profiles: %s\n' "$([[ $install_desktop -eq 1 ]] && echo enabled || echo skipped)"
 
 if (( dry_run )); then exit 0; fi
 mkdir -p "$backup_dir" "$target_dir"
@@ -43,5 +48,19 @@ if (( install_shell )); then
     touch "$backup_dir/shell-absent"
   fi
   cp -a "$repo_dir/components/quickshell/." "$shell_target/"
+fi
+if (( install_desktop )); then
+  while IFS= read -r -d '' relative; do
+    source="$repo_dir/config/$relative"
+    target="$desktop_target/$relative"
+    backup="$desktop_backup_dir/$relative"
+    mkdir -p "$(dirname "$backup")" "$(dirname "$target")"
+    if [[ -e "$target" ]]; then
+      cp -a "$target" "$backup"
+    else
+      touch "$backup.absent"
+    fi
+    cp -a "$source" "$target"
+  done < <(find "$repo_dir/config/kitty" "$repo_dir/config/swaync" "$repo_dir/config/fastfetch" -type f -print0 | sed -z "s#^$repo_dir/config/##")
 fi
 printf 'Installed portable configuration. The live Hyprland config was not replaced.\n'

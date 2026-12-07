@@ -1,0 +1,23 @@
+{
+  "logo": {
+    "type": "builtin",
+    "source": "CachyOS_small",
+    "color": { "1": "38;2;131;85;186", "2": "38;2;215;91;158", "3": "38;2;255;149;108" },
+    "padding": { "right": 3 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "38;2;234;165;203", "title": "38;2;255;149;108", "output": "38;2;249;219;155" }
+  },
+  "modules": [
+    "title", "separator",
+    { "type": "os", "key": "Sistema" },
+    { "type": "de", "key": "Escritorio" },
+    { "type": "wm", "key": "Compositor" },
+    { "type": "cpu", "key": "CPU" },
+    { "type": "gpu", "key": "GPU" },
+    { "type": "memory", "key": "RAM" },
+    { "type": "disk", "key": "Disco" },
+    "break", { "type": "colors", "symbol": "circle" }
+  ]
+}

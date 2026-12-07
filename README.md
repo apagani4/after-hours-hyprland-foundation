@@ -35,6 +35,14 @@ are explorations, not accumulated runtime widgets. See
 [`prototypes/composition/README.md`](prototypes/composition/README.md) and
 [`docs/audit/phase-03-composition.md`](docs/audit/phase-03-composition.md).
 
+Phase 04 treats the shell, windows, terminal and notifications as one desktop
+composition. The current Ledger revision uses a 72 px editorial band with
+reserved panel space, a focused-monitor launcher/control sheet, warm window
+borders, a portable Kitty profile and a scoped SwayNC theme. It remains a
+reversible hypothesis rather than a final visual identity. See
+[`docs/audit/phase-04-desktop.md`](docs/audit/phase-04-desktop.md) and
+[`docs/decisions/0006-whole-desktop-composition.md`](docs/decisions/0006-whole-desktop-composition.md).
+
 ## Repository layout
 
 ```text
@@ -52,9 +60,10 @@ assets/       publishable assets with provenance records
 ## Safety
 
 The repository does not replace the live configuration automatically. The
-installer supports `--dry-run`, optionally installs the shell with `--shell`,
-creates timestamped backups, and has a paired rollback path. Read the scripts
-and documentation before applying changes.
+installer supports `--dry-run`, optionally installs the shell with `--shell`
+and the portable desktop profiles with `--desktop`, creates timestamped
+backups, and has a paired rollback path. Read the scripts and documentation
+before applying changes.
 
 ## Activation and fallback
 

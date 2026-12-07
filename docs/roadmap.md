@@ -22,7 +22,7 @@
 - [ ] Perform microphone, screen-sharing, lock/unlock and fullscreen-VRR tests.
 - [x] Review the native composition critically before extending it.
 
-## Phase 03 — composition and identity (current)
+## Phase 03 — composition and identity
 
 - [x] Read the owner-provided artistic direction and preserve its distinctions
       between confirmed preferences, prior decisions and hypotheses.
@@ -35,6 +35,22 @@
       blur or decorative animation.
 - [x] Repeat the Quickshell/Waybar resource comparison with a longer sample.
 - [ ] Confirm the visual direction with the owner before treating it as final.
+
+## Phase 04 — desktop as a whole (current)
+
+- [x] Review the Ledger hypothesis against live layout and captures.
+- [x] Reserve panel space correctly on both monitors.
+- [x] Recompose the bar, launcher and control room as an editorial desktop
+      rather than independent repeated widgets.
+- [x] Integrate scoped Kitty and SwayNC profiles without changing global
+      desktop themes.
+- [x] Add portable desktop-profile installation and rollback.
+- [x] Compare Quickshell and Waybar under a repeatable local protocol.
+- [x] Capture clean real desktop states at full monitor resolution.
+- [ ] Resolve official Quickshell/Qt package alignment before production use.
+- [ ] Confirm the visual direction with the owner before making it permanent.
+- [ ] Validate real game fullscreen/VRR, microphone, lock/unlock and portal
+      sharing interactively.
 
 ## Foundation — current
 

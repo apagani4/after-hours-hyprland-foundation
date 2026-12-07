@@ -5,7 +5,6 @@ import Quickshell
 
 Item {
     id: overlay
-
     required property var shell
     required property var theme
     required property var applications
@@ -26,71 +25,71 @@ Item {
     focus: shell.launcherOpen || shell.controlOpen
     Keys.onEscapePressed: { shell.closeOverlays(); event.accepted = true }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(0.071, 0.055, 0.114, 0.78)
-        MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() }
-    }
+    Rectangle { anchors.fill: parent; color: overlay.theme.overlayDim; MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() } }
 
     Rectangle {
         id: launcher
         visible: shell.launcherOpen
-        color: theme.background
-        border.color: theme.accentAlt
+        color: theme.panel
+        border.color: theme.line
         border.width: 1
-        radius: study === "rail" ? 0 : theme.radius
-        anchors.top: study === "corner" ? undefined : parent.top
-        anchors.bottom: study === "rail" || study === "corner" ? parent.bottom : undefined
-        anchors.left: study === "rail" || study === "corner" ? parent.left : undefined
-        anchors.horizontalCenter: study === "ledger" ? parent.horizontalCenter : undefined
-        anchors.topMargin: study === "corner" ? 0 : study === "rail" ? 34 : 78
-        anchors.bottomMargin: study === "rail" ? 34 : study === "corner" ? 108 : 0
-        anchors.leftMargin: study === "corner" ? 18 : 0
-        width: study === "rail" ? 600 : study === "corner" ? Math.min(650, parent.width - 420) : Math.min(650, parent.width - 80)
-        height: study === "corner" ? 420 : study === "rail" ? parent.height - 68 : Math.min(520, parent.height - 110)
-
+        radius: 2
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 94
+        anchors.leftMargin: Math.max(36, parent.width * 0.13)
+        width: Math.min(780, parent.width - 180)
+        height: Math.min(600, parent.height - 132)
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 4; color: theme.accent }
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: study === "rail" ? 28 : 22
-            spacing: 12
-            Text { text: study === "rail" ? "FIND / INDEX" : "FIND A PLACE TO BEGIN"; color: theme.accentAlt; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1.8 }
+            anchors.margins: 28
+            anchors.leftMargin: 34
+            spacing: 15
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "FIND / INDEX"; color: theme.accentAlt; font.family: "Noto Sans"; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1.8; Layout.fillWidth: true }
+                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+            }
             TextField {
                 id: search
                 Layout.fillWidth: true
+                Layout.preferredHeight: 58
                 placeholderText: "Search applications…"
                 color: theme.ink
                 placeholderTextColor: theme.muted
-                font.pixelSize: 19
-                background: Rectangle { color: theme.panelRaised; radius: 4; border.color: theme.line; border.width: 1 }
+                font.family: "Noto Sans"
+                font.pixelSize: 21
+                leftPadding: 18
+                background: Rectangle { color: theme.darkPlum; border.color: theme.accentAlt; border.width: 1; radius: 2 }
                 onTextChanged: overlay.search = text
                 Component.onCompleted: forceActiveFocus()
             }
-            Text { text: "DESKTOP ENTRIES  /  LIVE INDEX"; color: theme.muted; font.pixelSize: 9; font.letterSpacing: 1.0 }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "DESKTOP ENTRIES"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 1.0; Layout.fillWidth: true }
+                Text { text: overlay.filteredApplications.length + " AVAILABLE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+            }
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
+                spacing: 1
                 model: overlay.filteredApplications
                 delegate: Rectangle {
                     required property var modelData
                     width: ListView.view.width
-                    height: 48
+                    height: 54
                     color: appMouse.containsMouse ? theme.panelRaised : "transparent"
-                    Rectangle { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; width: appMouse.containsMouse ? 3 : 1; height: 22; color: theme.accent }
+                    Rectangle { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; width: appMouse.containsMouse ? 4 : 1; height: 28; color: theme.accent }
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 12
-                        Text { text: modelData.name; color: theme.ink; font.pixelSize: 13; Layout.fillWidth: true }
-                        Text { text: modelData.genericName || modelData.id; color: theme.muted; font.pixelSize: 9 }
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 14
+                        Text { text: modelData.name; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14; Layout.fillWidth: true }
+                        Text { text: modelData.genericName || modelData.id; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
                     }
-                    MouseArea {
-                        id: appMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { modelData.execute(); overlay.shell.closeOverlays() }
-                    }
+                    MouseArea { id: appMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { modelData.execute(); overlay.shell.closeOverlays() } }
                 }
             }
         }
@@ -102,49 +101,107 @@ Item {
         color: theme.panel
         border.color: theme.line
         border.width: 1
-        radius: theme.radius
-        anchors.top: study === "corner" ? undefined : parent.top
-        anchors.bottom: study === "corner" ? parent.bottom : undefined
+        radius: 2
+        anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 68
-        anchors.bottomMargin: 108
-        anchors.rightMargin: study === "rail" ? 30 : 18
-        width: study === "rail" ? 360 : 330
-        height: study === "corner" ? 390 : 300
-
+        anchors.topMargin: 90
+        anchors.rightMargin: 42
+        width: Math.min(500, parent.width - 84)
+        height: Math.min(540, parent.height - 122)
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 4; color: theme.glow }
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
-            spacing: 13
-            Text { text: "CONTROL / SIGNAL"; color: theme.accentAlt; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1.7 }
-            Text { text: shell.audioLabel; color: theme.ink; font.pixelSize: 15 }
-            Slider { Layout.fillWidth: true; from: 0; to: 1; value: shell.audioVolume; onMoved: shell.setAudioVolume(value) }
+            anchors.margins: 30
+            anchors.leftMargin: 38
+            spacing: 18
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: shell.networkLabel; color: theme.muted; Layout.fillWidth: true }
-                Text { text: Quickshell.screens.length + " displays"; color: theme.muted }
+                Column {
+                    Layout.fillWidth: true
+                    Text { text: "CONTROL ROOM"; color: theme.accentAlt; font.family: "Noto Sans"; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1.8 }
+                    Text { text: "SIGNAL / SESSION / OUTPUT"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 0.8 }
+                }
+                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
-            Text { text: "SESSION"; color: theme.muted; font.pixelSize: 9; font.letterSpacing: 1.5 }
-            Text { text: "Hyprland 0.57.2  ·  " + shell.focusedWorkspaceLabel; color: theme.ink; font.pixelSize: 12 }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                Column {
+                    Layout.fillWidth: true
+                    Text { text: "OUTPUT"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 1.0 }
+                    Text { text: shell.audioLabel; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 22; font.bold: true }
+                }
+                Text { text: "PIPEWIRE"; color: theme.accent; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+            }
+            Slider {
+                id: volumeSlider
+                Layout.fillWidth: true
+                Layout.preferredHeight: 28
+                from: 0
+                to: 1
+                value: shell.audioVolume
+                onMoved: shell.setAudioVolume(value)
+                background: Item {
+                    x: volumeSlider.leftPadding
+                    y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
+                    width: volumeSlider.availableWidth
+                    height: 8
+                    Rectangle { anchors.fill: parent; color: theme.darkPlum }
+                    Rectangle { width: parent.width * volumeSlider.visualPosition; height: parent.height; color: theme.coral }
+                    Rectangle { x: parent.width * volumeSlider.visualPosition; width: 2; height: parent.height; color: theme.gold }
+                }
+                handle: Rectangle {
+                    x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width)
+                    y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
+                    width: 14
+                    height: 22
+                    color: theme.paper
+                    border.color: theme.coral
+                    border.width: 2
+                    radius: 1
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 18
+                Column {
+                    Layout.fillWidth: true
+                    Text { text: "NETWORK"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 1.0 }
+                    Text { text: shell.networkLabel; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14 }
+                }
+                Column {
+                    Layout.fillWidth: true
+                    Text { text: "DISPLAYS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 1.0 }
+                    Text { text: Quickshell.screens.length + " ACTIVE"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14 }
+                }
+            }
+            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+            Column {
+                Layout.fillWidth: true
+                spacing: 5
+                Text { text: "SESSION"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10; font.letterSpacing: 1.0 }
+                Text { text: "HYPRLAND 0.57.2  ·  " + shell.focusedWorkspaceLabel; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 14 }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 34
-                    radius: 4
-                    color: theme.panelRaised
-                    Text { anchors.centerIn: parent; text: "NOTIFICATIONS"; color: theme.ink; font.pixelSize: 9 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.openNotifications() }
+                    height: 42
+                    color: "transparent"
+                    border.color: theme.line
+                    border.width: 1
+                    Text { anchors.centerIn: parent; text: "NOTIFICATIONS"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.openNotifications() }
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 34
-                    radius: 4
-                    color: theme.panelRaised
-                    Text { anchors.centerIn: parent; text: "PAVUCONTROL"; color: theme.ink; font.pixelSize: 9 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.openAudioMixer() }
+                    height: 42
+                    color: "transparent"
+                    border.color: theme.line
+                    border.width: 1
+                    Text { anchors.centerIn: parent; text: "PAVUCONTROL"; color: theme.ink; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shell.openAudioMixer() }
                 }
             }
         }
