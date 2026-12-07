@@ -1,0 +1,15 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 8,
+  "exclusive": true,
+  "reload_style_on_change": true,
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["pulseaudio", "network"],
+  "hyprland/workspaces": { "all-outputs": true, "disable-scroll": true },
+  "clock": { "format": "{:%H:%M}" },
+  "pulseaudio": { "format": "{volume}% {icon}", "format-muted": "muted" },
+  "network": { "format": "{ifname} {ipaddr}", "format-disconnected": "offline" }
+}

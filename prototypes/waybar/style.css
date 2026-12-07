@@ -1,0 +1,5 @@
+* { font-family: sans-serif; font-size: 13px; }
+window#waybar { background: #191224; color: #f5ebf2; }
+#workspaces button { color: #d75b9e; padding: 0 8px; }
+#workspaces button.active { color: #f9db9b; }
+#clock, #pulseaudio, #network { color: #ff956c; padding: 0 12px; }

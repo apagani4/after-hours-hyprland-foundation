@@ -1,0 +1,9 @@
+*.log
+*.png
+*.jpg
+*.jpeg
+*.webp
+.env
+config/personal/local*
+config/hardware/*.lua
+!config/hardware/*.example.lua
