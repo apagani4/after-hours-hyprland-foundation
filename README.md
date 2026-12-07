@@ -18,6 +18,13 @@ The active session is launched through UWSM from Plasma Login Manager. No
 login method was changed. See [the audit](docs/audit/phase-1-foundation.md)
 and [the architecture decision](docs/decisions/0001-shell-architecture.md).
 
+Phase 01 visual and architecture exploration adds an executable QtQuick study
+with three switchable directions in [the prototype](prototypes/qtquick/README.md).
+The current recommendation is now accepted for implementation: Quickshell as
+the expressive primary shell, Waybar as fallback, and independent utilities
+where they are simpler. See [ADR 0003](docs/decisions/0003-shell-architecture-phase-01.md)
+and [the phase audit](docs/audit/phase-2-architecture-visual.md).
+
 ## Repository layout
 
 ```text

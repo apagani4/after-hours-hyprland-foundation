@@ -41,3 +41,15 @@ personal machine state separate from portable configuration.
 
 Never commit generated logs, screenshots, runtime sockets, secrets, or local
 host snapshots. Local commits are allowed; remote publication is not.
+
+## Mission reports
+
+- At the end of every mission, write the complete report to `informe.txt` in
+  the repository root.
+- The report must include changes, justified decisions, alternatives
+  considered, tests, results, limitations, rollback instructions, and the
+  local commit.
+- Overwrite `informe.txt` with the results of the current mission.
+- Keep `/informe.txt` in `.gitignore` and verify that it is not tracked by Git.
+- The chat response must contain only a brief summary and the report location.
+- Never include credentials or secrets in the report.

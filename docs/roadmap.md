@@ -1,5 +1,14 @@
 # Roadmap
 
+## Phase 01 — architecture and visual exploration (current)
+
+- [x] Compare Quickshell, AGS/Astal, Waybar and Eww availability and tradeoffs.
+- [x] Execute an isolated QtQuick prototype and keep Waybar as fallback.
+- [x] Capture three visual directions without changing the active shell.
+- [x] Establish centralized prototype tokens and measure local client cost.
+- [ ] Port the selected prototype to the installed Quickshell package after
+      interactive installation approval is available.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.
