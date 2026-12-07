@@ -20,12 +20,20 @@ the expressive primary shell, Waybar as fallback, and independent utilities
 where they are simpler. See [ADR 0003](docs/decisions/0003-shell-architecture-phase-01.md)
 and [the phase audit](docs/audit/phase-2-architecture-visual.md).
 
-Phase 02 adds the first native Quickshell shell in
+Phase 02 added the first native Quickshell shell in
 [`components/quickshell/`](components/quickshell/), with reactive monitor,
 Hyprland workspace, MPRIS, PipeWire, NetworkManager and desktop-entry
 bindings. Waybar remains available as a fallback. See
 [`docs/audit/phase-02-native-shell.md`](docs/audit/phase-02-native-shell.md)
 and [`docs/decisions/0004-native-shell.md`](docs/decisions/0004-native-shell.md).
+
+Phase 03 replaces the repeated capsule bar with three executable composition
+studies. The selected `ledger` study uses an open editorial line, per-monitor
+workspace indexing and a single focused-monitor overlay for launcher/control
+surfaces. The rail and corner studies remain available for comparison; they
+are explorations, not accumulated runtime widgets. See
+[`prototypes/composition/README.md`](prototypes/composition/README.md) and
+[`docs/audit/phase-03-composition.md`](docs/audit/phase-03-composition.md).
 
 ## Repository layout
 
@@ -57,7 +65,7 @@ The script does not change login, Hyprland, UWSM or system configuration.
 
 ## Current limitations
 
-This is the first functional release, not the final art-directed shell.
+This is the first composition release, not the final art-directed identity.
 Quickshell `0.3.2` is still pre-1.0 and the local package reports it was built
 against Qt `6.12.0` while the installed runtime is `6.12.1`; rebuild or package
 alignment is required before treating it as production-stable. MPRIS shows an

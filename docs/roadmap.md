@@ -1,6 +1,6 @@
 # Roadmap
 
-## Phase 01 — architecture and visual exploration (current)
+## Phase 01 — architecture and visual exploration
 
 - [x] Compare Quickshell, AGS/Astal, Waybar and Eww availability and tradeoffs.
 - [x] Execute an isolated QtQuick prototype and keep Waybar as fallback.
@@ -20,7 +20,21 @@
 - [ ] Resolve the local Quickshell/Qt package alignment warning.
 - [ ] Add session-level autostart only after explicit user approval.
 - [ ] Perform microphone, screen-sharing, lock/unlock and fullscreen-VRR tests.
-- [ ] Choose the next art direction after reviewing the native captures.
+- [x] Review the native composition critically before extending it.
+
+## Phase 03 — composition and identity (current)
+
+- [x] Read the owner-provided artistic direction and preserve its distinctions
+      between confirmed preferences, prior decisions and hypotheses.
+- [x] Preserve a local rollback reference to the Phase 02 shell.
+- [x] Build three executable, structurally different composition studies.
+- [x] Select the editorial ledger study for the current implementation.
+- [x] Make the launcher and control center appear on the focused monitor only.
+- [x] Remove duplicate per-monitor clock timers and use one shell clock pulse.
+- [x] Capture the real desktop, windows, launcher and control center without
+      blur or decorative animation.
+- [x] Repeat the Quickshell/Waybar resource comparison with a longer sample.
+- [ ] Confirm the visual direction with the owner before treating it as final.
 
 ## Foundation — current
 

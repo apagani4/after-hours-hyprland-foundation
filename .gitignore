@@ -10,3 +10,4 @@ config/hardware/*.lua
 # Mission report: local-only and intentionally overwritten per mission.
 /informe.txt
 .qmlls.ini
+direccion-artistica.md

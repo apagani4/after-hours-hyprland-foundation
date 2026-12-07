@@ -27,6 +27,19 @@ personal machine state separate from portable configuration.
 - Prefer systemd/UWSM integration already present on the host over ad-hoc
   background processes, unless a decision record justifies otherwise.
 
+## Dirección artística
+
+- Before making consequential visual decisions, read the owner-provided
+  `direccion-artistica.md` reference kept outside the distributable repository.
+- Apply its essential principles: composition before effects, material with
+  intent, contrast and rhythm, meaningful motion, selection, integration and
+  honest separation between real functionality and visual studies.
+- Distinguish confirmed owner preferences from previous agent decisions and
+  unapproved creative hypotheses. Do not treat a prototype or a palette as a
+  final identity without explicit owner approval.
+- The reference is guidance for judgment, not a closed visual specification;
+  preserve its original wording locally and do not replace it with a summary.
+
 ## Change workflow
 
 1. Inspect the live system and current files.

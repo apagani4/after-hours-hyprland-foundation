@@ -1,0 +1,172 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
+import "./" as Local
+
+Scope {
+    id: root
+
+    property string study: "ledger"
+    property bool launcherOpen: false
+    property bool controlOpen: false
+    property int clockTick: 0
+    property var theme: Local.Theme {}
+    property var applications: DesktopEntries.applications.values
+    property var audioSink: Pipewire.defaultAudioSink
+    property real audioVolume: audioSink && audioSink.audio ? audioSink.audio.volume : 0
+    property string audioLabel: audioSink && audioSink.audio
+                              ? (audioSink.audio.muted ? "MUTED" : "VOL " + Math.round(audioSink.audio.volume * 100) + "%")
+                              : "AUDIO —"
+    property string networkLabel: {
+        var devices = Networking.devices.values
+        for (var i = 0; i < devices.length; ++i) {
+            if (devices[i].connected) return devices[i].name || "connected"
+        }
+        return "offline"
+    }
+    property var activePlayer: {
+        var players = Mpris.players.values
+        for (var i = 0; i < players.length; ++i) {
+            if (players[i].isPlaying) return players[i]
+        }
+        return players.length > 0 ? players[0] : null
+    }
+    property string focusedWorkspaceLabel: Hyprland.focusedWorkspace
+        ? "workspace " + Hyprland.focusedWorkspace.id : "workspace —"
+    property string activeMonitorName: Hyprland.focusedMonitor
+        ? Hyprland.focusedMonitor.name : ""
+
+    function toggleLauncher() {
+        launcherOpen = !launcherOpen
+        if (launcherOpen) controlOpen = false
+    }
+
+    function toggleControl() {
+        controlOpen = !controlOpen
+        if (controlOpen) launcherOpen = false
+    }
+
+    function closeOverlays() {
+        launcherOpen = false
+        controlOpen = false
+    }
+
+    function dispatchWorkspace(id) {
+        // Hyprland 0.57.2 with Lua config expects this expression form.
+        workspaceDispatch.command = ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]
+        workspaceDispatch.running = true
+    }
+
+    function setAudioVolume(value) {
+        if (audioSink && audioSink.audio) audioSink.audio.volume = value
+    }
+
+    function openNotifications() {
+        Quickshell.execDetached(["swaync-client", "-t"])
+        closeOverlays()
+    }
+
+    function openAudioMixer() {
+        Quickshell.execDetached(["pavucontrol"])
+        closeOverlays()
+    }
+
+    Process {
+        id: workspaceDispatch
+        running: false
+        command: ["true"]
+    }
+
+    // One shared clock pulse keeps all monitor bars synchronized without a
+    // separate timer per output.
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: root.clockTick += 1
+    }
+
+    PwObjectTracker {
+        objects: root.audioSink ? [root.audioSink] : []
+    }
+
+    IpcHandler {
+        target: "after-hours"
+        function toggleLauncher(): void { root.toggleLauncher() }
+        function toggleControl(): void { root.toggleControl() }
+        function closeOverlays(): void { root.closeOverlays() }
+        function focusWorkspace(id: int): void { root.dispatchWorkspace(id) }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            color: "transparent"
+            anchors {
+                top: root.study !== "corner"
+                left: root.study === "rail"
+                right: root.study !== "rail"
+                bottom: root.study === "rail" || root.study === "corner"
+            }
+            margins {
+                top: root.study === "corner" ? 0 : 10
+                left: root.study === "rail" ? 10 : 16
+                right: root.study === "rail" ? 0 : 16
+                bottom: root.study === "corner" ? 16 : 0
+            }
+            implicitWidth: root.study === "rail" ? root.theme.railWidth
+                           : root.study === "corner" ? 360 : 1000
+            implicitHeight: root.study === "rail" ? 1000
+                            : root.study === "corner" ? 86 : root.theme.barHeight
+            exclusiveZone: root.study === "rail" ? root.theme.railWidth + 10
+                          : root.study === "corner" ? 102 : root.theme.barHeight + 10
+
+            Local.StudyBar {
+                anchors.fill: parent
+                shell: root
+                theme: root.theme
+                monitor: Hyprland.monitorFor(modelData)
+                study: root.study
+            }
+        }
+    }
+
+    Component {
+        id: overlayComponent
+        Local.StudyOverlay {
+            shell: root
+            theme: root.theme
+            applications: root.applications
+            study: root.study
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            visible: (root.launcherOpen || root.controlOpen)
+                     && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
+            anchors { top: true; left: true; right: true; bottom: true }
+            color: "transparent"
+            focusable: true
+
+            Loader {
+                anchors.fill: parent
+                active: root.launcherOpen || root.controlOpen
+                sourceComponent: overlayComponent
+            }
+        }
+    }
+}
