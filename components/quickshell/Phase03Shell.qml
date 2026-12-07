@@ -19,7 +19,9 @@ Scope {
     property var theme: Local.Theme {}
     property var applications: DesktopEntries.applications.values
     property var audioSink: Pipewire.defaultAudioSink
+    property var audioSource: Pipewire.defaultAudioSource
     property real audioVolume: audioSink && audioSink.audio ? audioSink.audio.volume : 0
+    property real microphoneVolume: audioSource && audioSource.audio ? audioSource.audio.volume : 0
     property string audioLabel: audioSink && audioSink.audio
                               ? (audioSink.audio.muted ? "MUTED" : "VOL " + Math.round(audioSink.audio.volume * 100) + "%")
                               : "AUDIO —"
@@ -67,6 +69,19 @@ Scope {
         if (audioSink && audioSink.audio) audioSink.audio.volume = value
     }
 
+    function toggleAudioMute() {
+        if (audioSink && audioSink.audio) audioSink.audio.muted = !audioSink.audio.muted
+    }
+
+    function toggleMicrophoneMute() {
+        if (audioSource && audioSource.audio) audioSource.audio.muted = !audioSource.audio.muted
+    }
+
+    function lockSession() {
+        Quickshell.execDetached(["loginctl", "lock-session"])
+        closeOverlays()
+    }
+
     function openNotifications() {
         Quickshell.execDetached(["swaync-client", "-t"])
         closeOverlays()
@@ -93,7 +108,12 @@ Scope {
     }
 
     PwObjectTracker {
-        objects: root.audioSink ? [root.audioSink] : []
+        objects: {
+            var tracked = []
+            if (root.audioSink) tracked.push(root.audioSink)
+            if (root.audioSource) tracked.push(root.audioSource)
+            return tracked
+        }
     }
 
     IpcHandler {
@@ -132,10 +152,19 @@ Scope {
 
             Local.StudyBar {
                 anchors.fill: parent
+                visible: root.study !== "field"
                 shell: root
                 theme: root.theme
                 monitor: Hyprland.monitorFor(modelData)
                 study: root.study
+            }
+
+            Local.FieldBar {
+                anchors.fill: parent
+                visible: root.study === "field"
+                shell: root
+                theme: root.theme
+                monitor: Hyprland.monitorFor(modelData)
             }
         }
     }
@@ -147,6 +176,15 @@ Scope {
             theme: root.theme
             applications: root.applications
             study: root.study
+        }
+    }
+
+    Component {
+        id: fieldOverlayComponent
+        Local.FieldOverlay {
+            shell: root
+            theme: root.theme
+            applications: root.applications
         }
     }
 
@@ -165,8 +203,9 @@ Scope {
             Loader {
                 anchors.fill: parent
                 active: root.launcherOpen || root.controlOpen
-                sourceComponent: overlayComponent
+                sourceComponent: root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
+
     }
 }

@@ -19,6 +19,9 @@
 
 - Waybar for recovery mode.
 - `pavucontrol` for the external audio mixer action.
+- `hyprpaper` for the optional original background helper. The helper also
+  requires `jq` to order active monitors dynamically; it does not persist
+  monitor names in the repository.
 - `grim` and the existing screenshot/clipboard utilities supplied by the host.
 - A terminal and file manager remain user choices and are not hard-coded into
   the distributable shell.
@@ -39,3 +42,8 @@ or source-build dependency stacks would not improve the selected architecture.
   shell runtime logic.
 - No global Qt or GTK theme was changed. That avoids coupling GNOME and KDE to
   this project and keeps the desktop profile reversible.
+
+## Asset build tools
+
+- `rsvg-convert` is only needed when regenerating the checked-in PNG exports
+  from the original SVG background sources. It is not a runtime dependency.

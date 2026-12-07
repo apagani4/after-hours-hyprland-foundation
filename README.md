@@ -35,13 +35,24 @@ are explorations, not accumulated runtime widgets. See
 [`prototypes/composition/README.md`](prototypes/composition/README.md) and
 [`docs/audit/phase-03-composition.md`](docs/audit/phase-03-composition.md).
 
-Phase 04 treats the shell, windows, terminal and notifications as one desktop
+Phase 04 treated the shell, windows, terminal and notifications as one desktop
 composition. The current Ledger revision uses a 72 px editorial band with
 reserved panel space, a focused-monitor launcher/control sheet, warm window
 borders, a portable Kitty profile and a scoped SwayNC theme. It remains a
 reversible hypothesis rather than a final visual identity. See
 [`docs/audit/phase-04-desktop.md`](docs/audit/phase-04-desktop.md) and
 [`docs/decisions/0006-whole-desktop-composition.md`](docs/decisions/0006-whole-desktop-composition.md).
+
+Phase 05 replaces Ledger as the active hypothesis with `Nocturne Field`: a
+compact 56 px instrument line that separates the focused monitor from the
+secondary display, removes permanent branding and lets two original
+procedural backgrounds form a complementary environment. The launcher now
+uses real desktop-entry icons and keyboard selection; the Mix surface exposes
+real output/microphone mute, PipeWire volume, notifications, audio devices and
+session lock actions. Start the optional backgrounds with
+`scripts/background.sh start`. The study is deliberately reversible and is
+not an approved final identity; see
+[`docs/audit/phase-05-artistic-recomposition.md`](docs/audit/phase-05-artistic-recomposition.md).
 
 ## Repository layout
 

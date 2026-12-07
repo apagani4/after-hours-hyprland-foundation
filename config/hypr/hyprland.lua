@@ -15,7 +15,9 @@ hl.config({
         },
     },
     decoration = { rounding = 8, active_opacity = 1.0, inactive_opacity = 1.0 },
-    misc = { force_default_wallpaper = -1 },
+    -- Let the optional wallpaper service provide a project background. If it
+    -- is absent, Hyprland stays quiet instead of showing its default mascot.
+    misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
 })
 hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))

@@ -36,7 +36,7 @@
 - [x] Repeat the Quickshell/Waybar resource comparison with a longer sample.
 - [ ] Confirm the visual direction with the owner before treating it as final.
 
-## Phase 04 — desktop as a whole (current)
+## Phase 04 — desktop as a whole (historical)
 
 - [x] Review the Ledger hypothesis against live layout and captures.
 - [x] Reserve panel space correctly on both monitors.
@@ -51,6 +51,23 @@
 - [ ] Confirm the visual direction with the owner before making it permanent.
 - [ ] Validate real game fullscreen/VRR, microphone, lock/unlock and portal
       sharing interactively.
+
+## Phase 05 — artistic recomposition (current hypothesis)
+
+- [x] Review Ledger critically against real captures and preserve it in Git as
+      a rollback reference.
+- [x] Implement the compact Nocturne Field shell with focused-monitor actions.
+- [x] Add original complementary procedural backgrounds with clear provenance.
+- [x] Replace repeated branding and redundant permanent labels.
+- [x] Add real desktop-entry icons and keyboard selection to the launcher.
+- [x] Add real output/microphone mute, PipeWire volume, notification, audio
+      device and lock-session actions to Mix.
+- [x] Validate empty, windowed, launcher, control, notification and alternate
+      background captures on the live session.
+- [x] Repeat Quickshell/Waybar measurements and record global-metric limits.
+- [ ] Confirm the direction with the owner before treating it as final.
+- [ ] Add robust input automation for launcher text and slider interaction.
+- [ ] Resolve the official Quickshell/Qt package alignment before production.
 
 ## Foundation — current
 

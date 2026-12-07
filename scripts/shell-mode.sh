@@ -22,6 +22,8 @@ case "$mode" in
     qs list --all 2>/dev/null || true
     printf 'Waybar processes:\n'
     pgrep -a -x waybar || true
+    printf 'Optional wallpaper process:\n'
+    pgrep -a -x hyprpaper || true
     ;;
   *)
     printf 'Usage: %s {quickshell|waybar|stop|status}\n' "$0" >&2

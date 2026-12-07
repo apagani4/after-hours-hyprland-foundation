@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0d0a16"/>
+      <stop offset="0.58" stop-color="#191224"/>
+      <stop offset="1" stop-color="#2b1c39"/>
+    </linearGradient>
+    <radialGradient id="amber" cx="0.76" cy="0.22" r="0.42">
+      <stop stop-color="#f9db9b" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#f9db9b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rose" cx="0.18" cy="0.84" r="0.54">
+      <stop stop-color="#d75b9e" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#d75b9e" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#ground)"/>
+  <rect width="1920" height="1080" fill="url(#amber)"/>
+  <rect width="1920" height="1080" fill="url(#rose)"/>
+  <path d="M-80 820 C 280 690, 440 910, 730 710 S 1220 420, 2040 620" fill="none" stroke="#8355ba" stroke-opacity=".35" stroke-width="110"/>
+  <path d="M-140 920 C 260 780, 470 980, 780 790 S 1260 560, 2040 710" fill="none" stroke="#ff956c" stroke-opacity=".22" stroke-width="18"/>
+  <path d="M120 210 C 470 90, 800 260, 1080 140" fill="none" stroke="#f5ebf2" stroke-opacity=".07" stroke-width="2"/>
+  <g fill="#f9db9b" fill-opacity=".58">
+    <circle cx="1520" cy="180" r="3"/><circle cx="1640" cy="320" r="2"/><circle cx="1320" cy="260" r="2"/><circle cx="1780" cy="120" r="2"/>
+  </g>
+  <path d="M0 1040 L1920 880" stroke="#120e1d" stroke-opacity=".5" stroke-width="180"/>
+  <path d="M80 990 L1840 845" stroke="#f5ebf2" stroke-opacity=".08" stroke-width="1"/>
+</svg>

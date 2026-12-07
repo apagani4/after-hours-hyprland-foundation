@@ -3,6 +3,7 @@
 *.jpg
 *.jpeg
 *.webp
+!assets/backgrounds/*.png
 .env
 config/personal/local*
 config/hardware/*.lua

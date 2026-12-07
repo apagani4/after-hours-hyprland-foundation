@@ -1,7 +1,7 @@
 import "./" as Local
 
 Local.Phase03Shell {
-    // Selected after comparing the three Phase 03 studies. This is a local
-    // choice, not a claim that the final visual identity is closed.
-    study: "ledger"
+    // Phase 05 study: Nocturne Field. It replaces Ledger as the active
+    // hypothesis while the previous composition remains available in git.
+    study: "field"
 }

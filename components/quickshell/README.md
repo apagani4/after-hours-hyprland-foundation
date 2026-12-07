@@ -16,10 +16,11 @@ models. Notifications continue to be handled by the existing `swaync` daemon.
 The host uses Hyprland's Lua configuration, so workspace clicks dispatch
 `hl.dsp.focus({ workspace = N })`, not the legacy textual dispatcher form.
 
-The selected `ledger` composition is an exploratory combination of editorial
-rhythm, cinematic depth and underground restraint. Tokens live in `Theme.qml`;
-no personal path, host identifier or simulated service value is embedded.
+The active `field` composition is an exploratory combination of an ambient
+procedural environment, a compact instrument line and focused utility sheets.
+Tokens live in `Theme.qml`; no personal path, host identifier or simulated
+service value is embedded.
 
 For live comparison, run `qs -p components/quickshell/study-rail.qml`,
-`study-ledger.qml` or `study-corner.qml`. Only the ledger is the selected
-implementation exposed by `shell.qml`; the other two remain reversible studies.
+`study-ledger.qml` or `study-corner.qml`. `shell.qml` exposes the Phase 05
+field study; the earlier compositions remain reversible studies.
