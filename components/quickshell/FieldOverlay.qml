@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import "./ui" as Ui
+import "./" as Local
 
 Item {
     id: overlay
@@ -52,6 +53,17 @@ Item {
     focus: shell.launcherOpen || shell.controlOpen
     Keys.onEscapePressed: function(event) { shell.closeOverlays(); event.accepted = true }
     MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: shell.launcherOpen || shell.controlOpen
+        color: theme.plum
+        // This is a privacy veil as well as a visual transition surface. Keep
+        // it opaque so private application content cannot remain legible under
+        // INDEX or MIX.
+        opacity: 1.0
+        MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() }
+    }
 
     Rectangle {
         id: launcher
@@ -174,110 +186,19 @@ Item {
         }
     }
 
-    Rectangle {
-        id: controls
-        visible: shell.controlOpen
-        opacity: shell.controlOpen ? 1 : 0
-        scale: shell.controlOpen ? 1 : 0.985
-        color: theme.panel
-        radius: 9
-        border.color: theme.line
-        border.width: 1
+    Local.MixSurface {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 70
         anchors.rightMargin: 28
-        width: Math.min(500, parent.width - 56)
-        height: Math.min(650, parent.height - 86)
+        width: Math.min(700, parent.width - 56)
+        height: Math.min(780, parent.height - 86)
+        visible: shell.controlOpen
+        opacity: shell.controlOpen ? 1 : 0
+        scale: shell.controlOpen ? 1 : 0.985
+        shell: overlay.shell
+        theme: overlay.theme
         Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration * 0.8; easing.type: Easing.OutCubic } }
         Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration; easing.type: Easing.OutCubic } }
-
-        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.glow; radius: 2 }
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 28
-            anchors.leftMargin: 34
-            spacing: 15
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: "MIX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
-                Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
-            }
-            Text { text: "Sound and attention, in one place."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13 }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "OUTPUT MUTED" : "OUTPUT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: shell.audioLabel; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 19; font.bold: true }
-            }
-            Ui.AHSlider {
-                id: volumeSlider
-                theme: overlay.theme
-                Layout.fillWidth: true
-                value: shell.audioVolume
-                onMoved: shell.setAudioVolume(value)
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Ui.AHButton {
-                    theme: overlay.theme
-                    text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "UNMUTE OUTPUT" : "MUTE OUTPUT"
-                    tone: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "selected" : "quiet"
-                    Layout.fillWidth: true
-                    onClicked: shell.toggleAudioMute()
-                }
-                Ui.AHButton {
-                    theme: overlay.theme
-                    text: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "UNMUTE MIC" : "MUTE MIC"
-                    tone: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "selected" : "quiet"
-                    Layout.fillWidth: true
-                    onClicked: shell.toggleMicrophoneMute()
-                }
-            }
-
-            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
-            RowLayout {
-                Layout.fillWidth: true
-                Column {
-                    Layout.fillWidth: true
-                    Text { text: "NETWORK"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    Text { text: shell.networkLabel; color: shell.networkConnected ? theme.paper : theme.accent; font.family: "Noto Sans"; font.pixelSize: 15; font.bold: true }
-                }
-                Column {
-                    Layout.fillWidth: true
-                    Text { text: "DISPLAYS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    Text { text: Quickshell.screens.length + " ACTIVE"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 15; font.bold: true }
-                }
-            }
-            Text { text: shell.activePlayer ? "Playing · " + (shell.activePlayer.trackTitle || "Untitled") : "No media session"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Ui.AHButton {
-                    theme: overlay.theme
-                    text: "NOTIFICATIONS"
-                    marker: "◌"
-                    Layout.fillWidth: true
-                    onClicked: shell.openNotifications()
-                }
-                Ui.AHButton {
-                    theme: overlay.theme
-                    text: "AUDIO DEVICES"
-                    marker: "≋"
-                    Layout.fillWidth: true
-                    onClicked: shell.openAudioMixer()
-                }
-            }
-            Ui.AHButton {
-                theme: overlay.theme
-                text: "LOCK SESSION"
-                marker: "—"
-                tone: "primary"
-                Layout.fillWidth: true
-                onClicked: shell.lockSession()
-            }
-        }
     }
 }

@@ -13,7 +13,7 @@ Item {
     property bool hasWindows: activeWorkspace && activeWorkspace.toplevels
         ? activeWorkspace.toplevels.values.length > 0 : false
     property bool blockedBySurface: shell.launcherOpen || shell.controlOpen
-        || shell.settingsOpen || shell.atlasOpen
+        || shell.settingsOpen || shell.atlasOpen || shell.listeningOpen
     property bool openField: shell.preferences.contextualDesk && activeWorkspace
         && !hasWindows && !activeWorkspace.hasFullscreen && !blockedBySurface
     property int clockPulse: shell.clockTick
@@ -101,7 +101,7 @@ Item {
             visible: shell.preferences.contextualMedia && !!shell.activePlayer
 
             Text {
-                text: "CURRENT SIGNAL"
+                text: shell.activePlayer && shell.activePlayer.isPlaying ? "CURRENT SIGNAL / PLAYING" : "CURRENT SIGNAL / PAUSED"
                 color: field.theme.muted
                 font.family: field.theme.numericFont
                 font.pixelSize: 10
@@ -121,6 +121,14 @@ Item {
                 color: field.theme.accentAlt
                 font.family: field.theme.bodyFont
                 font.pixelSize: 12
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            Text {
+                text: shell.activePlayer ? (shell.activePlayer.trackAlbum || "SINGLE") : ""
+                color: field.theme.muted
+                font.family: field.theme.numericFont
+                font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }

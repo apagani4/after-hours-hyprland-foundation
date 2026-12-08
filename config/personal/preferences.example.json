@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -27,6 +27,13 @@
   },
   "atlas": {
     "previews": false
+  },
+  "media": {
+    "listeningRoom": true,
+    "visualizer": true,
+    "audioAnalysis": true,
+    "colorResponse": false,
+    "visualizerStyle": "ribbons"
   },
   "hardware": {
     "backgroundLeft": "",

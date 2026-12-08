@@ -17,6 +17,7 @@ Scope {
     property bool controlOpen: false
     property bool settingsOpen: false
     property bool atlasOpen: false
+    property bool listeningOpen: false
     property int studioPage: 0
     property int clockTick: 0
     property var preferences: Local.Preferences {}
@@ -37,6 +38,8 @@ Scope {
         return false
     }
     property string networkLabel: networkConnected ? "ONLINE" : "OFFLINE"
+    property string selectedPlayerBus: ""
+    property var mediaPlayers: Mpris.players.values
     property var activePlayer: {
         var players = Mpris.players.values
         for (var i = 0; i < players.length; ++i) {
@@ -44,6 +47,28 @@ Scope {
         }
         return players.length > 0 ? players[0] : null
     }
+    property var mediaPlayer: {
+        var players = Mpris.players.values
+        if (selectedPlayerBus.length > 0) {
+            for (var i = 0; i < players.length; ++i) {
+                if (players[i].dbusName === selectedPlayerBus) return players[i]
+            }
+        }
+        for (var j = 0; j < players.length; ++j) {
+            if (players[j].isPlaying) return players[j]
+        }
+        return players.length > 0 ? players[0] : null
+    }
+    // PwNodePeakMonitor creates an internal PipeWire monitor node while it is
+    // active. Enumerating untracked stream objects here caused a binding loop
+    // on Quickshell 0.3.2 and Qt 6.12.1. Per-application routing remains in
+    // pavucontrol until a stable tracked-node API is available.
+    property var audioStreams: []
+    property bool audioAnalysisActive: preferences.audioAnalysisEnabled
+        && preferences.visualizerEnabled
+        && preferences.listeningRoom
+        && (listeningOpen || controlOpen)
+    property real audioPeak: 0
     property string focusedWorkspaceLabel: Hyprland.focusedWorkspace
         ? "workspace " + Hyprland.focusedWorkspace.id : "workspace —"
     property string activeMonitorName: Hyprland.focusedMonitor
@@ -55,6 +80,7 @@ Scope {
             controlOpen = false
             settingsOpen = false
             atlasOpen = false
+            listeningOpen = false
         }
     }
 
@@ -62,6 +88,21 @@ Scope {
         controlOpen = !controlOpen
         if (controlOpen) {
             launcherOpen = false
+            settingsOpen = false
+            atlasOpen = false
+            listeningOpen = false
+        }
+    }
+
+    function toggleListeningRoom() {
+        if (!preferences.listeningRoom) {
+            listeningOpen = false
+            return
+        }
+        listeningOpen = !listeningOpen
+        if (listeningOpen) {
+            launcherOpen = false
+            controlOpen = false
             settingsOpen = false
             atlasOpen = false
         }
@@ -73,6 +114,7 @@ Scope {
             launcherOpen = false
             controlOpen = false
             atlasOpen = false
+            listeningOpen = false
         }
     }
 
@@ -83,6 +125,7 @@ Scope {
             launcherOpen = false
             controlOpen = false
             atlasOpen = false
+            listeningOpen = false
         }
     }
 
@@ -92,6 +135,7 @@ Scope {
             launcherOpen = false
             controlOpen = false
             settingsOpen = false
+            listeningOpen = false
         }
     }
 
@@ -100,6 +144,29 @@ Scope {
         controlOpen = false
         settingsOpen = false
         atlasOpen = false
+        listeningOpen = false
+    }
+
+    function selectMediaPlayer(player) {
+        if (player && player.dbusName) selectedPlayerBus = player.dbusName
+    }
+
+    function toggleMedia(player) {
+        if (player && player.canTogglePlaying) player.togglePlaying()
+    }
+
+    function previousMedia(player) {
+        if (player && player.canGoPrevious) player.previous()
+    }
+
+    function nextMedia(player) {
+        if (player && player.canGoNext) player.next()
+    }
+
+    function seekMedia(player, position) {
+        if (!player || !player.canSeek || !player.positionSupported) return
+        player.position = Math.max(0, Math.min(player.length, position))
+        player.positionChanged()
     }
 
     function dispatchWorkspace(id) {
@@ -199,6 +266,14 @@ Scope {
         }
     }
 
+    PwNodePeakMonitor {
+        id: peakMonitor
+        node: root.audioSink
+        enabled: root.audioAnalysisActive
+        Component.onCompleted: root.audioPeak = peak
+        onPeakChanged: root.audioPeak = peak
+    }
+
     // DesktopEntries is populated asynchronously on some 0.3.x builds. Keep
     // the launcher reactive to the documented signal and perform one startup
     // refresh only; this avoids a permanent polling loop.
@@ -220,6 +295,7 @@ Scope {
         target: "after-hours"
         function toggleLauncher(): void { root.toggleLauncher() }
         function toggleControl(): void { root.toggleControl() }
+        function toggleListeningRoom(): void { root.toggleListeningRoom() }
         function toggleStudio(): void { root.toggleStudio() }
         function studioPage(index: int): void { root.openStudioPage(index) }
         function toggleAtlas(): void { root.toggleAtlas() }
@@ -327,7 +403,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -335,8 +411,9 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen
+            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen
             sourceComponent: root.settingsOpen ? studioComponent
+                             : root.listeningOpen ? listeningComponent
                              : root.atlasOpen ? atlasComponent
                              : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
@@ -351,6 +428,14 @@ Scope {
             theme: root.theme
             preferences: root.preferences
             page: root.studioPage
+        }
+    }
+
+    Component {
+        id: listeningComponent
+        Local.ListeningRoom {
+            shell: root
+            theme: root.theme
         }
     }
 

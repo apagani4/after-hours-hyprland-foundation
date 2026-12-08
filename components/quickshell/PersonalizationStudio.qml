@@ -33,6 +33,11 @@ Item {
     property bool draftContextualDesk: true
     property bool draftContextualMedia: true
     property bool draftAtlasPreviews: false
+    property bool draftListeningRoom: true
+    property bool draftVisualizer: true
+    property bool draftAudioAnalysis: true
+    property bool draftColorResponse: false
+    property string draftVisualizerStyle: "ribbons"
 
     focus: true
 
@@ -56,6 +61,11 @@ Item {
         draftContextualDesk = preferences.contextualDesk
         draftContextualMedia = preferences.contextualMedia
         draftAtlasPreviews = preferences.atlasPreviews
+        draftListeningRoom = preferences.listeningRoom
+        draftVisualizer = preferences.visualizerEnabled
+        draftAudioAnalysis = preferences.audioAnalysisEnabled
+        draftColorResponse = preferences.colorResponseEnabled
+        draftVisualizerStyle = preferences.visualizerStyle
     }
 
     function chooseDensity(value) {
@@ -69,6 +79,20 @@ Item {
             : preferences.assetRoot + "/" + draftBackgroundSet + "-" + side + ".png"
         if (!source || source.length === 0) return ""
         return source.indexOf("://") >= 0 ? source : "file://" + source
+    }
+
+    function atmosphereNote() {
+        if (draftBackgroundSet === "pigment-room") return "Pigment / warm paper / split horizon"
+        if (draftBackgroundSet === "nocturne-field") return "Nocturne / violet dusk / open interval"
+        if (draftBackgroundSet === "nocturne-litho") return "Litho / ink grain / coral trace"
+        return "Local pair / retained on this machine"
+    }
+
+    function atmosphereSwatches() {
+        if (draftBackgroundSet === "pigment-room") return ["#191224", "#8355BA", "#FF956C", "#F9DB9B"]
+        if (draftBackgroundSet === "nocturne-field") return ["#120E1D", "#37234F", "#D75B9E", "#F5EBF2"]
+        if (draftBackgroundSet === "nocturne-litho") return ["#21191F", "#6E426C", "#FF956C", "#FFF1E4"]
+        return ["#191224", "#37234F", "#8355BA", "#F5EBF2"]
     }
 
     function applyDraft() {
@@ -97,6 +121,13 @@ Item {
             },
             atlas: {
                 previews: draftAtlasPreviews
+            },
+            media: {
+                listeningRoom: draftListeningRoom,
+                visualizer: draftVisualizer,
+                audioAnalysis: draftAudioAnalysis,
+                colorResponse: draftColorResponse,
+                visualizerStyle: draftVisualizerStyle
             },
             hardware: {
                 backgroundLeft: draftBackgroundLeft,
@@ -130,6 +161,11 @@ Item {
         || draftContextualDesk !== preferences.contextualDesk
         || draftContextualMedia !== preferences.contextualMedia
         || draftAtlasPreviews !== preferences.atlasPreviews
+        || draftListeningRoom !== preferences.listeningRoom
+        || draftVisualizer !== preferences.visualizerEnabled
+        || draftAudioAnalysis !== preferences.audioAnalysisEnabled
+        || draftColorResponse !== preferences.colorResponseEnabled
+        || draftVisualizerStyle !== preferences.visualizerStyle
 
     Component.onCompleted: { resetDraft(); page = shell.studioPage }
     onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
@@ -143,7 +179,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0.03, 0.02, 0.05, 0.22)
+        // Preferences can be opened above private application content. Keep
+        // the staging plane opaque, as INDEX, MIX and Atlas already are.
+        color: theme.plum
         MouseArea { anchors.fill: parent; onClicked: studio.cancelDraft() }
     }
 
@@ -398,10 +436,35 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 14
+                    Text { text: "MATERIAL STUDY"; color: theme.accent; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                    Text { text: studio.atmosphereNote(); color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Row {
+                        spacing: 4
+                        Repeater {
+                            model: studio.atmosphereSwatches()
+                            delegate: Rectangle { required property string modelData; width: 18; height: 10; color: modelData; border.color: theme.line; border.width: 1 }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
                     Layout.preferredHeight: 130
                     spacing: 10
-                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 5; clip: true; Image { anchors.fill: parent; source: studio.draftSource("left"); fillMode: Image.PreserveAspectCrop; asynchronous: true } Text { anchors.centerIn: parent; visible: parent.children[0].status !== Image.Ready; text: "LEFT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 } }
-                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 5; clip: true; Image { anchors.fill: parent; source: studio.draftSource("right"); fillMode: Image.PreserveAspectCrop; asynchronous: true } Text { anchors.centerIn: parent; visible: parent.children[0].status !== Image.Ready; text: "RIGHT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 } }
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 2; clip: true
+                        Image { id: leftPreview; anchors.fill: parent; source: studio.draftSource("left"); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; width: parent.width; height: 24; color: theme.inkDeep; opacity: 0.78 }
+                        Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: "A / PRIMARY FIELD"; color: theme.paper; font.family: "Noto Sans Mono"; font.pixelSize: 9 }
+                        Text { anchors.centerIn: parent; visible: leftPreview.status !== Image.Ready; text: "LEFT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 2; clip: true
+                        Image { id: rightPreview; anchors.fill: parent; source: studio.draftSource("right"); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; width: parent.width; height: 24; color: theme.inkDeep; opacity: 0.78 }
+                        Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: "B / COUNTER FIELD"; color: theme.paper; font.family: "Noto Sans Mono"; font.pixelSize: 9 }
+                        Text { anchors.centerIn: parent; visible: rightPreview.status !== Image.Ready; text: "RIGHT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                    }
                 }
                 Text { text: "LOCAL IMAGE OVERRIDES"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
                 RowLayout {
@@ -468,6 +531,42 @@ Item {
                 }
                 Text { text: "Previews use the compositor capture protocol only while Atlas is open; frames are not written to disk. Geometry-only mode remains the default and is the safer portable fallback."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { text: "Display geometry, refresh rate and VRR stay outside Studio. They require a separate confirmed recovery path."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "SOUND FIELD"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Enable Listening Room controls"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftListeningRoom; onToggled: studio.draftListeningRoom = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftListeningRoom
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Show the audio response when a surface is open"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftVisualizer; onToggled: studio.draftVisualizer = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftVisualizer && studio.draftListeningRoom
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Allow real PipeWire peak analysis"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftAudioAnalysis; onToggled: studio.draftAudioAnalysis = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftVisualizer && studio.draftListeningRoom
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Let the palette respond to peaks"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftColorResponse; onToggled: studio.draftColorResponse = checked }
+                }
+                Text { text: "VISUAL LANGUAGE"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Ui.AHSegmented {
+                    theme: studio.theme
+                    values: ["ribbons", "orbit", "quiet"]
+                    current: studio.draftVisualizerStyle
+                    onCurrentChanged: if (current !== studio.draftVisualizerStyle) studio.draftVisualizerStyle = current
+                    Layout.fillWidth: true
+                }
             }
         }
     }

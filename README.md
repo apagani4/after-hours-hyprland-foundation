@@ -79,10 +79,20 @@ monitor board, supports keyboard activation and guarded workspace moves, and
 can opt into one in-memory `ScreencopyView` frame per visible card. Geometry is
 the default; previews never write window pixels to disk. The living field is a
 bottom layer with no exclusive zone, so it withdraws as soon as a workspace
-contains a window or an After Hours surface is open. The new schema-3
-preferences expose both behaviours without introducing another daemon. See
+contains a window or an After Hours surface is open. The versioned preferences
+expose both behaviours without introducing another daemon. See
 [`docs/decisions/0011-phase-09-living-desktop.md`](docs/decisions/0011-phase-09-living-desktop.md)
 and [`docs/audit/phase-09-living-desktop.md`](docs/audit/phase-09-living-desktop.md).
+
+Phase 10 adds a real MPRIS `Listening Room`, a PipeWire-backed MIX console and
+an organic peak-response study that is active only while a sound surface is
+open. The visualizer offers ribbons, orbit and quiet constructions, with
+reduced motion and optional colour response. STUDIO / Atmosphere now presents
+complementary monitor previews, material notes and palette swatches. Per-app
+audio routing remains in pavucontrol because untracked PipeWire nodes were not
+stable on the installed Quickshell build. See
+[`docs/decisions/0012-phase-10-sound-atmosphere.md`](docs/decisions/0012-phase-10-sound-atmosphere.md)
+and [`docs/audit/phase-10-sound-atmosphere.md`](docs/audit/phase-10-sound-atmosphere.md).
 
 ## Repository layout
 
@@ -122,8 +132,11 @@ alignment is required before treating it as production-stable. MPRIS shows an
 empty state when no player is present, and notification rendering remains in
 SwayNC rather than being replaced by a new daemon. The selected Pigment Room
 PNG exports are larger than the Phase 05 background pair; this cache cost is
-documented and may be revisited after owner review. Atlas previews remain
-opt-in because the installed Quickshell API exposes useful screencopy support
-but screenshot capture has a materially different privacy and GPU lifecycle
-from geometry-only mode. No per-process GPU or VRAM attribution was available
-in this validation.
+documented and may be revisited after owner review. The native audio peak
+monitor is deliberately surface-scoped but costs materially more CPU while
+open than the idle shell; CAVA and spectral analysis are deferred. Per-app
+audio routing stays in pavucontrol. Atlas previews remain opt-in because the
+installed Quickshell API exposes useful screencopy support but screenshot
+capture has a materially different privacy and GPU lifecycle from
+geometry-only mode. No per-process GPU or VRAM attribution was available in
+this validation.

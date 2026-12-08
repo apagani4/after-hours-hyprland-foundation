@@ -152,6 +152,27 @@
 - [ ] Confirm the contextual composition and Atlas representation with the
       owner before treating either as final.
 
+## Phase 10 — sound and atmosphere
+
+- [x] Compare native Quickshell MPRIS/PipeWire, CAVA and custom-analysis paths.
+- [x] Add real MPRIS Listening Room controls with capability-gated actions.
+- [x] Add surface-scoped native PipeWire peak response with reduced-motion
+      and visual-language preferences.
+- [x] Recompose MIX around output/input controls and an honest pavucontrol
+      boundary for per-application routing.
+- [x] Integrate real playing/paused media context into LivingField.
+- [x] Extend Atmosphere with paired previews, material notes and palette
+      studies without automatic song-driven identity changes.
+- [x] Validate with controlled real MPRIS playback, pause/play/seek and output
+      peak data; restore the test state afterwards.
+- [x] Measure closed, analyzed and analysis-disabled surface states and record
+      the native monitor cost.
+- [ ] Rebuild/align the official Quickshell package with the installed Qt
+      runtime before production stability claims.
+- [ ] Evaluate CAVA or another spectral source only with a measured lifecycle
+      and an explicit privacy decision.
+- [ ] Confirm the musical direction and visualizer language with the owner.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

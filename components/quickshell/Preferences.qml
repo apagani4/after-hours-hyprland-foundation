@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 3
+    readonly property int currentSchema: 4
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -49,6 +49,11 @@ QtObject {
     readonly property bool contextualDesk: state.desktop.contextualDesk
     readonly property bool contextualMedia: state.desktop.contextualMedia
     readonly property bool atlasPreviews: state.atlas.previews
+    readonly property bool listeningRoom: state.media.listeningRoom
+    readonly property bool visualizerEnabled: state.media.visualizer
+    readonly property bool audioAnalysisEnabled: state.media.audioAnalysis
+    readonly property bool colorResponseEnabled: state.media.colorResponse
+    readonly property string visualizerStyle: state.media.visualizerStyle
 
     property bool ignoreFileChanges: false
     property bool importing: false
@@ -84,6 +89,13 @@ QtObject {
             },
             atlas: {
                 previews: false
+            },
+            media: {
+                listeningRoom: true,
+                visualizer: true,
+                audioAnalysis: true,
+                colorResponse: false,
+                visualizerStyle: "ribbons"
             },
             hardware: {
                 backgroundLeft: "",
@@ -121,6 +133,7 @@ QtObject {
         var oldComponents = isObject(old.components) ? old.components : {}
         var oldDesktop = isObject(old.desktop) ? old.desktop : {}
         var oldAtlas = isObject(old.atlas) ? old.atlas : {}
+        var oldMedia = isObject(old.media) ? old.media : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
@@ -174,6 +187,13 @@ QtObject {
             },
             atlas: {
                 previews: boolOr(oldAtlas.previews, defaults.atlas.previews)
+            },
+            media: {
+                listeningRoom: boolOr(oldMedia.listeningRoom, defaults.media.listeningRoom),
+                visualizer: boolOr(oldMedia.visualizer, defaults.media.visualizer),
+                audioAnalysis: boolOr(oldMedia.audioAnalysis, defaults.media.audioAnalysis),
+                colorResponse: boolOr(oldMedia.colorResponse, defaults.media.colorResponse),
+                visualizerStyle: oneOf(oldMedia.visualizerStyle, ["ribbons", "orbit", "quiet"], defaults.media.visualizerStyle)
             },
             hardware: {
                 backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
@@ -240,7 +260,7 @@ QtObject {
 
     function applyPatch(patch) {
         var next = copyState(state)
-        var sections = ["appearance", "background", "components", "desktop", "atlas", "hardware"]
+        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "hardware"]
         for (var i = 0; i < sections.length; ++i) {
             var section = sections[i]
             if (isObject(patch[section])) {

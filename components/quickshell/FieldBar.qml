@@ -137,7 +137,7 @@ Item {
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 154
+            Layout.preferredWidth: 198
             Layout.alignment: Qt.AlignVCenter
             spacing: 12
             Item {
@@ -160,6 +160,17 @@ Item {
                 MouseArea { id: mixArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleControl() }
                 ToolTip.visible: mixArea.containsMouse
                 ToolTip.text: "Open mix"
+            }
+            Item {
+                width: 24
+                height: 34
+                visible: bar.shell.preferences.listeningRoom
+                Rectangle { anchors.centerIn: parent; width: 15; height: 15; radius: 7.5; color: "transparent"; border.color: bar.shell.listeningOpen ? bar.theme.glow : bar.theme.paper; border.width: 2 }
+                Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: bar.theme.accent }
+                Rectangle { x: 4; y: 29; width: 16; height: 1; color: bar.theme.accent; opacity: 0.7 }
+                MouseArea { id: listeningArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleListeningRoom() }
+                ToolTip.visible: listeningArea.containsMouse
+                ToolTip.text: "Listening Room"
             }
             Item {
                 width: 24

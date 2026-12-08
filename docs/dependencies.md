@@ -19,6 +19,8 @@
 
 - Waybar for recovery mode.
 - `pavucontrol` for the external audio mixer action.
+- `playerctl` is useful for external testing, but is not a runtime dependency;
+  the shell uses Quickshell's native MPRIS service.
 - `hyprpaper` for the optional original background helper. The helper also
   requires `jq` to order active monitors dynamically; it does not persist
   monitor names in the repository.
@@ -85,3 +87,21 @@ The relevant API contracts are documented by Quickshell's
 and [ScreencopyView](https://quickshell.org/docs/v0.3.1/types/Quickshell.Wayland/ScreencopyView/)
 references. The installed package still reports the Qt 6.12.0 build versus
 6.12.1 runtime warning; no partial upgrade or downgrade was performed.
+
+## Phase 10 sound surfaces
+
+Listening Room uses the installed
+[MprisPlayer](https://quickshell.org/docs/v0.3.0/types/Quickshell.Services.Mpris/MprisPlayer/)
+API for metadata, transport capabilities, position and seeking. MIX uses the
+native [PwNode](https://quickshell.org/docs/v0.3.2/types/Quickshell.Services.Pipewire/PwNode/)
+and [PwNodePeakMonitor](https://quickshell.org/docs/v0.3.2/types/Quickshell.Services.Pipewire/PwNodePeakMonitor/)
+interfaces. The peak monitor is enabled only while a visible surface requests
+it; it is not a permanent daemon and does not capture the microphone.
+
+`cava` is available as an official Arch Extra package, but is not installed by
+this project. It was deferred because the first musical study needs an output
+envelope rather than FFT data, and adding a process plus configuration file
+would increase lifecycle and distribution cost. A future spectral study must
+measure it against the native path before adding it. Per-application routing
+continues to use `pavucontrol`, which already provides the mature PipeWire
+controls without duplicating them in QML.
