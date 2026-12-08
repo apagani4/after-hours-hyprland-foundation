@@ -41,6 +41,11 @@ Item {
     property bool draftOsdEnabled: true
     property bool draftClipboardHistory: false
     property bool draftCaptureOcr: true
+    property bool draftLockOnIdle: true
+    property int draftIdleLockSeconds: 900
+    property bool draftScreenOffOnIdle: true
+    property int draftScreenOffSeconds: 1200
+    property bool draftLockBeforeSuspend: true
 
     focus: true
 
@@ -72,6 +77,11 @@ Item {
         draftOsdEnabled = preferences.osdEnabled
         draftClipboardHistory = preferences.clipboardHistoryEnabled
         draftCaptureOcr = preferences.captureOcrEnabled
+        draftLockOnIdle = preferences.lockOnIdleEnabled
+        draftIdleLockSeconds = preferences.idleLockSeconds
+        draftScreenOffOnIdle = preferences.screenOffOnIdleEnabled
+        draftScreenOffSeconds = preferences.screenOffSeconds
+        draftLockBeforeSuspend = preferences.lockBeforeSuspendEnabled
     }
 
     function chooseDensity(value) {
@@ -140,6 +150,13 @@ Item {
                 clipboardHistory: draftClipboardHistory,
                 captureOcr: draftCaptureOcr
             },
+            session: {
+                lockOnIdle: draftLockOnIdle,
+                idleLockSeconds: draftIdleLockSeconds,
+                screenOffOnIdle: draftScreenOffOnIdle,
+                screenOffSeconds: draftScreenOffSeconds,
+                lockBeforeSuspend: draftLockBeforeSuspend
+            },
             hardware: {
                 backgroundLeft: draftBackgroundLeft,
                 backgroundRight: draftBackgroundRight
@@ -180,6 +197,11 @@ Item {
         || draftOsdEnabled !== preferences.osdEnabled
         || draftClipboardHistory !== preferences.clipboardHistoryEnabled
         || draftCaptureOcr !== preferences.captureOcrEnabled
+        || draftLockOnIdle !== preferences.lockOnIdleEnabled
+        || draftIdleLockSeconds !== preferences.idleLockSeconds
+        || draftScreenOffOnIdle !== preferences.screenOffOnIdleEnabled
+        || draftScreenOffSeconds !== preferences.screenOffSeconds
+        || draftLockBeforeSuspend !== preferences.lockBeforeSuspendEnabled
 
     Component.onCompleted: { resetDraft(); page = shell.studioPage }
     onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
@@ -599,6 +621,38 @@ Item {
                     Ui.AHSwitch { theme: studio.theme; checked: studio.draftClipboardHistory; onToggled: studio.draftClipboardHistory = checked }
                 }
                 Text { text: "Clipboard history is off by default. When enabled it uses cliphist locally, never a network service; install the optional backend before turning it on."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "SESSION RHYTHM"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Lock after inactivity"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftLockOnIdle; onToggled: studio.draftLockOnIdle = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftLockOnIdle
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Lock delay"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSegmented { theme: studio.theme; values: ["10 MIN", "15 MIN", "30 MIN"]; current: studio.draftIdleLockSeconds === 600 ? "10 MIN" : studio.draftIdleLockSeconds === 1800 ? "30 MIN" : "15 MIN"; onCurrentChanged: if (current === "10 MIN") studio.draftIdleLockSeconds = 600; else if (current === "30 MIN") studio.draftIdleLockSeconds = 1800; else studio.draftIdleLockSeconds = 900; Layout.preferredWidth: 250 }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Turn displays off after the lock"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftScreenOffOnIdle; onToggled: studio.draftScreenOffOnIdle = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftScreenOffOnIdle
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Display-off delay"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSegmented { theme: studio.theme; values: ["20 MIN", "30 MIN", "60 MIN"]; current: studio.draftScreenOffSeconds === 1200 ? "20 MIN" : studio.draftScreenOffSeconds === 3600 ? "60 MIN" : "30 MIN"; onCurrentChanged: if (current === "20 MIN") studio.draftScreenOffSeconds = 1200; else if (current === "60 MIN") studio.draftScreenOffSeconds = 3600; else studio.draftScreenOffSeconds = 1800; Layout.preferredWidth: 250 }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Lock before suspend"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftLockBeforeSuspend; onToggled: studio.draftLockBeforeSuspend = checked }
+                }
+                Text { text: "These values are rendered into hypridle's user configuration. Existing applications may inhibit idle through D-Bus, systemd or Wayland; After Hours does not override those requests."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
         }
     }

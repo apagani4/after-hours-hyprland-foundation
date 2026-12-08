@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 6,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -39,6 +39,13 @@
     "osd": true,
     "clipboardHistory": false,
     "captureOcr": true
+  },
+  "session": {
+    "lockOnIdle": true,
+    "idleLockSeconds": 900,
+    "screenOffOnIdle": true,
+    "screenOffSeconds": 1200,
+    "lockBeforeSuspend": true
   },
   "hardware": {
     "backgroundLeft": "",

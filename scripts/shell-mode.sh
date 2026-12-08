@@ -17,6 +17,7 @@ case "$mode" in
     AFTER_HOURS_BACKGROUND_SCRIPT="$repo_dir/scripts/background.sh" \
     AFTER_HOURS_CAPTURE_SCRIPT="$repo_dir/scripts/capture.sh" \
     AFTER_HOURS_CLIPBOARD_SCRIPT="$repo_dir/scripts/clipboard.sh" \
+    AFTER_HOURS_SESSION_SCRIPT="$repo_dir/scripts/session-config.sh" \
       exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)
@@ -34,6 +35,8 @@ case "$mode" in
     pgrep -a -x waybar || true
     printf 'Optional wallpaper process:\n'
     pgrep -a -x hyprpaper || true
+    printf 'Hypridle process:\n'
+    pgrep -a -x hypridle || true
     ;;
   *)
     printf 'Usage: %s {quickshell|waybar|stop|status}\n' "$0" >&2

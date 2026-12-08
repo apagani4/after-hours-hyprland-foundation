@@ -59,4 +59,25 @@ if [[ -d "$backup_dir/tools" ]]; then
     fi
   done < <(find "$backup_dir/tools" -type f -print0)
 fi
+if [[ -d "$backup_dir/session" ]]; then
+  while IFS= read -r -d '' backup; do
+    relative=${backup#"$backup_dir/session/"}
+    if [[ "$relative" == tools/* ]]; then
+      target_relative=${relative#tools/}
+      target_relative=${target_relative%.absent}
+      if [[ "$backup" == *.absent ]]; then
+        rm -f -- "$tool_target/$target_relative"
+      else
+        mkdir -p "$tool_target"
+        cp -a -- "$backup" "$tool_target/$target_relative"
+      fi
+    elif [[ "$backup" == *.absent ]]; then
+      target_relative=${relative%.absent}
+      rm -f -- "$desktop_target/$target_relative"
+    else
+      mkdir -p "$desktop_target/$(dirname "$relative")"
+      cp -a -- "$backup" "$desktop_target/$relative"
+    fi
+  done < <(find "$backup_dir/session" -type f -print0)
+fi
 printf 'Restored portable configuration.\n'

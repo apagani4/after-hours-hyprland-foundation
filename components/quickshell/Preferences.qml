@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 5
+    readonly property int currentSchema: 6
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -57,6 +57,11 @@ QtObject {
     readonly property bool osdEnabled: state.tools.osd
     readonly property bool clipboardHistoryEnabled: state.tools.clipboardHistory
     readonly property bool captureOcrEnabled: state.tools.captureOcr
+    readonly property bool lockOnIdleEnabled: state.session.lockOnIdle
+    readonly property int idleLockSeconds: state.session.idleLockSeconds
+    readonly property bool screenOffOnIdleEnabled: state.session.screenOffOnIdle
+    readonly property int screenOffSeconds: state.session.screenOffSeconds
+    readonly property bool lockBeforeSuspendEnabled: state.session.lockBeforeSuspend
 
     property bool ignoreFileChanges: false
     property bool importing: false
@@ -105,6 +110,13 @@ QtObject {
                 clipboardHistory: false,
                 captureOcr: true
             },
+            session: {
+                lockOnIdle: true,
+                idleLockSeconds: 900,
+                screenOffOnIdle: true,
+                screenOffSeconds: 1200,
+                lockBeforeSuspend: true
+            },
             hardware: {
                 backgroundLeft: "",
                 backgroundRight: ""
@@ -143,6 +155,7 @@ QtObject {
         var oldAtlas = isObject(old.atlas) ? old.atlas : {}
         var oldMedia = isObject(old.media) ? old.media : {}
         var oldTools = isObject(old.tools) ? old.tools : {}
+        var oldSession = isObject(old.session) ? old.session : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
@@ -209,6 +222,13 @@ QtObject {
                 clipboardHistory: boolOr(oldTools.clipboardHistory, defaults.tools.clipboardHistory),
                 captureOcr: boolOr(oldTools.captureOcr, defaults.tools.captureOcr)
             },
+            session: {
+                lockOnIdle: boolOr(oldSession.lockOnIdle, defaults.session.lockOnIdle),
+                idleLockSeconds: Math.round(boundedNumber(oldSession.idleLockSeconds, defaults.session.idleLockSeconds, 120, 7200)),
+                screenOffOnIdle: boolOr(oldSession.screenOffOnIdle, defaults.session.screenOffOnIdle),
+                screenOffSeconds: Math.round(boundedNumber(oldSession.screenOffSeconds, defaults.session.screenOffSeconds, 300, 14400)),
+                lockBeforeSuspend: boolOr(oldSession.lockBeforeSuspend, defaults.session.lockBeforeSuspend)
+            },
             hardware: {
                 backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
                 backgroundRight: stringOr(oldHardware.backgroundRight, "")
@@ -231,6 +251,12 @@ QtObject {
         status = "Saving preferences"
         ignoreFileChanges = true
         file.setText(serialized(safeState))
+    }
+
+    function renderSessionConfig() {
+        var script = Quickshell.env("AFTER_HOURS_SESSION_SCRIPT")
+        if (script && script.length > 0)
+            Quickshell.execDetached([script, "render"])
     }
 
     function loadText(text) {
@@ -274,7 +300,7 @@ QtObject {
 
     function applyPatch(patch) {
         var next = copyState(state)
-        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "tools", "hardware"]
+        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "tools", "session", "hardware"]
         for (var i = 0; i < sections.length; ++i) {
             var section = sections[i]
             if (isObject(patch[section])) {
@@ -365,6 +391,7 @@ QtObject {
             preferences.saving = false
             preferences.status = "Preferences saved"
             preferences.ignoreFileChanges = false
+            preferences.renderSessionConfig()
         }
         onSaveFailed: {
             preferences.saving = false

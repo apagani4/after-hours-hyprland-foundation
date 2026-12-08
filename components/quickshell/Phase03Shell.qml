@@ -19,6 +19,8 @@ Scope {
     property bool atlasOpen: false
     property bool listeningOpen: false
     property bool everydayOpen: false
+    property bool sessionOpen: false
+    property string pendingSessionAction: ""
     property int studioPage: 0
     property int clockTick: 0
     property var preferences: Local.Preferences {}
@@ -81,6 +83,7 @@ Scope {
     property bool doNotDisturb: false
     property string clipboardPreview: ""
     property bool clipboardPreviewAvailable: false
+    property int sessionInhibitorCount: 0
     readonly property string captureScript: Quickshell.env("AFTER_HOURS_CAPTURE_SCRIPT") || "after-hours-capture"
     readonly property string clipboardScript: Quickshell.env("AFTER_HOURS_CLIPBOARD_SCRIPT") || "after-hours-clipboard"
     property string focusedWorkspaceLabel: Hyprland.focusedWorkspace
@@ -98,6 +101,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -109,6 +113,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -124,6 +129,7 @@ Scope {
             settingsOpen = false
             atlasOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -135,6 +141,7 @@ Scope {
             settingsOpen = false
             atlasOpen = false
             listeningOpen = false
+            sessionOpen = false
             refreshClipboardPreview()
         }
     }
@@ -147,6 +154,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -159,6 +167,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -170,6 +179,7 @@ Scope {
             settingsOpen = false
             listeningOpen = false
             everydayOpen = false
+            sessionOpen = false
         }
     }
 
@@ -180,6 +190,45 @@ Scope {
         atlasOpen = false
         listeningOpen = false
         everydayOpen = false
+        sessionOpen = false
+        pendingSessionAction = ""
+    }
+
+    function toggleSession() {
+        sessionOpen = !sessionOpen
+        pendingSessionAction = ""
+        if (sessionOpen) {
+            launcherOpen = false
+            controlOpen = false
+            settingsOpen = false
+            atlasOpen = false
+            listeningOpen = false
+            everydayOpen = false
+            refreshSessionInhibitors()
+        }
+    }
+
+    function requestSessionAction(action) {
+        if (action === "lock") {
+            lockSession()
+            return
+        }
+        if (pendingSessionAction !== action) {
+            pendingSessionAction = action
+            return
+        }
+        pendingSessionAction = ""
+        closeOverlays()
+        if (action === "suspend") Quickshell.execDetached(["systemctl", "suspend"])
+        else if (action === "logout") Quickshell.execDetached(["uwsm", "stop"])
+        else if (action === "reboot") Quickshell.execDetached(["systemctl", "reboot"])
+        else if (action === "poweroff") Quickshell.execDetached(["systemctl", "poweroff"])
+    }
+
+    function refreshSessionInhibitors() {
+        if (sessionInhibitorProbe.running) return
+        sessionInhibitorCount = 0
+        sessionInhibitorProbe.running = true
     }
 
     function selectMediaPlayer(player) {
@@ -395,6 +444,20 @@ Scope {
         }
     }
 
+    Process {
+        id: sessionInhibitorProbe
+        command: ["systemd-inhibit", "--list", "--no-legend"]
+        running: false
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: function(line) {
+                // Only retain an aggregate count. Inhibitor names and command
+                // lines can contain private application or document data.
+                if (line.trim().length > 0) root.sessionInhibitorCount += 1
+            }
+        }
+    }
+
     PwObjectTracker {
         objects: {
             var tracked = []
@@ -435,6 +498,7 @@ Scope {
         function toggleControl(): void { root.toggleControl() }
         function toggleListeningRoom(): void { root.toggleListeningRoom() }
         function toggleEveryday(): void { root.toggleEveryday() }
+        function toggleSession(): void { root.toggleSession() }
         function toggleStudio(): void { root.toggleStudio() }
         function studioPage(index: int): void { root.openStudioPage(index) }
         function toggleAtlas(): void { root.toggleAtlas() }
@@ -542,7 +606,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -550,12 +614,19 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen
-            sourceComponent: root.settingsOpen ? studioComponent
-                             : root.listeningOpen ? listeningComponent
-                             : root.atlasOpen ? atlasComponent
-                             : root.everydayOpen ? everydayComponent
-                             : root.study === "field" ? fieldOverlayComponent : overlayComponent
+                // Session surfaces are interactive and short-lived. Avoid
+                // asynchronous incubation when the user changes surfaces
+                // quickly; deterministic teardown is more important here
+                // than hiding a few milliseconds of construction time.
+                asynchronous: false
+                active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen
+                sourceComponent: !(root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen) ? null
+                                 : root.sessionOpen ? sessionComponent
+                                 : root.settingsOpen ? studioComponent
+                                 : root.listeningOpen ? listeningComponent
+                                 : root.atlasOpen ? atlasComponent
+                                 : root.everydayOpen ? everydayComponent
+                                 : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
 
@@ -590,6 +661,14 @@ Scope {
     Component {
         id: everydayComponent
         Local.EverydayDeck {
+            shell: root
+            theme: root.theme
+        }
+    }
+
+    Component {
+        id: sessionComponent
+        Local.SessionDeck {
             shell: root
             theme: root.theme
         }

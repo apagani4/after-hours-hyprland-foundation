@@ -1,0 +1,22 @@
+[Unit]
+Description=After Hours Quickshell session shell
+Documentation=https://quickshell.org/docs/v0.3.2/
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/qs -n -d -p %h/.config/quickshell/after-hours
+Environment=AFTER_HOURS_PREFERENCES=%h/.config/after-hours-hyprland/preferences.json
+Environment=AFTER_HOURS_ASSET_ROOT=%h/.config/after-hours-hyprland/backgrounds
+Environment=AFTER_HOURS_BACKGROUND_SCRIPT=%h/.config/quickshell/after-hours/scripts/background.sh
+Environment=AFTER_HOURS_CAPTURE_SCRIPT=%h/.config/quickshell/after-hours/scripts/capture.sh
+Environment=AFTER_HOURS_CLIPBOARD_SCRIPT=%h/.config/quickshell/after-hours/scripts/clipboard.sh
+Environment=AFTER_HOURS_SESSION_SCRIPT=%h/.config/quickshell/after-hours/scripts/session-config.sh
+Restart=on-failure
+RestartSec=2s
+Slice=background-graphical.slice
+
+[Install]
+WantedBy=graphical-session.target

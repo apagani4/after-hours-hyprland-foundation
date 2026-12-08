@@ -134,3 +134,18 @@ replacement was performed. Before production use, the owner should either
 wait for a synchronized repository update or rebuild the official package
 against the complete current system using the documented procedure in
 [`docs/decisions/0013-everyday-instruments.md`](decisions/0013-everyday-instruments.md).
+
+## Phase 12 session experience
+
+- `hyprlock` is the selected lock-screen dependency. The host has CachyOS
+  `0.9.7-5.1`; its config delegates authentication to PAM and does not use a
+  screenshot background.
+- `hypridle` is the selected idle daemon. The host has CachyOS `0.1.8-2.1`.
+  Its native D-Bus, systemd and Wayland inhibitor handling is retained.
+- `uwsm` `0.27.3-1` remains the session manager. After Hours adds optional
+  user units only; it does not replace the login path.
+- `systemd-inhibit` and `loginctl` are provided by the systemd/logind stack and
+  are used only for aggregate inhibitor state and explicit session actions.
+
+No new package was installed in Phase 12. `cmake`, `ninja` and `cli11` were
+not all present, so the proposed local Quickshell rebuild was not started.

@@ -137,7 +137,7 @@ Item {
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 232
+            Layout.preferredWidth: 272
             Layout.alignment: Qt.AlignVCenter
             spacing: 12
             Item {
@@ -200,6 +200,15 @@ Item {
                 MouseArea { id: atlasArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleAtlas() }
                 ToolTip.visible: atlasArea.containsMouse
                 ToolTip.text: "Workspace Atlas"
+            }
+            Item {
+                width: 24
+                height: 34
+                Rectangle { anchors.centerIn: parent; width: 15; height: 15; radius: 8; color: "transparent"; border.color: bar.shell.sessionOpen ? bar.theme.glow : bar.theme.paper; border.width: 2 }
+                Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 3; color: bar.theme.accent }
+                MouseArea { id: sessionArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleSession() }
+                ToolTip.visible: sessionArea.containsMouse
+                ToolTip.text: "Session actions"
             }
         }
 

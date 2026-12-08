@@ -1,0 +1,17 @@
+[Unit]
+Description=After Hours idle and lock policy
+Documentation=https://wiki.hypr.land/hypr-ecosystem/user/hypridle/
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStartPre=%h/.local/bin/after-hours-session render
+ExecStart=/usr/bin/hypridle --config %h/.config/hypr/hypridle.conf
+Restart=on-failure
+RestartSec=2s
+Slice=session-graphical.slice
+
+[Install]
+WantedBy=graphical-session.target

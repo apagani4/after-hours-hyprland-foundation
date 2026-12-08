@@ -5,13 +5,15 @@ dry_run=0
 install_shell=0
 install_desktop=0
 install_tools=0
+install_session=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --shell) install_shell=1 ;;
     --desktop) install_desktop=1 ;;
     --tools) install_tools=1 ;;
-    *) printf 'Usage: %s [--dry-run] [--shell] [--desktop] [--tools]\n' "$0" >&2; exit 2 ;;
+    --session) install_session=1 ;;
+    *) printf 'Usage: %s [--dry-run] [--shell] [--desktop] [--tools] [--session]\n' "$0" >&2; exit 2 ;;
   esac
 done
 
@@ -23,6 +25,7 @@ tool_target="${XDG_BIN_HOME:-$HOME/.local/bin}"
 backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/after-hours-hyprland/backups/$(date -u +%Y%m%dT%H%M%SZ)"
 config_backup_dir="$backup_dir/config"
 desktop_backup_dir="$backup_dir/desktop"
+session_backup_dir="$backup_dir/session"
 target_existed=0
 shell_existed=0
 [[ -e "$target_dir" ]] && target_existed=1
@@ -34,6 +37,7 @@ printf 'Mode: %s\n' "$([[ $dry_run -eq 1 ]] && echo simulation || echo apply)"
 printf 'Shell: %s\n' "$([[ $install_shell -eq 1 ]] && echo enabled || echo skipped)"
 printf 'Desktop profiles: %s\n' "$([[ $install_desktop -eq 1 ]] && echo enabled || echo skipped)"
 printf 'Everyday tools: %s\n' "$([[ $install_tools -eq 1 ]] && echo enabled || echo skipped)"
+printf 'Session integration: %s\n' "$([[ $install_session -eq 1 ]] && echo enabled || echo skipped)"
 
 if (( dry_run )); then exit 0; fi
 mkdir -p "$backup_dir" "$target_dir"
@@ -59,7 +63,7 @@ if (( install_shell )); then
   mkdir -p "$shell_target/backgrounds"
   cp -f "$repo_dir/assets/backgrounds/"*.png "$shell_target/backgrounds/"
   mkdir -p "$shell_target/scripts"
-  cp -f "$repo_dir/scripts/capture.sh" "$repo_dir/scripts/clipboard.sh" "$shell_target/scripts/"
+  cp -f "$repo_dir/scripts/background.sh" "$repo_dir/scripts/capture.sh" "$repo_dir/scripts/clipboard.sh" "$repo_dir/scripts/session-config.sh" "$shell_target/scripts/"
 fi
 if (( install_desktop )); then
   while IFS= read -r -d '' relative; do
@@ -89,4 +93,33 @@ if (( install_tools )); then
     chmod 0755 "$target"
   done
 fi
+if (( install_session )); then
+  mkdir -p "$session_backup_dir" "$desktop_target/hypr" "$desktop_target/systemd/user"
+  for relative in hypr/hyprlock.conf hypr/hypridle.conf; do
+    source="$repo_dir/config/$relative"
+    target="$desktop_target/$relative"
+    backup="$session_backup_dir/$relative"
+    mkdir -p "$(dirname "$backup")" "$(dirname "$target")"
+    if [[ -e "$target" ]]; then cp -a "$target" "$backup"; else touch "$backup.absent"; fi
+    cp -a "$source" "$target"
+  done
+  for unit in after-hours-quickshell.service after-hours-hypridle.service; do
+    source="$repo_dir/services/systemd/$unit"
+    target="$desktop_target/systemd/user/$unit"
+    backup="$session_backup_dir/systemd/user/$unit"
+    mkdir -p "$(dirname "$backup")" "$(dirname "$target")"
+    if [[ -e "$target" ]]; then cp -a "$target" "$backup"; else touch "$backup.absent"; fi
+    cp -a "$source" "$target"
+  done
+  mkdir -p "$session_backup_dir/tools" "$tool_target"
+  session_tool="$tool_target/after-hours-session"
+  if [[ -e "$session_tool" || -L "$session_tool" ]]; then cp -a "$session_tool" "$session_backup_dir/tools/after-hours-session"; else touch "$session_backup_dir/tools/after-hours-session.absent"; fi
+  cp -f "$repo_dir/scripts/session-config.sh" "$session_tool"
+  chmod 0755 "$session_tool"
+  mkdir -p "$target_dir/backgrounds"
+  cp -f "$repo_dir/assets/backgrounds/"*.png "$target_dir/backgrounds/"
+fi
 printf 'Installed portable configuration. The live Hyprland config was not replaced.\n'
+if (( install_session )); then
+  printf 'Session units were installed but not enabled. Review services/systemd/README.md before enabling.\n'
+fi

@@ -105,6 +105,16 @@ geometry carry more information with less repetition. See
 [`docs/decisions/0013-everyday-instruments.md`](docs/decisions/0013-everyday-instruments.md)
 and [`docs/audit/phase-11-everyday-instruments.md`](docs/audit/phase-11-everyday-instruments.md).
 
+Phase 12 adds the system experience layer without taking ownership away from
+UWSM, logind or PAM. Hyprlock supplies a real lock surface with explicit
+non-screenshot artwork, Hypridle supplies conservative inactivity and
+pre-suspend handling, and a native SESSION surface exposes lock/session
+actions with confirmation for disruptive commands. Schema 6 stores bounded
+session preferences, while optional systemd user units remain disabled until
+the owner reviews their activation and rollback. The installed Quickshell
+Qt 6.12.0/6.12.1 mismatch remains unresolved; see
+[`docs/decisions/0014-system-experience-and-reliability.md`](docs/decisions/0014-system-experience-and-reliability.md).
+
 ## Repository layout
 
 ```text

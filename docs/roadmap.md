@@ -194,6 +194,26 @@
 - [ ] Add portal-mediated capture and a tested annotation backend when a
       suitable package is explicitly selected.
 
+## Phase 12 — system experience and reliability
+
+- [x] Compare Hyprlock, Quickshell WlSessionLock, Hypridle and UWSM/systemd
+      ownership before selecting the session architecture.
+- [x] Add an art-directed, real Hyprlock configuration without screenshot
+      leakage or custom password handling.
+- [x] Add bounded schema 6 session preferences and atomic Hypridle rendering.
+- [x] Add an opt-in `SESSION` surface with real lock and double-confirmed
+      disruptive actions; do not execute disruptive actions during validation.
+- [x] Add optional systemd user units attached to `graphical-session.target`
+      without enabling them or affecting GNOME/Plasma.
+- [x] Inspect the pinned Arch Quickshell PKGBUILD and the open CachyOS rebuild
+      request; document an owner-authorized, reproducible procedure.
+- [x] Validate Hypridle's generated configuration in the live Wayland session,
+      QML reload, monitors and no duplicate services.
+- [ ] Owner performs the first real lock/unlock test in person.
+- [ ] Resolve the Qt build/runtime mismatch before production stability claims.
+- [ ] Decide whether to enable the optional systemd units after rollback and
+      duplicate-instance testing.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.
