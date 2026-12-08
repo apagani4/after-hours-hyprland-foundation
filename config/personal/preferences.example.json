@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "appearance": {
+    "palette": "after-hours",
+    "accent": "coral",
+    "surfaceOpacity": 0.92,
+    "density": "compact",
+    "barHeight": 58,
+    "barInsetTop": 6,
+    "barPosition": "top",
+    "motion": true,
+    "motionScale": 1.0,
+    "reducedMotion": false
+  },
+  "background": {
+    "set": "pigment-room"
+  },
+  "components": {
+    "showMedia": true,
+    "showNetwork": true,
+    "showClock": true,
+    "showWorkspaces": true
+  },
+  "hardware": {
+    "backgroundLeft": "",
+    "backgroundRight": ""
+  }
+}

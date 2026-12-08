@@ -5,41 +5,348 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    // The development launcher points at the repository source of truth.
-    // Installed shells can use their copied sibling file, or an explicit
-    // AFTER_HOURS_PREFERENCES override without hard-coded home paths.
+    readonly property int currentSchema: 2
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
+        if (overridePath && overridePath.length > 0) return overridePath
+        var configHome = Quickshell.env("XDG_CONFIG_HOME")
+        var home = Quickshell.env("HOME")
+        if (configHome && configHome.length > 0)
+            return configHome + "/after-hours-hyprland/preferences.json"
+        if (home && home.length > 0)
+            return home + "/.config/after-hours-hyprland/preferences.json"
+        return Quickshell.dataPath("preferences.json")
+    }
+    readonly property string assetRoot: {
+        var overridePath = Quickshell.env("AFTER_HOURS_ASSET_ROOT")
         return overridePath && overridePath.length > 0
             ? overridePath
-            : Quickshell.shellPath("preferences.json")
+            : Qt.resolvedUrl("../../assets/backgrounds")
     }
 
-    readonly property string backgroundSet: values.backgroundSet
-    readonly property int barHeight: Math.max(52, Math.min(72, values.barHeight))
-    readonly property int barInsetTop: Math.max(0, Math.min(14, values.barInsetTop))
-    readonly property string density: values.density
-    readonly property bool motion: values.motion
-    readonly property bool showMedia: values.showMedia
-    readonly property bool showNetwork: values.showNetwork
-    readonly property string barPosition: values.barPosition
+    property bool ready: false
+    property bool saving: false
+    property string status: "Loading preferences"
+    property var state: defaultState()
 
-    property var values: JsonAdapter {
-        property string backgroundSet: "pigment-room"
-        property int barHeight: 58
-        property int barInsetTop: 6
-        property string density: "compact"
-        property bool motion: true
-        property bool showMedia: true
-        property bool showNetwork: true
-        property string barPosition: "top"
+    readonly property int barHeight: state.appearance.barHeight
+    readonly property int barInsetTop: state.appearance.barInsetTop
+    readonly property string density: state.appearance.density
+    readonly property string palette: state.appearance.palette
+    readonly property string accentName: state.appearance.accent
+    readonly property real surfaceOpacity: state.appearance.surfaceOpacity
+    readonly property bool motion: state.appearance.motion
+    readonly property real motionScale: state.appearance.motionScale
+    readonly property bool reducedMotion: state.appearance.reducedMotion
+    readonly property string barPosition: state.appearance.barPosition
+    readonly property string backgroundSet: state.background.set
+    readonly property string backgroundLeft: state.hardware.backgroundLeft
+    readonly property string backgroundRight: state.hardware.backgroundRight
+    readonly property bool showMedia: state.components.showMedia
+    readonly property bool showNetwork: state.components.showNetwork
+    readonly property bool showClock: state.components.showClock
+    readonly property bool showWorkspaces: state.components.showWorkspaces
+
+    property bool ignoreFileChanges: false
+    property bool importing: false
+    property bool pendingRecovery: false
+
+    function defaultState() {
+        return {
+            schemaVersion: preferences.currentSchema,
+            appearance: {
+                palette: "after-hours",
+                accent: "coral",
+                surfaceOpacity: 0.92,
+                density: "compact",
+                barHeight: 58,
+                barInsetTop: 6,
+                barPosition: "top",
+                motion: true,
+                motionScale: 1.0,
+                reducedMotion: false
+            },
+            background: {
+                set: "pigment-room"
+            },
+            components: {
+                showMedia: true,
+                showNetwork: true,
+                showClock: true,
+                showWorkspaces: true
+            },
+            hardware: {
+                backgroundLeft: "",
+                backgroundRight: ""
+            }
+        }
+    }
+
+    function isObject(value) {
+        return value !== null && typeof value === "object" && !Array.isArray(value)
+    }
+
+    function boolOr(value, fallback) {
+        return typeof value === "boolean" ? value : fallback
+    }
+
+    function boundedNumber(value, fallback, minimum, maximum) {
+        var number = Number(value)
+        if (!isFinite(number)) number = fallback
+        return Math.max(minimum, Math.min(maximum, number))
+    }
+
+    function oneOf(value, allowed, fallback) {
+        return allowed.indexOf(String(value)) >= 0 ? String(value) : fallback
+    }
+
+    function stringOr(value, fallback) {
+        return typeof value === "string" ? value : fallback
+    }
+
+    function normalize(input) {
+        var old = isObject(input) ? input : {}
+        var oldAppearance = isObject(old.appearance) ? old.appearance : {}
+        var oldBackground = isObject(old.background) ? old.background : {}
+        var oldComponents = isObject(old.components) ? old.components : {}
+        var oldHardware = isObject(old.hardware) ? old.hardware : {}
+
+        // Version 1 was flat. Read it once and emit only the version 2 shape.
+        var legacyBackground = oldBackground.set !== undefined
+            ? oldBackground.set : old.backgroundSet
+        var legacyBarHeight = oldAppearance.barHeight !== undefined
+            ? oldAppearance.barHeight : old.barHeight
+        var legacyInset = oldAppearance.barInsetTop !== undefined
+            ? oldAppearance.barInsetTop : old.barInsetTop
+        var legacyDensity = oldAppearance.density !== undefined
+            ? oldAppearance.density : old.density
+        var legacyMotion = oldAppearance.motion !== undefined
+            ? oldAppearance.motion : old.motion
+        var legacyMedia = oldComponents.showMedia !== undefined
+            ? oldComponents.showMedia : old.showMedia
+        var legacyNetwork = oldComponents.showNetwork !== undefined
+            ? oldComponents.showNetwork : old.showNetwork
+        var defaults = defaultState()
+        var density = oneOf(legacyDensity, ["compact", "balanced", "open"], defaults.appearance.density)
+        var defaultHeight = density === "open" ? 66 : density === "balanced" ? 62 : 58
+        var height = legacyBarHeight === undefined ? defaultHeight
+            : Math.round(boundedNumber(legacyBarHeight, defaultHeight, 52, 72))
+
+        return {
+            schemaVersion: preferences.currentSchema,
+            appearance: {
+                palette: oneOf(oldAppearance.palette, ["after-hours", "paper-night"], defaults.appearance.palette),
+                accent: oneOf(oldAppearance.accent, ["coral", "rose", "gold", "violet"], defaults.appearance.accent),
+                surfaceOpacity: boundedNumber(oldAppearance.surfaceOpacity, defaults.appearance.surfaceOpacity, 0.72, 0.98),
+                density: density,
+                barHeight: height,
+                barInsetTop: Math.round(boundedNumber(legacyInset, defaults.appearance.barInsetTop, 0, 14)),
+                barPosition: oneOf(oldAppearance.barPosition !== undefined ? oldAppearance.barPosition : old.barPosition,
+                                   ["top", "bottom"], defaults.appearance.barPosition),
+                motion: boolOr(legacyMotion, defaults.appearance.motion),
+                motionScale: boundedNumber(oldAppearance.motionScale, defaults.appearance.motionScale, 0.5, 1.5),
+                reducedMotion: boolOr(oldAppearance.reducedMotion, defaults.appearance.reducedMotion)
+            },
+            background: {
+                set: oneOf(legacyBackground, ["pigment-room", "nocturne-field", "nocturne-litho", "custom"], defaults.background.set)
+            },
+            components: {
+                showMedia: boolOr(legacyMedia, defaults.components.showMedia),
+                showNetwork: boolOr(legacyNetwork, defaults.components.showNetwork),
+                showClock: boolOr(oldComponents.showClock, defaults.components.showClock),
+                showWorkspaces: boolOr(oldComponents.showWorkspaces, defaults.components.showWorkspaces)
+            },
+            hardware: {
+                backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
+                backgroundRight: stringOr(oldHardware.backgroundRight, "")
+            }
+        }
+    }
+
+    function serialized(value) {
+        return JSON.stringify(value, null, 2) + "\n"
+    }
+
+    function copyState(value) {
+        return JSON.parse(JSON.stringify(value))
+    }
+
+    function saveState(nextState) {
+        var safeState = normalize(nextState)
+        state = safeState
+        saving = true
+        status = "Saving preferences"
+        ignoreFileChanges = true
+        file.setText(serialized(safeState))
+    }
+
+    function loadText(text) {
+        var parsed
+        try {
+            parsed = JSON.parse(text)
+        } catch (error) {
+            status = "Invalid file recovered"
+            pendingRecovery = true
+            backupInvalidFile()
+            ready = true
+            return
+        }
+
+        var normalized = normalize(parsed)
+        state = normalized
+        ready = true
+        status = "Preferences loaded"
+        if (Number(parsed.schemaVersion || 1) !== currentSchema || !isObject(parsed.appearance))
+            saveState(normalized)
+    }
+
+    function recoverMissingFile() {
+        state = defaultState()
+        ready = true
+        status = "Defaults restored"
+        saveState(state)
+    }
+
+    function backupInvalidFile() {
+        invalidBackup.command = ["cp", "--", sourcePath, sourcePath + ".invalid"]
+        invalidBackup.running = true
+    }
+
+    function setValue(section, key, value) {
+        var next = copyState(state)
+        if (!isObject(next[section])) next[section] = {}
+        next[section][key] = value
+        saveState(next)
+    }
+
+    function applyPatch(patch) {
+        var next = copyState(state)
+        var sections = ["appearance", "background", "components", "hardware"]
+        for (var i = 0; i < sections.length; ++i) {
+            var section = sections[i]
+            if (isObject(patch[section])) {
+                var keys = Object.keys(patch[section])
+                for (var j = 0; j < keys.length; ++j)
+                    next[section][keys[j]] = patch[section][keys[j]]
+            }
+        }
+        saveState(next)
+    }
+
+    function resetDefaults() {
+        saveState(defaultState())
+        status = "Defaults restored"
+    }
+
+    function portableState() {
+        var portable = copyState(state)
+        portable.hardware.backgroundLeft = ""
+        portable.hardware.backgroundRight = ""
+        return portable
+    }
+
+    function exportProfile(path) {
+        if (!path || path.length === 0) return
+        profileExport.path = path
+        profileExport.setText(serialized(portableState()))
+        status = "Exporting portable profile"
+    }
+
+    function importProfile(path) {
+        if (!path || path.length === 0) return
+        importing = true
+        profileImport.path = path
+        profileImport.reload()
+    }
+
+    function finishImport(text) {
+        importing = false
+        var parsed
+        try {
+            parsed = JSON.parse(text)
+        } catch (error) {
+            status = "Profile rejected: invalid JSON"
+            return
+        }
+        if (!isObject(parsed) || !isObject(parsed.appearance) || !isObject(parsed.components)) {
+            status = "Profile rejected: unsupported schema"
+            return
+        }
+        var next = normalize(parsed)
+        // Portable profiles cannot silently overwrite machine-local images.
+        next.hardware.backgroundLeft = state.hardware.backgroundLeft
+        next.hardware.backgroundRight = state.hardware.backgroundRight
+        saveState(next)
+        status = "Portable profile imported"
+        profileImport.path = ""
+    }
+
+    function backgroundSource(setName, side) {
+        if (setName === "custom") {
+            var localPath = side === "left" ? backgroundLeft : backgroundRight
+            return localPath.length > 0 ? localPath : ""
+        }
+        return assetRoot + "/" + setName + "-" + side + ".png"
+    }
+
+    function pathFromUrl(value) {
+        var text = String(value || "")
+        if (text.indexOf("file://") === 0)
+            return decodeURIComponent(text.replace(/^file:\/\//, ""))
+        return text
     }
 
     property var file: FileView {
+        id: file
         path: preferences.sourcePath
+        atomicWrites: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
-        adapter: preferences.values
+        onLoaded: preferences.loadText(text())
+        onLoadFailed: preferences.recoverMissingFile()
+        onFileChanged: {
+            if (!preferences.ignoreFileChanges) reload()
+            preferences.ignoreFileChanges = false
+        }
+        onSaved: {
+            preferences.saving = false
+            preferences.status = "Preferences saved"
+            preferences.ignoreFileChanges = false
+        }
+        onSaveFailed: {
+            preferences.saving = false
+            preferences.status = "Save failed; previous file kept"
+            preferences.ignoreFileChanges = false
+        }
+    }
+
+    property var profileExport: FileView {
+        id: profileExport
+        atomicWrites: true
+        printErrors: false
+        onSaved: preferences.status = "Portable profile exported"
+        onSaveFailed: preferences.status = "Profile export failed"
+    }
+
+    property var profileImport: FileView {
+        id: profileImport
+        printErrors: false
+        onLoaded: preferences.finishImport(text())
+        onLoadFailed: {
+            preferences.importing = false
+            preferences.status = "Profile could not be read"
+            profileImport.path = ""
+        }
+    }
+
+    property var invalidBackup: Process {
+        id: invalidBackup
+        running: false
+        onExited: {
+            if (preferences.pendingRecovery) {
+                preferences.pendingRecovery = false
+                preferences.saveState(preferences.defaultState())
+            }
+        }
     }
 }

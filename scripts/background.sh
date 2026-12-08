@@ -16,17 +16,30 @@ case "${1:-start}" in
     monitor_json=$(hyprctl monitors -j 2>/dev/null || true)
     mapfile -t monitors < <(printf '%s' "$monitor_json" | jq -r 'sort_by(.x)[] | .name' 2>/dev/null)
     [[ "${#monitors[@]}" -gt 0 ]] || { printf 'No active monitors detected.\n' >&2; exit 1; }
-    preference_path="${AFTER_HOURS_PREFERENCES:-$repo_dir/config/personal/preferences.json}"
+    preference_path="${AFTER_HOURS_PREFERENCES:-${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland/preferences.json}"
     background_set="${AFTER_HOURS_BACKGROUND_SET:-}"
     if [[ -z "$background_set" && -r "$preference_path" ]]; then
-      background_set=$(jq -r '.backgroundSet // "pigment-room"' "$preference_path")
+      background_set=$(jq -r '.background.set // .backgroundSet // "pigment-room"' "$preference_path")
     fi
     case "$background_set" in
       pigment-room|nocturne-field|nocturne-litho) ;;
+      custom) ;;
       *) background_set=pigment-room ;;
     esac
-    left_path="$repo_dir/assets/backgrounds/${background_set}-left.png"
-    right_path="$repo_dir/assets/backgrounds/${background_set}-right.png"
+    asset_root="${AFTER_HOURS_ASSET_ROOT:-$repo_dir/assets/backgrounds}"
+    if [[ "$background_set" == "custom" ]]; then
+      left_path=$(jq -r '.hardware.backgroundLeft // empty' "$preference_path" 2>/dev/null || true)
+      right_path=$(jq -r '.hardware.backgroundRight // empty' "$preference_path" 2>/dev/null || true)
+      [[ -n "$left_path" ]] || left_path="$asset_root/pigment-room-left.png"
+      [[ -n "$right_path" ]] || right_path="$asset_root/pigment-room-right.png"
+      [[ "$left_path" != *$'\n'* && "$right_path" != *$'\n'* ]] || {
+        printf 'Custom background paths cannot contain newlines.\n' >&2
+        exit 1
+      }
+    else
+      left_path="$asset_root/${background_set}-left.png"
+      right_path="$asset_root/${background_set}-right.png"
+    fi
     [[ -r "$left_path" && -r "$right_path" ]] || {
       printf 'Background set is incomplete: %s\n' "$background_set" >&2
       exit 1
@@ -60,7 +73,11 @@ splash = false
 ipc = true
 EOF
     if systemctl --user is-active --quiet after-hours-hyprpaper.service; then
-        printf 'hyprpaper is already running; use its existing instance.\n'
+        hyprctl hyprpaper wallpaper "${monitors[0]},$left_path"
+        if [[ "${#monitors[@]}" -gt 1 ]]; then
+          hyprctl hyprpaper wallpaper "${monitors[1]},$right_path"
+        fi
+        printf 'Applied backgrounds to the running hyprpaper session.\n'
     elif command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running >/dev/null 2>&1; then
         systemd-run --user --unit=after-hours-hyprpaper.service --collect --quiet hyprpaper --config "$config_path"
         printf 'Started original Nocturne Field backgrounds through the user session.\n'

@@ -1,0 +1,494 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+
+Item {
+    id: studio
+
+    required property var shell
+    required property var theme
+    required property var preferences
+
+    property int page: 0
+    property string draftPalette: "after-hours"
+    property string draftAccent: "coral"
+    property real draftSurfaceOpacity: 0.92
+    property string draftDensity: "compact"
+    property int draftBarHeight: 58
+    property string draftBarPosition: "top"
+    property bool draftMotion: true
+    property real draftMotionScale: 1.0
+    property bool draftReducedMotion: false
+    property string draftBackgroundSet: "pigment-room"
+    property string draftBackgroundLeft: ""
+    property string draftBackgroundRight: ""
+    property bool draftShowMedia: true
+    property bool draftShowNetwork: true
+    property bool draftShowClock: true
+    property bool draftShowWorkspaces: true
+
+    focus: true
+
+    function resetDraft() {
+        draftPalette = preferences.palette
+        draftAccent = preferences.accentName
+        draftSurfaceOpacity = preferences.surfaceOpacity
+        draftDensity = preferences.density
+        draftBarHeight = preferences.barHeight
+        draftBarPosition = preferences.barPosition
+        draftMotion = preferences.motion
+        draftMotionScale = preferences.motionScale
+        draftReducedMotion = preferences.reducedMotion
+        draftBackgroundSet = preferences.backgroundSet
+        draftBackgroundLeft = preferences.backgroundLeft
+        draftBackgroundRight = preferences.backgroundRight
+        draftShowMedia = preferences.showMedia
+        draftShowNetwork = preferences.showNetwork
+        draftShowClock = preferences.showClock
+        draftShowWorkspaces = preferences.showWorkspaces
+    }
+
+    function chooseDensity(value) {
+        draftDensity = value
+        draftBarHeight = value === "open" ? 66 : value === "balanced" ? 62 : 58
+    }
+
+    function draftSource(side) {
+        var source = draftBackgroundSet === "custom"
+            ? (side === "left" ? draftBackgroundLeft : draftBackgroundRight)
+            : preferences.assetRoot + "/" + draftBackgroundSet + "-" + side + ".png"
+        if (!source || source.length === 0) return ""
+        return source.indexOf("://") >= 0 ? source : "file://" + source
+    }
+
+    function applyDraft() {
+        preferences.applyPatch({
+            appearance: {
+                palette: draftPalette,
+                accent: draftAccent,
+                surfaceOpacity: draftSurfaceOpacity,
+                density: draftDensity,
+                barHeight: draftBarHeight,
+                barPosition: draftBarPosition,
+                motion: draftMotion,
+                motionScale: draftMotionScale,
+                reducedMotion: draftReducedMotion
+            },
+            background: { set: draftBackgroundSet },
+            components: {
+                showMedia: draftShowMedia,
+                showNetwork: draftShowNetwork,
+                showClock: draftShowClock,
+                showWorkspaces: draftShowWorkspaces
+            },
+            hardware: {
+                backgroundLeft: draftBackgroundLeft,
+                backgroundRight: draftBackgroundRight
+            }
+        })
+        shell.applyBackgrounds()
+    }
+
+    function cancelDraft() {
+        resetDraft()
+        shell.closeOverlays()
+    }
+
+    property bool dirty: draftPalette !== preferences.palette
+        || draftAccent !== preferences.accentName
+        || Math.abs(draftSurfaceOpacity - preferences.surfaceOpacity) > 0.001
+        || draftDensity !== preferences.density
+        || draftBarHeight !== preferences.barHeight
+        || draftBarPosition !== preferences.barPosition
+        || draftMotion !== preferences.motion
+        || Math.abs(draftMotionScale - preferences.motionScale) > 0.001
+        || draftReducedMotion !== preferences.reducedMotion
+        || draftBackgroundSet !== preferences.backgroundSet
+        || draftBackgroundLeft !== preferences.backgroundLeft
+        || draftBackgroundRight !== preferences.backgroundRight
+        || draftShowMedia !== preferences.showMedia
+        || draftShowNetwork !== preferences.showNetwork
+        || draftShowClock !== preferences.showClock
+        || draftShowWorkspaces !== preferences.showWorkspaces
+
+    Component.onCompleted: resetDraft()
+    Keys.onEscapePressed: { cancelDraft(); event.accepted = true }
+
+    IpcHandler {
+        target: "after-hours-studio"
+        function page(index: int): void {
+            studio.page = Math.max(0, Math.min(3, index))
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.rgba(0.03, 0.02, 0.05, 0.22)
+        MouseArea { anchors.fill: parent; onClicked: studio.cancelDraft() }
+    }
+
+    Rectangle {
+        id: panel
+        anchors.centerIn: parent
+        width: Math.min(960, parent.width - 72)
+        height: Math.min(740, parent.height - 96)
+        color: theme.panel
+        border.color: theme.line
+        border.width: 1
+        radius: 10
+
+        MouseArea { anchors.fill: parent; onClicked: mouse.accepted = true }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 28
+            spacing: 18
+
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    text: "STUDIO"
+                    color: theme.paper
+                    font.family: "Noto Sans"
+                    font.pixelSize: 24
+                    font.bold: true
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: dirty ? "UNAPPLIED CHANGES" : "PERSONAL FIELD"
+                    color: dirty ? theme.accent : theme.muted
+                    font.family: "Noto Sans"
+                    font.pixelSize: 11
+                }
+                Button {
+                    text: "ESC"
+                    onClicked: studio.cancelDraft()
+                    background: Rectangle { color: "transparent" }
+                    contentItem: Text { text: parent.text; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 24
+
+                ColumnLayout {
+                    Layout.preferredWidth: 168
+                    Layout.minimumWidth: 168
+                    Layout.maximumWidth: 168
+                    Layout.fillHeight: true
+                    spacing: 6
+
+                    Text { text: "PERSONALIZATION"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10; Layout.bottomMargin: 8 }
+                    Button {
+                        text: "01  APPEARANCE"
+                        checkable: true
+                        checked: studio.page === 0
+                        onClicked: studio.page = 0
+                        Layout.fillWidth: true
+                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
+                    }
+                    Button {
+                        text: "02  ATMOSPHERE"
+                        checkable: true
+                        checked: studio.page === 1
+                        onClicked: studio.page = 1
+                        Layout.fillWidth: true
+                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
+                    }
+                    Button {
+                        text: "03  DESK"
+                        checkable: true
+                        checked: studio.page === 2
+                        onClicked: studio.page = 2
+                        Layout.fillWidth: true
+                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
+                    }
+                    Button {
+                        text: "04  PROFILES"
+                        checkable: true
+                        checked: studio.page === 3
+                        onClicked: studio.page = 3
+                        Layout.fillWidth: true
+                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text { text: "Changes stay local until\nyou choose APPLY."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; lineHeight: 1.2; Layout.fillWidth: true }
+                }
+
+                Rectangle { Layout.fillHeight: true; width: 1; color: theme.line }
+
+                Loader {
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    sourceComponent: studio.page === 0 ? appearancePage
+                                   : studio.page === 1 ? atmospherePage
+                                   : studio.page === 2 ? deskPage : profilePage
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Text { text: preferences.status; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                Button {
+                    text: "RESET"
+                    onClicked: studio.resetDraft()
+                    enabled: studio.dirty
+                    background: Rectangle { color: "transparent"; border.color: parent.enabled ? theme.line : "transparent"; border.width: 1; radius: 4 }
+                    contentItem: Text { text: parent.text; color: parent.enabled ? theme.muted : theme.line; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+                Button {
+                    text: "CANCEL"
+                    onClicked: studio.cancelDraft()
+                    background: Rectangle { color: "transparent"; border.color: theme.line; border.width: 1; radius: 4 }
+                    contentItem: Text { text: parent.text; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+                Button {
+                    text: "APPLY"
+                    onClicked: studio.applyDraft()
+                    enabled: studio.dirty && !preferences.saving
+                    background: Rectangle { color: parent.enabled ? theme.accent : theme.line; radius: 4 }
+                    contentItem: Text { text: parent.text; color: theme.inkDeep; font.family: "Noto Sans"; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: sectionTitle
+        Text {
+            required property string heading
+            required property string description
+            text: heading
+            color: theme.paper
+            font.family: "Noto Sans"
+            font.pixelSize: 21
+            font.bold: true
+        }
+    }
+
+    Component {
+        id: appearancePage
+        Flickable {
+            id: appearanceFlick
+            clip: true
+            contentWidth: width
+            contentHeight: appearanceColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ColumnLayout {
+                id: appearanceColumn
+                width: appearanceFlick.width
+                spacing: 18
+                Text { text: "Appearance"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 21; font.bold: true }
+                Text { text: "Tune the material and pace of the field without changing its structure."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+
+                Text { text: "PALETTE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Button { text: "AFTER HOURS"; checkable: true; checked: studio.draftPalette === "after-hours"; onClicked: studio.draftPalette = "after-hours"; Layout.fillWidth: true; background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                    Button { text: "PAPER NIGHT"; checkable: true; checked: studio.draftPalette === "paper-night"; onClicked: studio.draftPalette = "paper-night"; Layout.fillWidth: true; background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                }
+
+                Text { text: "ACCENT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: ["coral", "rose", "gold", "violet"]
+                        delegate: Button {
+                            required property string modelData
+                            text: modelData.toUpperCase()
+                            checkable: true
+                            checked: studio.draftAccent === modelData
+                            onClicked: studio.draftAccent = modelData
+                            Layout.fillWidth: true
+                            background: Rectangle { color: modelData === "coral" ? theme.coral : modelData === "rose" ? theme.rose : modelData === "gold" ? theme.gold : theme.violet; opacity: parent.checked ? 1 : 0.55; radius: 4; border.color: parent.checked ? theme.paper : "transparent"; border.width: 2 }
+                            contentItem: Text { text: parent.text; color: modelData === "gold" ? theme.inkDeep : theme.paper; font.family: "Noto Sans"; font.pixelSize: 10; font.bold: parent.checked; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Surface opacity"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: Math.round(studio.draftSurfaceOpacity * 100) + "%"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12 }
+                }
+                Slider { from: 0.72; to: 0.98; value: studio.draftSurfaceOpacity; Layout.fillWidth: true; onMoved: studio.draftSurfaceOpacity = value }
+
+                Text { text: "DENSITY"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [{ id: "compact", label: "COMPACT" }, { id: "balanced", label: "BALANCED" }, { id: "open", label: "OPEN" }]
+                        delegate: Button {
+                            required property var modelData
+                            text: modelData.label
+                            checkable: true
+                            checked: studio.draftDensity === modelData.id
+                            onClicked: studio.chooseDensity(modelData.id)
+                            Layout.fillWidth: true
+                            background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                            contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
+                    }
+                }
+
+                CheckBox { text: "Use motion for meaningful state changes"; checked: studio.draftMotion; onToggled: studio.draftMotion = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                CheckBox { text: "Reduced motion"; checked: studio.draftReducedMotion; onToggled: studio.draftReducedMotion = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                Text { text: "Animation scale"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                Slider { from: 0.5; to: 1.5; value: studio.draftMotionScale; enabled: studio.draftMotion && !studio.draftReducedMotion; Layout.fillWidth: true; onMoved: studio.draftMotionScale = value }
+            }
+        }
+    }
+
+    Component {
+        id: atmospherePage
+        Flickable {
+            id: atmosphereFlick
+            clip: true
+            contentWidth: width
+            contentHeight: atmosphereColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ColumnLayout {
+                id: atmosphereColumn
+                width: atmosphereFlick.width
+                spacing: 16
+                Text { text: "Atmosphere"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 21; font.bold: true }
+                Text { text: "Choose a complementary pair. Local images stay on this machine and are excluded from portable profiles."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Repeater {
+                        model: ["pigment-room", "nocturne-field", "nocturne-litho"]
+                        delegate: Button {
+                            required property string modelData
+                            text: modelData.replace("-", " ").toUpperCase()
+                            checkable: true
+                            checked: studio.draftBackgroundSet === modelData
+                            onClicked: studio.draftBackgroundSet = modelData
+                            Layout.fillWidth: true
+                            background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                            contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 130
+                    spacing: 10
+                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 5; clip: true; Image { anchors.fill: parent; source: studio.draftSource("left"); fillMode: Image.PreserveAspectCrop; asynchronous: true } Text { anchors.centerIn: parent; visible: parent.children[0].status !== Image.Ready; text: "LEFT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 } }
+                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; color: theme.darkPlum; border.color: theme.line; border.width: 1; radius: 5; clip: true; Image { anchors.fill: parent; source: studio.draftSource("right"); fillMode: Image.PreserveAspectCrop; asynchronous: true } Text { anchors.centerIn: parent; visible: parent.children[0].status !== Image.Ready; text: "RIGHT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 } }
+                }
+                Text { text: "LOCAL IMAGE OVERRIDES"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: "CHOOSE LEFT"; onClicked: leftDialog.open(); Layout.fillWidth: true; background: Rectangle { color: "transparent"; border.color: theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                    Button { text: "CHOOSE RIGHT"; onClicked: rightDialog.open(); Layout.fillWidth: true; background: Rectangle { color: "transparent"; border.color: theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                }
+                Text { text: "A local override is used only when CUSTOM is selected. Apply restarts the existing wallpaper helper; it does not change monitor geometry."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Button { text: "USE LOCAL OVERRIDES"; enabled: studio.draftBackgroundLeft.length > 0 || studio.draftBackgroundRight.length > 0; onClicked: studio.draftBackgroundSet = "custom"; background: Rectangle { color: parent.enabled ? theme.panelRaised : "transparent"; border.color: parent.enabled ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                    contentItem: Text { text: parent.text; color: parent.enabled ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+            }
+        }
+    }
+
+    Component {
+        id: deskPage
+        Flickable {
+            id: deskFlick
+            clip: true
+            contentWidth: width
+            contentHeight: deskColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ColumnLayout {
+                id: deskColumn
+                width: deskFlick.width
+                spacing: 18
+                Text { text: "Desk"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 21; font.bold: true }
+                Text { text: "Keep the instrument line quiet when it is not helping you work."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: "BAR POSITION"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: "TOP"; checkable: true; checked: studio.draftBarPosition === "top"; onClicked: studio.draftBarPosition = "top"; Layout.fillWidth: true; background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                    Button { text: "BOTTOM"; checkable: true; checked: studio.draftBarPosition === "bottom"; onClicked: studio.draftBarPosition = "bottom"; Layout.fillWidth: true; background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
+                        contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+                }
+                Text { text: "VISIBLE COMPONENTS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
+                CheckBox { text: "Workspaces"; checked: studio.draftShowWorkspaces; onToggled: studio.draftShowWorkspaces = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                CheckBox { text: "Media context"; checked: studio.draftShowMedia; onToggled: studio.draftShowMedia = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                CheckBox { text: "Clock and date"; checked: studio.draftShowClock; onToggled: studio.draftShowClock = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                CheckBox { text: "Network state"; checked: studio.draftShowNetwork; onToggled: studio.draftShowNetwork = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                Text { text: "Display geometry, refresh rate and VRR stay outside Studio. They require a separate confirmed recovery path."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            }
+        }
+    }
+
+    Component {
+        id: profilePage
+        ColumnLayout {
+            spacing: 18
+            Text { text: "Profiles"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 21; font.bold: true }
+            Text { text: "Portable profiles contain validated universal choices. Local image paths remain on this machine."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+            Button { text: "EXPORT PORTABLE PROFILE"; onClicked: exportDialog.open(); Layout.fillWidth: true; background: Rectangle { color: theme.panelRaised; border.color: theme.line; border.width: 1; radius: 4 }
+                contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+            Button { text: "IMPORT VALIDATED PROFILE"; onClicked: importDialog.open(); Layout.fillWidth: true; background: Rectangle { color: "transparent"; border.color: theme.line; border.width: 1; radius: 4 }
+                contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+            Text { text: "Restore the versioned defaults. This is reversible only through a profile export or the backup created before installation."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Button { text: "RESTORE DEFAULTS"; onClicked: { preferences.resetDefaults(); studio.resetDraft() } Layout.fillWidth: true; background: Rectangle { color: "transparent"; border.color: theme.accent; border.width: 1; radius: 4 }
+                contentItem: Text { text: parent.text; color: theme.accent; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
+            Item { Layout.fillHeight: true }
+        }
+    }
+
+    FileDialog {
+        id: leftDialog
+        title: "Choose a left monitor image"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.svg)"]
+        onAccepted: { studio.draftBackgroundLeft = preferences.pathFromUrl(selectedFile); studio.draftBackgroundSet = "custom" }
+    }
+
+    FileDialog {
+        id: rightDialog
+        title: "Choose a right monitor image"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.svg)"]
+        onAccepted: { studio.draftBackgroundRight = preferences.pathFromUrl(selectedFile); studio.draftBackgroundSet = "custom" }
+    }
+
+    FileDialog {
+        id: exportDialog
+        title: "Export After Hours profile"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["After Hours profile (*.json)"]
+        onAccepted: preferences.exportProfile(preferences.pathFromUrl(selectedFile))
+    }
+
+    FileDialog {
+        id: importDialog
+        title: "Import After Hours profile"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["After Hours profile (*.json)"]
+        onAccepted: preferences.importProfile(preferences.pathFromUrl(selectedFile))
+    }
+}

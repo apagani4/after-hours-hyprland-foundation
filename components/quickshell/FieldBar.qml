@@ -41,7 +41,8 @@ Item {
         spacing: 20
 
         Row {
-            Layout.preferredWidth: 306
+            Layout.preferredWidth: bar.shell.preferences.showWorkspaces ? 306 : 0
+            visible: bar.shell.preferences.showWorkspaces
             Layout.alignment: Qt.AlignVCenter
             spacing: 4
             Repeater {
@@ -84,6 +85,7 @@ Item {
         Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 30; color: bar.theme.line }
 
         Column {
+            visible: bar.shell.preferences.showMedia
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             spacing: 1
@@ -110,6 +112,7 @@ Item {
         }
 
         Column {
+            visible: bar.shell.preferences.showClock
             Layout.preferredWidth: 182
             Layout.alignment: Qt.AlignVCenter
             spacing: 1
@@ -132,9 +135,9 @@ Item {
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 72
+            Layout.preferredWidth: 112
             Layout.alignment: Qt.AlignVCenter
-            spacing: 16
+            spacing: 14
             Item {
                 width: 24
                 height: 34
@@ -155,6 +158,17 @@ Item {
                 MouseArea { id: mixArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleControl() }
                 ToolTip.visible: mixArea.containsMouse
                 ToolTip.text: "Open mix"
+            }
+            Item {
+                width: 24
+                height: 34
+                Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "transparent"; border.color: bar.shell.settingsOpen ? bar.theme.glow : bar.theme.paper; border.width: 2 }
+                Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: bar.theme.accent }
+                Rectangle { x: 10; y: 7; width: 4; height: 4; color: bar.theme.accent; rotation: 45 }
+                Rectangle { x: 10; y: 23; width: 4; height: 4; color: bar.theme.accent; rotation: 45 }
+                MouseArea { id: studioArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleStudio() }
+                ToolTip.visible: studioArea.containsMouse
+                ToolTip.text: "Personalization Studio"
             }
         }
 

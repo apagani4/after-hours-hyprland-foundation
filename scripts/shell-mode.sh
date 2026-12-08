@@ -7,7 +7,14 @@ mode=${1:-status}
 case "$mode" in
   quickshell)
     pkill -x waybar 2>/dev/null || true
-    AFTER_HOURS_PREFERENCES="${AFTER_HOURS_PREFERENCES:-$repo_dir/config/personal/preferences.json}" \
+    preferences_path="${AFTER_HOURS_PREFERENCES:-${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland/preferences.json}"
+    mkdir -p "$(dirname "$preferences_path")"
+    if [[ ! -e "$preferences_path" ]]; then
+      cp "$repo_dir/config/personal/preferences.example.json" "$preferences_path"
+    fi
+    AFTER_HOURS_PREFERENCES="$preferences_path" \
+    AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
+    AFTER_HOURS_BACKGROUND_SCRIPT="$repo_dir/scripts/background.sh" \
       exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)

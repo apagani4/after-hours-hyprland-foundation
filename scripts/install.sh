@@ -48,7 +48,12 @@ if (( install_shell )); then
     touch "$backup_dir/shell-absent"
   fi
   cp -a "$repo_dir/components/quickshell/." "$shell_target/"
-  cp -f "$repo_dir/config/personal/preferences.json" "$shell_target/preferences.json"
+  cp -f "$repo_dir/config/personal/preferences.example.json" "$shell_target/preferences.example.json"
+  if [[ ! -e "$shell_target/preferences.json" ]]; then
+    cp -f "$repo_dir/config/personal/preferences.example.json" "$shell_target/preferences.json"
+  fi
+  mkdir -p "$shell_target/backgrounds"
+  cp -f "$repo_dir/assets/backgrounds/"*.png "$shell_target/backgrounds/"
 fi
 if (( install_desktop )); then
   while IFS= read -r -d '' relative; do

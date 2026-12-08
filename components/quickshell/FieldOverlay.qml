@@ -11,7 +11,7 @@ Item {
     required property var applications
     property string search: ""
     property int selectedIndex: 0
-    property bool motionEnabled: !shell.preferences || shell.preferences.motion
+    property bool motionEnabled: !theme || theme.motionEnabled
 
     property var filteredApplications: {
         var source = overlay.applications || []
@@ -67,8 +67,8 @@ Item {
         anchors.leftMargin: 48
         width: Math.min(780, parent.width - 96)
         height: Math.min(700, parent.height - 98)
-        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration * 0.8; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration; easing.type: Easing.OutCubic } }
 
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.accent; radius: 2 }
 
@@ -194,8 +194,8 @@ Item {
         anchors.rightMargin: 28
         width: Math.min(500, parent.width - 56)
         height: Math.min(650, parent.height - 86)
-        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration * 0.8; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration; easing.type: Easing.OutCubic } }
 
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 5; color: theme.glow; radius: 2 }
         ColumnLayout {

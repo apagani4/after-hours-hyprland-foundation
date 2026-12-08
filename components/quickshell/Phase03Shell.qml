@@ -15,6 +15,7 @@ Scope {
     property string study: "ledger"
     property bool launcherOpen: false
     property bool controlOpen: false
+    property bool settingsOpen: false
     property int clockTick: 0
     property var preferences: Local.Preferences {}
     property var theme: Local.Theme { preferences: root.preferences }
@@ -48,17 +49,32 @@ Scope {
 
     function toggleLauncher() {
         launcherOpen = !launcherOpen
-        if (launcherOpen) controlOpen = false
+        if (launcherOpen) {
+            controlOpen = false
+            settingsOpen = false
+        }
     }
 
     function toggleControl() {
         controlOpen = !controlOpen
-        if (controlOpen) launcherOpen = false
+        if (controlOpen) {
+            launcherOpen = false
+            settingsOpen = false
+        }
+    }
+
+    function toggleStudio() {
+        settingsOpen = !settingsOpen
+        if (settingsOpen) {
+            launcherOpen = false
+            controlOpen = false
+        }
     }
 
     function closeOverlays() {
         launcherOpen = false
         controlOpen = false
+        settingsOpen = false
     }
 
     function dispatchWorkspace(id) {
@@ -92,6 +108,12 @@ Scope {
     function openAudioMixer() {
         Quickshell.execDetached(["pavucontrol"])
         closeOverlays()
+    }
+
+    function applyBackgrounds() {
+        var script = Quickshell.env("AFTER_HOURS_BACKGROUND_SCRIPT")
+        if (script && script.length > 0)
+            Quickshell.execDetached([script, "start"])
     }
 
     Process {
@@ -139,7 +161,11 @@ Scope {
         target: "after-hours"
         function toggleLauncher(): void { root.toggleLauncher() }
         function toggleControl(): void { root.toggleControl() }
+        function toggleStudio(): void { root.toggleStudio() }
         function closeOverlays(): void { root.closeOverlays() }
+        function exportProfile(path: string): void { root.preferences.exportProfile(path) }
+        function importProfile(path: string): void { root.preferences.importProfile(path) }
+        function resetPreferences(): void { root.preferences.resetDefaults() }
         function focusWorkspace(id: int): void { root.dispatchWorkspace(id) }
     }
 
@@ -151,10 +177,11 @@ Scope {
             screen: modelData
             color: "transparent"
             anchors {
-                top: root.study !== "corner"
+                top: root.study !== "corner" && root.preferences.barPosition === "top"
                 left: root.study !== "rail"
                 right: root.study !== "rail"
                 bottom: root.study === "rail" || root.study === "corner"
+                        || (root.study !== "corner" && root.preferences.barPosition === "bottom")
             }
             margins {
                 top: 0
@@ -213,7 +240,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -221,10 +248,20 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-                active: root.launcherOpen || root.controlOpen
-                sourceComponent: root.study === "field" ? fieldOverlayComponent : overlayComponent
+            active: root.launcherOpen || root.controlOpen || root.settingsOpen
+            sourceComponent: root.settingsOpen ? studioComponent
+                             : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
 
+    }
+
+    Component {
+        id: studioComponent
+        Local.PersonalizationStudio {
+            shell: root
+            theme: root.theme
+            preferences: root.preferences
+        }
     }
 }

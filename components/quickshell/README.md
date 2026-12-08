@@ -19,9 +19,16 @@ The host uses Hyprland's Lua configuration, so workspace clicks dispatch
 The active `field` composition is an exploratory combination of an ambient
 procedural environment, a compact instrument line and focused utility sheets.
 Tokens live in `Theme.qml`; user-facing choices are loaded through
-`Preferences.qml` from `config/personal/preferences.json` (or an explicit
-`AFTER_HOURS_PREFERENCES` path). No personal path, host identifier or
+`Preferences.qml` from the local XDG config file (or an explicit
+`AFTER_HOURS_PREFERENCES` path). `PersonalizationStudio.qml` edits a staged
+draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
+
+The preference schema is version 2. It separates universal appearance,
+background and component choices from the `hardware` object containing local
+monitor image paths. Old Phase 06 flat JSON is migrated on load. Invalid JSON
+is copied to a `.invalid` sidecar before defaults are atomically restored.
+Portable profile export deliberately clears those local paths.
 
 The launcher is backed by the live `DesktopEntries` model. It ranks name,
 generic name and keyword matches, uses theme icons when available and falls

@@ -50,7 +50,9 @@ or source-build dependency stacks would not improve the selected architecture.
 
 ## Preferences
 
-The shell uses Quickshell `FileView` and `JsonAdapter`, available in the
-installed 0.3.x package, to read one small JSON document. No additional
-configuration framework is introduced. `jq` remains the only helper needed by
-the background script to read the selected background set and order monitors.
+The shell uses Quickshell `FileView` with atomic text writes for one small
+versioned JSON document. No additional configuration framework or daemon is
+introduced. `jq` remains the only helper needed by the background script to
+read the selected background set and order monitors. QtQuick.Dialogs is already
+provided by the installed Qt6 declarative package and is used only for local
+image/profile file selection.

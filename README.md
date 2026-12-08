@@ -56,6 +56,14 @@ background studies. Start the selected backgrounds with
 direction remains a hypothesis pending owner review; see
 [`docs/audit/phase-06-refinement.md`](docs/audit/phase-06-refinement.md).
 
+Phase 07 adds `Personalization Studio`, a focused QML window opened from the
+shell's studio mark or IPC. It edits a local, versioned preference file rather
+than repository state, with staged Apply/Cancel behavior, defaults, migration,
+atomic writes, invalid-file recovery, portable profile import/export, palette,
+motion, density, component visibility and complementary background selection.
+Local image paths stay in the hardware section and are omitted from portable
+profiles. See [`docs/decisions/0009-personalization-studio.md`](docs/decisions/0009-personalization-studio.md).
+
 ## Repository layout
 
 ```text

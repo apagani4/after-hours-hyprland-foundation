@@ -91,6 +91,23 @@
 - [ ] Resolve the official Quickshell/Qt package alignment before production.
 - [ ] Add robust input automation for launcher text and slider interaction.
 
+## Phase 07 — personalization studio
+
+- [x] Move live preferences outside the repository into an XDG config file.
+- [x] Add schema version 2 normalization and migration from the Phase 06 flat
+      preference shape.
+- [x] Add atomic persistence, invalid-file recovery, defaults and bounded
+      values without an arbitrary command field.
+- [x] Add a focused QML Personalization Studio with staged Apply/Cancel.
+- [x] Expose palette, accent, surface opacity, density, motion, bar position,
+      component visibility and complementary backgrounds.
+- [x] Add local image selection and keep local paths out of portable exports.
+- [x] Add validated profile import/export and restore defaults.
+- [x] Keep Waybar and the existing installer/rollback path available.
+- [ ] Validate the Studio on a clean Arch/CachyOS installation.
+- [ ] Add automated keyboard/input coverage when a portable test utility is
+      selected through a separate dependency decision.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.
