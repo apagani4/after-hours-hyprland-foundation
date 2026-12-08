@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell.Hyprland
+import Quickshell.Widgets
+import Quickshell.Services.SystemTray
 
 Item {
     id: bar
@@ -135,9 +137,9 @@ Item {
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 112
+            Layout.preferredWidth: 154
             Layout.alignment: Qt.AlignVCenter
-            spacing: 14
+            spacing: 12
             Item {
                 width: 24
                 height: 34
@@ -169,6 +171,36 @@ Item {
                 MouseArea { id: studioArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleStudio() }
                 ToolTip.visible: studioArea.containsMouse
                 ToolTip.text: "Personalization Studio"
+            }
+            Item {
+                width: 24
+                height: 34
+                Rectangle { x: 5; y: 8; width: 14; height: 14; color: "transparent"; border.color: bar.shell.atlasOpen ? bar.theme.glow : bar.theme.paper; border.width: 2; rotation: 45 }
+                Rectangle { x: 10; y: 13; width: 4; height: 4; color: bar.theme.accent }
+                MouseArea { id: atlasArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleAtlas() }
+                ToolTip.visible: atlasArea.containsMouse
+                ToolTip.text: "Workspace Atlas"
+            }
+        }
+
+        // Conditional real tray: no placeholder glyphs are rendered when no
+        // application publishes a StatusNotifierItem.
+        Row {
+            visible: bar.focused && SystemTray.items.values.length > 0
+            Layout.preferredWidth: Math.min(140, SystemTray.items.values.length * 28)
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 6
+            Repeater {
+                model: SystemTray.items
+                delegate: Item {
+                    required property var modelData
+                    width: 22
+                    height: 30
+                    IconImage { anchors.centerIn: parent; width: 18; height: 18; source: modelData.icon }
+                    MouseArea { id: trayMouse; anchors.fill: parent; hoverEnabled: true; onClicked: modelData.activate() }
+                    ToolTip.visible: trayMouse.containsMouse
+                    ToolTip.text: modelData.tooltipTitle || modelData.title || modelData.id
+                }
             }
         }
 

@@ -64,6 +64,14 @@ motion, density, component visibility and complementary background selection.
 Local image paths stay in the hardware section and are omitted from portable
 profiles. See [`docs/decisions/0009-personalization-studio.md`](docs/decisions/0009-personalization-studio.md).
 
+Phase 08 expands the shell's ambition without replacing its working services.
+It introduces a reusable design-control library, an executable component
+gallery and `ATLAS`, a demand-loaded overview of real Hyprland workspaces and
+windows. The bar now exposes a conditional real system tray and a direct Atlas
+entry; INDEX, MIX and STUDIO reuse the new control construction where it adds
+value. The Phase 07 implementation remains available at the local tag
+`phase-07-reference`.
+
 ## Repository layout
 
 ```text

@@ -16,6 +16,8 @@ Scope {
     property bool launcherOpen: false
     property bool controlOpen: false
     property bool settingsOpen: false
+    property bool atlasOpen: false
+    property int studioPage: 0
     property int clockTick: 0
     property var preferences: Local.Preferences {}
     property var theme: Local.Theme { preferences: root.preferences }
@@ -52,6 +54,7 @@ Scope {
         if (launcherOpen) {
             controlOpen = false
             settingsOpen = false
+            atlasOpen = false
         }
     }
 
@@ -60,6 +63,7 @@ Scope {
         if (controlOpen) {
             launcherOpen = false
             settingsOpen = false
+            atlasOpen = false
         }
     }
 
@@ -68,6 +72,26 @@ Scope {
         if (settingsOpen) {
             launcherOpen = false
             controlOpen = false
+            atlasOpen = false
+        }
+    }
+
+    function openStudioPage(index) {
+        studioPage = Math.max(0, Math.min(3, index))
+        if (!settingsOpen) {
+            settingsOpen = true
+            launcherOpen = false
+            controlOpen = false
+            atlasOpen = false
+        }
+    }
+
+    function toggleAtlas() {
+        atlasOpen = !atlasOpen
+        if (atlasOpen) {
+            launcherOpen = false
+            controlOpen = false
+            settingsOpen = false
         }
     }
 
@@ -75,6 +99,7 @@ Scope {
         launcherOpen = false
         controlOpen = false
         settingsOpen = false
+        atlasOpen = false
     }
 
     function dispatchWorkspace(id) {
@@ -162,6 +187,8 @@ Scope {
         function toggleLauncher(): void { root.toggleLauncher() }
         function toggleControl(): void { root.toggleControl() }
         function toggleStudio(): void { root.toggleStudio() }
+        function studioPage(index: int): void { root.openStudioPage(index) }
+        function toggleAtlas(): void { root.toggleAtlas() }
         function closeOverlays(): void { root.closeOverlays() }
         function exportProfile(path: string): void { root.preferences.exportProfile(path) }
         function importProfile(path: string): void { root.preferences.importProfile(path) }
@@ -240,7 +267,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -248,8 +275,9 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-            active: root.launcherOpen || root.controlOpen || root.settingsOpen
+            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen
             sourceComponent: root.settingsOpen ? studioComponent
+                             : root.atlasOpen ? atlasComponent
                              : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
@@ -262,6 +290,15 @@ Scope {
             shell: root
             theme: root.theme
             preferences: root.preferences
+            page: root.studioPage
+        }
+    }
+
+    Component {
+        id: atlasComponent
+        Local.WindowAtlas {
+            shell: root
+            theme: root.theme
         }
     }
 }

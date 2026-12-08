@@ -108,6 +108,26 @@
 - [ ] Add automated keyboard/input coverage when a portable test utility is
       selected through a separate dependency decision.
 
+## Phase 08 — design language and desktop experience
+
+- [x] Preserve Phase 07 as a local tag `phase-07-reference`.
+- [x] Add permanent product-ambition principles to `AGENTS.md` while keeping
+      the artistic direction as the transversal reference.
+- [x] Compare the reference project's integration model with the current
+      Quickshell 0.3.2 APIs and official lifecycle guidance.
+- [x] Introduce a reusable control library with custom construction and native
+      keyboard/focus behavior.
+- [x] Add an executable component gallery for visual and interaction review.
+- [x] Add the demand-loaded ATLAS overview using real workspaces and windows.
+- [x] Add a conditional SystemTray integration without placeholder states.
+- [x] Reuse the control language in INDEX, MIX and STUDIO where appropriate.
+- [ ] Add richer notification, clipboard and capture surfaces after separate
+      service and privacy decisions.
+- [ ] Design a real screen-share picker and window thumbnails only after a
+      portal/screencopy decision with explicit lifecycle and privacy tests.
+- [ ] Validate the expanded shell on a clean Arch/CachyOS installation.
+- [ ] Resolve the official Quickshell/Qt package alignment before production.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

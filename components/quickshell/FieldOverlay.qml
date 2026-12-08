@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
+import "./ui" as Ui
 
 Item {
     id: overlay
@@ -49,7 +50,7 @@ Item {
     }
 
     focus: shell.launcherOpen || shell.controlOpen
-    Keys.onEscapePressed: { shell.closeOverlays(); event.accepted = true }
+    Keys.onEscapePressed: function(event) { shell.closeOverlays(); event.accepted = true }
     MouseArea { anchors.fill: parent; onClicked: overlay.shell.closeOverlays() }
 
     Rectangle {
@@ -83,21 +84,15 @@ Item {
                 Text { text: "ESC  CLOSE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             }
             Text { text: "Search by name, description, or keyword."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13 }
-            TextField {
+            Ui.AHSearchField {
                 id: search
+                theme: overlay.theme
                 Layout.fillWidth: true
-                Layout.preferredHeight: 58
                 placeholderText: "Search applications"
-                color: theme.ink
-                placeholderTextColor: theme.muted
-                font.family: "Noto Sans"
-                font.pixelSize: 19
-                leftPadding: 16
-                background: Rectangle { color: theme.darkPlum; border.color: theme.accentAlt; border.width: 1; radius: 6 }
                 onTextChanged: { overlay.search = text; overlay.selectedIndex = 0 }
-                Keys.onDownPressed: { overlay.selectedIndex = Math.min(overlay.selectedIndex + 1, overlay.filteredApplications.length - 1); event.accepted = true }
-                Keys.onUpPressed: { overlay.selectedIndex = Math.max(overlay.selectedIndex - 1, 0); event.accepted = true }
-                Keys.onReturnPressed: { overlay.launchSelected(); event.accepted = true }
+                Keys.onDownPressed: function(event) { overlay.selectedIndex = Math.min(overlay.selectedIndex + 1, overlay.filteredApplications.length - 1); event.accepted = true }
+                Keys.onUpPressed: function(event) { overlay.selectedIndex = Math.max(overlay.selectedIndex - 1, 0); event.accepted = true }
+                Keys.onReturnPressed: function(event) { overlay.launchSelected(); event.accepted = true }
                 Component.onCompleted: forceActiveFocus()
             }
             RowLayout {
@@ -215,46 +210,29 @@ Item {
                 Text { text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "OUTPUT MUTED" : "OUTPUT"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
                 Text { text: shell.audioLabel; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 19; font.bold: true }
             }
-            Slider {
+            Ui.AHSlider {
                 id: volumeSlider
+                theme: overlay.theme
                 Layout.fillWidth: true
-                Layout.preferredHeight: 34
-                from: 0
-                to: 1
                 value: shell.audioVolume
                 onMoved: shell.setAudioVolume(value)
-                background: Item {
-                    x: volumeSlider.leftPadding
-                    y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
-                    width: volumeSlider.availableWidth
-                    height: 8
-                    Rectangle { anchors.fill: parent; color: theme.darkPlum; radius: 4 }
-                    Rectangle { width: parent.width * volumeSlider.visualPosition; height: parent.height; color: theme.coral; radius: 4 }
-                }
-                handle: Rectangle { x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width); y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2; width: 14; height: 24; color: theme.paper; border.color: theme.coral; border.width: 2; radius: 2 }
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Rectangle {
+                Ui.AHButton {
+                    theme: overlay.theme
+                    text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "UNMUTE OUTPUT" : "MUTE OUTPUT"
+                    tone: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "selected" : "quiet"
                     Layout.fillWidth: true
-                    height: 40
-                    color: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? theme.panelRaised : "transparent"
-                    border.color: theme.line
-                    border.width: 1
-                    radius: 4
-                    Text { anchors.centerIn: parent; text: shell.audioSink && shell.audioSink.audio && shell.audioSink.audio.muted ? "UNMUTE OUTPUT" : "MUTE OUTPUT"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.toggleAudioMute() }
+                    onClicked: shell.toggleAudioMute()
                 }
-                Rectangle {
+                Ui.AHButton {
+                    theme: overlay.theme
+                    text: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "UNMUTE MIC" : "MUTE MIC"
+                    tone: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "selected" : "quiet"
                     Layout.fillWidth: true
-                    height: 40
-                    color: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? theme.panelRaised : "transparent"
-                    border.color: theme.line
-                    border.width: 1
-                    radius: 4
-                    Text { anchors.centerIn: parent; text: shell.audioSource && shell.audioSource.audio && shell.audioSource.audio.muted ? "UNMUTE MIC" : "MUTE MIC"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.toggleMicrophoneMute() }
+                    onClicked: shell.toggleMicrophoneMute()
                 }
             }
 
@@ -277,34 +255,28 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Rectangle {
+                Ui.AHButton {
+                    theme: overlay.theme
+                    text: "NOTIFICATIONS"
+                    marker: "◌"
                     Layout.fillWidth: true
-                    height: 42
-                    color: "transparent"
-                    border.color: theme.line
-                    border.width: 1
-                    radius: 4
-                    Text { anchors.centerIn: parent; text: "NOTIFICATIONS"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.openNotifications() }
+                    onClicked: shell.openNotifications()
                 }
-                Rectangle {
+                Ui.AHButton {
+                    theme: overlay.theme
+                    text: "AUDIO DEVICES"
+                    marker: "≋"
                     Layout.fillWidth: true
-                    height: 42
-                    color: "transparent"
-                    border.color: theme.line
-                    border.width: 1
-                    radius: 4
-                    Text { anchors.centerIn: parent; text: "AUDIO DEVICES"; color: theme.ink; font.family: "Noto Sans"; font.pixelSize: 11 }
-                    MouseArea { anchors.fill: parent; onClicked: shell.openAudioMixer() }
+                    onClicked: shell.openAudioMixer()
                 }
             }
-            Rectangle {
+            Ui.AHButton {
+                theme: overlay.theme
+                text: "LOCK SESSION"
+                marker: "—"
+                tone: "primary"
                 Layout.fillWidth: true
-                height: 44
-                color: theme.accent
-                radius: 4
-                Text { anchors.centerIn: parent; text: "LOCK SESSION"; color: theme.inkDeep; font.family: "Noto Sans"; font.pixelSize: 11; font.bold: true }
-                MouseArea { anchors.fill: parent; onClicked: shell.lockSession() }
+                onClicked: shell.lockSession()
             }
         }
     }

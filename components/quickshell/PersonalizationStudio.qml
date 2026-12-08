@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "./ui" as Ui
 
 Item {
     id: studio
@@ -114,15 +115,15 @@ Item {
         || draftShowClock !== preferences.showClock
         || draftShowWorkspaces !== preferences.showWorkspaces
 
-    Component.onCompleted: resetDraft()
-    Keys.onEscapePressed: { cancelDraft(); event.accepted = true }
-
-    IpcHandler {
-        target: "after-hours-studio"
-        function page(index: int): void {
-            studio.page = Math.max(0, Math.min(3, index))
+    Component.onCompleted: { resetDraft(); page = shell.studioPage }
+    onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
+    Connections {
+        target: shell
+        function onStudioPageChanged() {
+            if (!studio.dirty) studio.page = shell.studioPage
         }
     }
+    Keys.onEscapePressed: function(event) { cancelDraft(); event.accepted = true }
 
     Rectangle {
         anchors.fill: parent
@@ -138,7 +139,7 @@ Item {
         color: theme.panel
         border.color: theme.line
         border.width: 1
-        radius: 10
+        radius: 0
 
         MouseArea { anchors.fill: parent; onClicked: mouse.accepted = true }
 
@@ -186,41 +187,33 @@ Item {
                     spacing: 6
 
                     Text { text: "PERSONALIZATION"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10; Layout.bottomMargin: 8 }
-                    Button {
+                    Ui.AHButton {
+                        theme: studio.theme
                         text: "01  APPEARANCE"
-                        checkable: true
-                        checked: studio.page === 0
                         onClicked: studio.page = 0
+                        tone: studio.page === 0 ? "selected" : "quiet"
                         Layout.fillWidth: true
-                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
-                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
                     }
-                    Button {
+                    Ui.AHButton {
+                        theme: studio.theme
                         text: "02  ATMOSPHERE"
-                        checkable: true
-                        checked: studio.page === 1
                         onClicked: studio.page = 1
+                        tone: studio.page === 1 ? "selected" : "quiet"
                         Layout.fillWidth: true
-                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
-                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
                     }
-                    Button {
+                    Ui.AHButton {
+                        theme: studio.theme
                         text: "03  DESK"
-                        checkable: true
-                        checked: studio.page === 2
                         onClicked: studio.page = 2
+                        tone: studio.page === 2 ? "selected" : "quiet"
                         Layout.fillWidth: true
-                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
-                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
                     }
-                    Button {
+                    Ui.AHButton {
+                        theme: studio.theme
                         text: "04  PROFILES"
-                        checkable: true
-                        checked: studio.page === 3
                         onClicked: studio.page = 3
+                        tone: studio.page === 3 ? "selected" : "quiet"
                         Layout.fillWidth: true
-                        background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : "transparent"; border.width: 1; radius: 4 }
-                        contentItem: Text { text: parent.text; color: parent.checked ? theme.paper : theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 12 }
                     }
                     Item { Layout.fillHeight: true }
                     Text { text: "Changes stay local until\nyou choose APPLY."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; lineHeight: 1.2; Layout.fillWidth: true }

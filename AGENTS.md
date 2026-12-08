@@ -27,6 +27,24 @@ personal machine state separate from portable configuration.
 - Prefer systemd/UWSM integration already present on the host over ad-hoc
   background processes, unless a decision record justifies otherwise.
 
+## Product ambition
+
+- After Hours aspires to be a complete, highly personalizable desktop
+  experience on Hyprland, not only a bar accompanied by a few panels.
+- Use advanced customization projects as references for elaboration,
+  integration and ambition, without copying their aesthetics or implementation.
+- Seek compositional, functional and interactive richness without saturation.
+- Identity must be present in forms, proportions, typography, iconography,
+  materials, behaviour and movement.
+- Do not treat simplicity as an automatic virtue, and do not confuse visual
+  complexity with quality.
+- Question previous decisions when they limit the project's potential while
+  preserving and using the functional infrastructure that already works.
+- Justify important architectural choices by comparing viable alternatives.
+- Keep `direccion-artistica.md` as the transversal artistic reference. Apply
+  its distinction between confirmed owner preferences, prior agent decisions
+  and unapproved creative hypotheses.
+
 ## Dirección artística
 
 - Before making consequential visual decisions, read the owner-provided

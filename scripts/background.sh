@@ -37,8 +37,13 @@ case "${1:-start}" in
         exit 1
       }
     else
-      left_path="$asset_root/${background_set}-left.png"
-      right_path="$asset_root/${background_set}-right.png"
+      # The user-facing name preserves the historical Nocturne Field
+      # vocabulary, while its redistributable files use the shorter source
+      # basename `nocturne-*`.
+      asset_set="$background_set"
+      [[ "$asset_set" == "nocturne-field" ]] && asset_set=nocturne
+      left_path="$asset_root/${asset_set}-left.png"
+      right_path="$asset_root/${asset_set}-right.png"
     fi
     [[ -r "$left_path" && -r "$right_path" ]] || {
       printf 'Background set is incomplete: %s\n' "$background_set" >&2

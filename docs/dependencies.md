@@ -56,3 +56,13 @@ introduced. `jq` remains the only helper needed by the background script to
 read the selected background set and order monitors. QtQuick.Dialogs is already
 provided by the installed Qt6 declarative package and is used only for local
 image/profile file selection.
+
+## Phase 08 design surfaces
+
+The component gallery, custom controls, Atlas overview and system tray use
+QtQuick and Quickshell modules already present in the installed package. Atlas
+uses `Quickshell.Hyprland`/Wayland toplevel metadata and activation; it does
+not add screencopy, thumbnail or portal dependencies. The tray uses
+`Quickshell.Services.SystemTray` and remains conditional when no tray item is
+published. No font file, icon pack, framework or daemon was installed for
+this phase; the controls use portable system font names with fallback.

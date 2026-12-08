@@ -36,6 +36,18 @@ back to a quiet mark when an icon is absent. Quickshell 0.3.x can populate the
 desktop index after the first frame, so the shell listens to the documented
 change signal and performs one startup refresh rather than polling.
 
+Phase 08 adds a small reusable control library under `ui/`, with keyboard-aware
+buttons, icon actions, sliders, switches, segmented selectors, search fields
+and color swatches. Run `qs -p components/quickshell/gallery.qml` from a live
+Wayland session to inspect the controls without changing the active shell.
+The gallery is a development tool and exits with Escape.
+
+`ATLAS` is opened from the focused bar through its diamond mark or with
+`qs ipc call after-hours toggleAtlas`. It is a real workspace/window overview:
+workspaces are activated through Quickshell's Hyprland model and a listed
+toplevel can request activation. It is loaded through the existing `Loader`
+only while open, and it does not capture or retain window thumbnails.
+
 `pigment-room` is the selected Phase 06 environment. `nocturne-field` and
 `nocturne-litho` remain available to the background helper for comparison.
 

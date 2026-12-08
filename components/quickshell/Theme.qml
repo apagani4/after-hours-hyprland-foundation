@@ -44,6 +44,14 @@ QtObject {
     readonly property color accentAlt: accentName === "gold" ? coral : rose
     readonly property color glow: accentName === "violet" ? gold : gold
 
+    // Typography is a structural token: interface labels, numeric readouts
+    // and symbols should not accidentally collapse into one generic Qt face.
+    // These names remain portable; Qt resolves to the closest installed face.
+    readonly property string displayFont: "Noto Sans"
+    readonly property string bodyFont: "Noto Sans"
+    readonly property string numericFont: "Noto Sans Mono"
+    readonly property string iconFont: "Noto Sans"
+
     readonly property int barHeight: preferences ? preferences.barHeight : 58
     readonly property int barInsetTop: preferences ? preferences.barInsetTop : 6
     readonly property int barInsetX: 20
@@ -52,6 +60,8 @@ QtObject {
     readonly property int edge: 16
     readonly property int radius: 2
     readonly property int contentGap: 12
+    readonly property int sectionGap: 22
+    readonly property int controlHeight: 40
     readonly property int labelSize: 11
     readonly property int bodySize: 13
     readonly property int titleSize: 18
