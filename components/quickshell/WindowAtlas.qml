@@ -260,7 +260,7 @@ Item {
             spacing: 24
 
             ColumnLayout {
-                Layout.preferredWidth: 248
+                Layout.preferredWidth: 188
                 Layout.fillHeight: true
                 spacing: 10
 
@@ -275,19 +275,18 @@ Item {
                     delegate: Item {
                         required property var modelData
                         width: workspaceRail.width
-                        height: 58
+                        height: 50
                         property bool selected: modelData.id === atlas.selectedWorkspace
                         property bool dropTarget: atlas.dragging && atlas.dragTargetId === String(modelData.id)
                         Rectangle {
                             anchors.fill: parent
-                            color: parent.dropTarget ? Qt.rgba(0.98, 0.86, 0.61, 0.18)
-                                 : parent.selected ? theme.panelRaised : "transparent"
+                            color: parent.dropTarget ? Qt.rgba(0.98, 0.86, 0.61, 0.14) : "transparent"
                             border.color: parent.dropTarget ? theme.glow
                                          : parent.selected ? theme.accent : theme.line
                             border.width: parent.dropTarget || parent.selected ? 1 : 0
                         }
                         Rectangle {
-                            width: 4
+                            width: 3
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
@@ -296,25 +295,26 @@ Item {
                             opacity: parent.selected || parent.dropTarget ? 1 : 0.55
                         }
                         Text {
-                            x: 16; y: 9
+                            x: 12; y: 7
                             text: String(modelData.id).padStart(2, "0")
                             color: parent.selected ? theme.ink : theme.muted
                             font.family: theme.numericFont
-                            font.pixelSize: 19
+                            font.pixelSize: 17
                             font.bold: parent.selected
                         }
                         Text {
-                            x: 70; y: 10
-                            text: modelData.monitor ? modelData.monitor.name : "FIELD"
-                            color: theme.ink
-                            font.family: theme.displayFont
-                            font.pixelSize: 12
+                            x: 58; y: 7
+                            text: atlas.windowsForWorkspace(modelData).length > 0 ? "OCCUPIED" : "EMPTY"
+                            color: parent.selected ? theme.ink : theme.muted
+                            font.family: theme.numericFont
+                            font.pixelSize: 9
+                            font.bold: parent.selected
                             elide: Text.ElideRight
-                            width: parent.width - 82
+                            width: parent.width - 66
                         }
                         Text {
-                            x: 70; y: 31
-                            text: atlas.windowsForWorkspace(modelData).length + " WINDOWS"
+                            x: 58; y: 26
+                            text: atlas.windowsForWorkspace(modelData).length + " WINDOW" + (atlas.windowsForWorkspace(modelData).length === 1 ? "" : "S")
                             color: theme.muted
                             font.family: theme.numericFont
                             font.pixelSize: 9
@@ -437,7 +437,7 @@ Item {
                                 anchors.fill: parent
                                 color: modelData.activated ? Qt.rgba(0.52, 0.33, 0.72, 0.88)
                                      : pointerSelected ? Qt.rgba(0.98, 0.58, 0.42, 0.28)
-                                     : Qt.rgba(0.10, 0.07, 0.15, 0.94)
+                                     : Qt.rgba(0.10, 0.07, 0.15, 0.78)
                                 border.color: modelData.activated || keyboardSelected ? theme.accent : geometry.floating ? theme.glow : theme.line
                                 border.width: modelData.activated || keyboardSelected || pointerSelected ? 2 : 1
                             }
@@ -449,7 +449,7 @@ Item {
                                 // bridge, not the Hyprland metadata handle.
                                 captureSource: atlas.previewAllowed && modelData.wayland ? modelData.wayland : null
                                 live: false
-                                opacity: 0.24
+                                opacity: keyboardSelected ? 0.52 : 0.34
                             }
                             Rectangle {
                                 anchors.left: parent.left

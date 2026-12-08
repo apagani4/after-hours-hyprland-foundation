@@ -173,6 +173,27 @@
       and an explicit privacy decision.
 - [ ] Confirm the musical direction and visualizer language with the owner.
 
+## Phase 11 — everyday instruments and desktop integration
+
+- [x] Add a native, event-driven OSD for output/microphone/attention state.
+- [x] Keep SwayNC as the sole notification server and expose aggregate state
+      without copying notification content into shell state.
+- [x] Add capability-gated capture, OCR and optional annotation commands.
+- [x] Add an opt-in cliphist adapter with no-retention fallback behaviour.
+- [x] Add the Everyday surface and integrate it with preferences schema 5.
+- [x] Reduce Atlas secondary rail weight and improve preview legibility.
+- [x] Replace LivingField decorative slogans with contextual workspace state.
+- [x] Document the existing Qt/Quickshell mismatch and a reproducible,
+      owner-authorized official-package rebuild path.
+- [x] Validate syntax, repository hygiene, live reload, OSD response and
+      preference/attention restoration.
+- [ ] Resolve the Qt package alignment before making production stability
+      claims.
+- [ ] Validate the owner-owned screenshot shortcut conflict and install the
+      portable Phase 11 bindings only after that manual decision.
+- [ ] Add portal-mediated capture and a tested annotation backend when a
+      suitable package is explicitly selected.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

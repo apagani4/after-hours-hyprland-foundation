@@ -44,4 +44,19 @@ if [[ -d "$backup_dir/desktop" ]]; then
     fi
   done < <(find "$backup_dir/desktop" -type f -print0)
 fi
+if [[ -d "$backup_dir/tools" ]]; then
+  tool_target="${XDG_BIN_HOME:-$HOME/.local/bin}"
+  while IFS= read -r -d '' backup; do
+    name=${backup##*/}
+    if [[ "$backup" == *.absent ]]; then
+      name=${name%.absent}
+      target="$tool_target/$name"
+      rm -f -- "$target"
+    else
+      target="$tool_target/$name"
+      mkdir -p "$tool_target"
+      cp -a "$backup" "$target"
+    fi
+  done < <(find "$backup_dir/tools" -type f -print0)
+fi
 printf 'Restored portable configuration.\n'

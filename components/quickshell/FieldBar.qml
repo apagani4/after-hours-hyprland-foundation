@@ -137,7 +137,7 @@ Item {
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 198
+            Layout.preferredWidth: 232
             Layout.alignment: Qt.AlignVCenter
             spacing: 12
             Item {
@@ -171,6 +171,15 @@ Item {
                 MouseArea { id: listeningArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleListeningRoom() }
                 ToolTip.visible: listeningArea.containsMouse
                 ToolTip.text: "Listening Room"
+            }
+            Item {
+                width: 24
+                height: 34
+                Rectangle { x: 5; y: 8; width: 14; height: 14; color: "transparent"; border.color: bar.shell.everydayOpen ? bar.theme.glow : bar.theme.paper; border.width: 2; rotation: 45 }
+                Rectangle { x: 9; y: 12; width: 6; height: 6; color: bar.theme.accent; rotation: -45 }
+                MouseArea { id: everydayArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleEveryday() }
+                ToolTip.visible: everydayArea.containsMouse
+                ToolTip.text: "Everyday instruments"
             }
             Item {
                 width: 24
@@ -216,11 +225,22 @@ Item {
         }
 
         Row {
-            Layout.preferredWidth: 128
+            Layout.preferredWidth: 166
             Layout.alignment: Qt.AlignVCenter
             spacing: 12
             Text { text: bar.shell.audioLabel; color: bar.theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             Text { visible: bar.shell.preferences.showNetwork; text: bar.shell.networkConnected ? "NET" : "OFF"; color: bar.shell.networkConnected ? bar.theme.muted : bar.theme.accent; font.family: "Noto Sans"; font.pixelSize: 11 }
+            Item {
+                width: 28
+                height: 30
+                visible: bar.focused
+                Rectangle { anchors.centerIn: parent; width: 13; height: 13; radius: 7; color: "transparent"; border.color: bar.shell.notificationCount > 0 ? bar.theme.accent : bar.theme.line; border.width: 1 }
+                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 22; width: 7; height: 2; color: bar.shell.notificationCount > 0 ? bar.theme.accent : bar.theme.line }
+                Text { anchors.centerIn: parent; text: bar.shell.notificationCount > 0 ? String(Math.min(9, bar.shell.notificationCount)) : ""; color: bar.theme.paper; font.family: bar.theme.numericFont; font.pixelSize: 8; font.bold: true }
+                MouseArea { id: attentionArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.openNotifications() }
+                ToolTip.visible: attentionArea.containsMouse
+                ToolTip.text: bar.shell.notificationCount > 0 ? "Open notifications" : "Notifications"
+            }
         }
     }
 }

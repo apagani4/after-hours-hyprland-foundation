@@ -23,6 +23,12 @@ hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprlauncher"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
+-- Optional After Hours tools. The installer places these wrappers in the
+-- user's local bin directory; the fallback keeps this baseline harmless when
+-- the tools were not selected.
+hl.bind("PRINT", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture screen"), { locked = true })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture region"), { locked = true })
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture ocr"), { locked = true })
 for i = 1, 10 do
     local key = i % 10
     hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = i }))

@@ -28,6 +28,24 @@
 - A terminal and file manager remain user choices and are not hard-coded into
   the distributable shell.
 
+## Phase 11 everyday instruments
+
+- `grim`, `slurp`, `wl-clipboard` and `tesseract` are optional utilities used
+  by `scripts/capture.sh`. The script detects each capability and reports an
+  honest fallback when it is absent; it does not upload or persist OCR source
+  images.
+- `cliphist` is an optional, user-enabled backend for clipboard history. It is
+  available in Arch Extra and depends on `wl-clipboard`, but it is not enabled
+  or installed by the project by default. The shell can still show the current
+  clipboard without retaining it.
+- Satty, Swappy, Hyprshot and `brightnessctl` were not installed for this
+  phase. Annotation and brightness indicators therefore remain capability
+  gated; no fake control is exposed.
+- SwayNC remains the single notification server. The shell consumes only its
+  aggregate count/DND subscription state for the bar, OSD and Everyday
+  surface. A second Quickshell notification server would duplicate ownership
+  of actions, history and persistence.
+
 AGS/Astal and Eww were not added. No exact package candidates were available
 in the configured official repositories during this phase, and installing AUR
 or source-build dependency stacks would not improve the selected architecture.
@@ -105,3 +123,14 @@ would increase lifecycle and distribution cost. A future spectral study must
 measure it against the native path before adding it. Per-application routing
 continues to use `pavucontrol`, which already provides the mature PipeWire
 controls without duplicating them in QML.
+
+## Qt and Quickshell package alignment
+
+The installed Quickshell package is `0.3.2` and its binary identifies a Qt
+`6.12.0` build context, while the installed Qt runtime is `6.12.1`. The
+configured CachyOS and Arch package candidates inspected in this phase do not
+provide a synchronized rebuild. No downgrade, partial upgrade or package
+replacement was performed. Before production use, the owner should either
+wait for a synchronized repository update or rebuild the official package
+against the complete current system using the documented procedure in
+[`docs/decisions/0013-everyday-instruments.md`](decisions/0013-everyday-instruments.md).

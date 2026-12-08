@@ -13,7 +13,7 @@ Item {
     property bool hasWindows: activeWorkspace && activeWorkspace.toplevels
         ? activeWorkspace.toplevels.values.length > 0 : false
     property bool blockedBySurface: shell.launcherOpen || shell.controlOpen
-        || shell.settingsOpen || shell.atlasOpen || shell.listeningOpen
+        || shell.settingsOpen || shell.atlasOpen || shell.listeningOpen || shell.everydayOpen
     property bool openField: shell.preferences.contextualDesk && activeWorkspace
         && !hasWindows && !activeWorkspace.hasFullscreen && !blockedBySurface
     property int clockPulse: shell.clockTick
@@ -75,17 +75,18 @@ Item {
                 font.letterSpacing: 1.4
             }
             Text {
-                text: "Make room for a thought."
+                text: "WORKSPACE " + field.padded(field.activeWorkspace ? field.activeWorkspace.id : 0)
                 color: field.theme.ink
                 font.family: field.theme.displayFont
                 font.pixelSize: Math.min(42, Math.max(28, field.width * 0.025))
                 font.bold: true
             }
             Text {
-                text: "The field recedes when work arrives."
+                text: field.hasWindows ? "WORKING" : "EMPTY / READY"
                 color: field.theme.muted
-                font.family: field.theme.bodyFont
-                font.pixelSize: 14
+                font.family: field.theme.numericFont
+                font.pixelSize: 11
+                font.letterSpacing: 1.1
             }
         }
 
@@ -142,13 +143,7 @@ Item {
         anchors.bottomMargin: 78
         spacing: 14
         Text {
-                text: field.clockPulse >= 0 ? Qt.formatTime(new Date(), "hh:mm") : ""
-            color: field.theme.muted
-            font.family: field.theme.numericFont
-            font.pixelSize: 12
-        }
-        Text {
-            text: "FIELD / QUIET"
+            text: field.hasWindows ? "FIELD / ACTIVE" : "FIELD / OPEN"
             color: field.theme.line
             font.family: field.theme.numericFont
             font.pixelSize: 10

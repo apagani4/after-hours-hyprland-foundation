@@ -35,6 +35,11 @@
     "colorResponse": false,
     "visualizerStyle": "ribbons"
   },
+  "tools": {
+    "osd": true,
+    "clipboardHistory": false,
+    "captureOcr": true
+  },
   "hardware": {
     "backgroundLeft": "",
     "backgroundRight": ""

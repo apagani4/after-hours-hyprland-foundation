@@ -38,6 +38,9 @@ Item {
     property bool draftAudioAnalysis: true
     property bool draftColorResponse: false
     property string draftVisualizerStyle: "ribbons"
+    property bool draftOsdEnabled: true
+    property bool draftClipboardHistory: false
+    property bool draftCaptureOcr: true
 
     focus: true
 
@@ -66,6 +69,9 @@ Item {
         draftAudioAnalysis = preferences.audioAnalysisEnabled
         draftColorResponse = preferences.colorResponseEnabled
         draftVisualizerStyle = preferences.visualizerStyle
+        draftOsdEnabled = preferences.osdEnabled
+        draftClipboardHistory = preferences.clipboardHistoryEnabled
+        draftCaptureOcr = preferences.captureOcrEnabled
     }
 
     function chooseDensity(value) {
@@ -129,6 +135,11 @@ Item {
                 colorResponse: draftColorResponse,
                 visualizerStyle: draftVisualizerStyle
             },
+            tools: {
+                osd: draftOsdEnabled,
+                clipboardHistory: draftClipboardHistory,
+                captureOcr: draftCaptureOcr
+            },
             hardware: {
                 backgroundLeft: draftBackgroundLeft,
                 backgroundRight: draftBackgroundRight
@@ -166,6 +177,9 @@ Item {
         || draftAudioAnalysis !== preferences.audioAnalysisEnabled
         || draftColorResponse !== preferences.colorResponseEnabled
         || draftVisualizerStyle !== preferences.visualizerStyle
+        || draftOsdEnabled !== preferences.osdEnabled
+        || draftClipboardHistory !== preferences.clipboardHistoryEnabled
+        || draftCaptureOcr !== preferences.captureOcrEnabled
 
     Component.onCompleted: { resetDraft(); page = shell.studioPage }
     onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
@@ -567,6 +581,24 @@ Item {
                     onCurrentChanged: if (current !== studio.draftVisualizerStyle) studio.draftVisualizerStyle = current
                     Layout.fillWidth: true
                 }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "EVERYDAY INSTRUMENTS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Show the contextual volume and attention response"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftOsdEnabled; onToggled: studio.draftOsdEnabled = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Enable screenshot-to-text actions"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftCaptureOcr; onToggled: studio.draftCaptureOcr = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Keep an optional local clipboard history"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftClipboardHistory; onToggled: studio.draftClipboardHistory = checked }
+                }
+                Text { text: "Clipboard history is off by default. When enabled it uses cliphist locally, never a network service; install the optional backend before turning it on."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
         }
     }

@@ -18,6 +18,7 @@ Scope {
     property bool settingsOpen: false
     property bool atlasOpen: false
     property bool listeningOpen: false
+    property bool everydayOpen: false
     property int studioPage: 0
     property int clockTick: 0
     property var preferences: Local.Preferences {}
@@ -69,10 +70,25 @@ Scope {
         && preferences.listeningRoom
         && (listeningOpen || controlOpen)
     property real audioPeak: 0
+    property bool osdVisible: false
+    property bool osdArmed: false
+    property string osdKind: "output"
+    property string osdTitle: "OUTPUT"
+    property string osdDetail: "VOLUME"
+    property real osdValue: 0
+    property string osdDisplayValue: "0%"
+    property int notificationCount: 0
+    property bool doNotDisturb: false
+    property string clipboardPreview: ""
+    property bool clipboardPreviewAvailable: false
+    readonly property string captureScript: Quickshell.env("AFTER_HOURS_CAPTURE_SCRIPT") || "after-hours-capture"
+    readonly property string clipboardScript: Quickshell.env("AFTER_HOURS_CLIPBOARD_SCRIPT") || "after-hours-clipboard"
     property string focusedWorkspaceLabel: Hyprland.focusedWorkspace
         ? "workspace " + Hyprland.focusedWorkspace.id : "workspace —"
     property string activeMonitorName: Hyprland.focusedMonitor
         ? Hyprland.focusedMonitor.name : ""
+    property bool fullscreenActive: Hyprland.focusedWorkspace
+        ? !!Hyprland.focusedWorkspace.hasFullscreen : false
 
     function toggleLauncher() {
         launcherOpen = !launcherOpen
@@ -81,6 +97,7 @@ Scope {
             settingsOpen = false
             atlasOpen = false
             listeningOpen = false
+            everydayOpen = false
         }
     }
 
@@ -91,6 +108,7 @@ Scope {
             settingsOpen = false
             atlasOpen = false
             listeningOpen = false
+            everydayOpen = false
         }
     }
 
@@ -105,6 +123,19 @@ Scope {
             controlOpen = false
             settingsOpen = false
             atlasOpen = false
+            everydayOpen = false
+        }
+    }
+
+    function toggleEveryday() {
+        everydayOpen = !everydayOpen
+        if (everydayOpen) {
+            launcherOpen = false
+            controlOpen = false
+            settingsOpen = false
+            atlasOpen = false
+            listeningOpen = false
+            refreshClipboardPreview()
         }
     }
 
@@ -115,6 +146,7 @@ Scope {
             controlOpen = false
             atlasOpen = false
             listeningOpen = false
+            everydayOpen = false
         }
     }
 
@@ -126,6 +158,7 @@ Scope {
             controlOpen = false
             atlasOpen = false
             listeningOpen = false
+            everydayOpen = false
         }
     }
 
@@ -136,6 +169,7 @@ Scope {
             controlOpen = false
             settingsOpen = false
             listeningOpen = false
+            everydayOpen = false
         }
     }
 
@@ -145,6 +179,7 @@ Scope {
         settingsOpen = false
         atlasOpen = false
         listeningOpen = false
+        everydayOpen = false
     }
 
     function selectMediaPlayer(player) {
@@ -231,6 +266,47 @@ Scope {
         closeOverlays()
     }
 
+    function toggleDoNotDisturb() {
+        Quickshell.execDetached(["swaync-client", "-d"])
+    }
+
+    function runCapture(mode) {
+        if (!captureScript || captureScript.length === 0) return
+        if (mode === "ocr" && !preferences.captureOcrEnabled) return
+        Quickshell.execDetached([captureScript, mode])
+        closeOverlays()
+    }
+
+    function refreshClipboardPreview() {
+        if (!everydayOpen || clipboardPreviewProcess.running) return
+        clipboardPreviewProcess.running = true
+    }
+
+    function showOsd(kind, title, detail, value, displayValue) {
+        if (!preferences.osdEnabled || !osdArmed || fullscreenActive) return
+        osdKind = kind
+        osdTitle = title
+        osdDetail = detail
+        osdValue = Math.max(0, Math.min(1, Number(value) || 0))
+        osdDisplayValue = displayValue || Math.round(osdValue * 100) + "%"
+        osdVisible = true
+        osdHide.restart()
+    }
+
+    function showOutputOsd() {
+        if (!audioSink || !audioSink.audio) return
+        var muted = audioSink.audio.muted
+        var value = Math.max(0, Math.min(1, audioVolume))
+        showOsd("output", "OUTPUT", muted ? "MUTED" : "VOLUME", value, muted ? "—" : Math.round(value * 100) + "%")
+    }
+
+    function showMicrophoneOsd() {
+        if (!audioSource || !audioSource.audio) return
+        var muted = audioSource.audio.muted
+        var value = Math.max(0, Math.min(1, microphoneVolume))
+        showOsd("microphone", "MICROPHONE", muted ? "MUTED" : "INPUT", value, muted ? "—" : Math.round(value * 100) + "%")
+    }
+
     function openAudioMixer() {
         Quickshell.execDetached(["pavucontrol"])
         closeOverlays()
@@ -255,6 +331,68 @@ Scope {
         repeat: true
         running: true
         onTriggered: root.clockTick += 1
+    }
+
+    Timer {
+        id: osdArm
+        interval: 1400
+        running: true
+        repeat: false
+        onTriggered: root.osdArmed = true
+    }
+
+    Timer {
+        id: osdHide
+        interval: root.preferences.reducedMotion ? 900 : 1350
+        repeat: false
+        onTriggered: root.osdVisible = false
+    }
+
+    Connections {
+        target: root.audioSink && root.audioSink.audio ? root.audioSink.audio : null
+        function onVolumesChanged() { root.showOutputOsd() }
+        function onMutedChanged() { root.showOutputOsd() }
+    }
+
+    Connections {
+        target: root.audioSource && root.audioSource.audio ? root.audioSource.audio : null
+        function onVolumesChanged() { root.showMicrophoneOsd() }
+        function onMutedChanged() { root.showMicrophoneOsd() }
+    }
+
+    Connections {
+        target: Pipewire
+        function onDefaultAudioSinkChanged() { root.showOutputOsd() }
+        function onDefaultAudioSourceChanged() { root.showMicrophoneOsd() }
+    }
+
+    Process {
+        id: notificationFeed
+        command: ["swaync-client", "--subscribe"]
+        running: true
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: function(line) {
+                var parsed
+                try { parsed = JSON.parse(line) } catch (error) { return }
+                var nextCount = Number(parsed.count || 0)
+                if (root.osdArmed && nextCount > root.notificationCount)
+                    root.showOsd("attention", "ATTENTION", "NEW NOTIFICATION", Math.min(1, nextCount / 9), String(nextCount))
+                root.notificationCount = nextCount
+                root.doNotDisturb = !!parsed.dnd
+            }
+        }
+    }
+
+    Process {
+        id: clipboardPreviewProcess
+        command: ["wl-paste", "--no-newline"]
+        running: false
+        stdout: StdioCollector { id: clipboardCollector }
+        onExited: function(exitCode) {
+            root.clipboardPreviewAvailable = exitCode === 0
+            root.clipboardPreview = exitCode === 0 ? clipboardCollector.text : ""
+        }
     }
 
     PwObjectTracker {
@@ -296,6 +434,7 @@ Scope {
         function toggleLauncher(): void { root.toggleLauncher() }
         function toggleControl(): void { root.toggleControl() }
         function toggleListeningRoom(): void { root.toggleListeningRoom() }
+        function toggleEveryday(): void { root.toggleEveryday() }
         function toggleStudio(): void { root.toggleStudio() }
         function studioPage(index: int): void { root.openStudioPage(index) }
         function toggleAtlas(): void { root.toggleAtlas() }
@@ -403,7 +542,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -411,10 +550,11 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen
+            active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen
             sourceComponent: root.settingsOpen ? studioComponent
                              : root.listeningOpen ? listeningComponent
                              : root.atlasOpen ? atlasComponent
+                             : root.everydayOpen ? everydayComponent
                              : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
@@ -444,6 +584,39 @@ Scope {
         Local.WindowAtlas {
             shell: root
             theme: root.theme
+        }
+    }
+
+    Component {
+        id: everydayComponent
+        Local.EverydayDeck {
+            shell: root
+            theme: root.theme
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            visible: root.osdVisible && !root.fullscreenActive
+                     && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
+            color: "transparent"
+            aboveWindows: true
+            exclusiveZone: 0
+            focusable: false
+            WlrLayershell.layer: WlrLayer.Overlay
+            anchors { top: true; left: true; right: true; bottom: true }
+
+            Local.AHInstrumentOsd {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 112
+                shell: root
+                theme: root.theme
+            }
         }
     }
 }

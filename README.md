@@ -94,6 +94,17 @@ stable on the installed Quickshell build. See
 [`docs/decisions/0012-phase-10-sound-atmosphere.md`](docs/decisions/0012-phase-10-sound-atmosphere.md)
 and [`docs/audit/phase-10-sound-atmosphere.md`](docs/audit/phase-10-sound-atmosphere.md).
 
+Phase 11 adds the first everyday-instrument layer. A short-lived native OSD
+responds to real PipeWire volume/mute changes and SwayNC attention state.
+`EVERYDAY` brings capture, OCR, attention and optional clipboard actions into
+one privacy-conscious surface; capture uses the host's `grim`/`slurp` and
+`wl-clipboard` stack, while `cliphist` remains an explicit opt-in backend.
+The bar exposes notification state without copying notification content into
+the shell, and LivingField/Atlas were tightened so contextual space and window
+geometry carry more information with less repetition. See
+[`docs/decisions/0013-everyday-instruments.md`](docs/decisions/0013-everyday-instruments.md)
+and [`docs/audit/phase-11-everyday-instruments.md`](docs/audit/phase-11-everyday-instruments.md).
+
 ## Repository layout
 
 ```text
@@ -140,3 +151,10 @@ installed Quickshell API exposes useful screencopy support but screenshot
 capture has a materially different privacy and GPU lifecycle from
 geometry-only mode. No per-process GPU or VRAM attribution was available in
 this validation.
+
+Phase 11 does not claim annotation or brightness support when the corresponding
+host capabilities are absent. Satty/Swappy and `brightnessctl` were not
+installed for validation. The current personal Hyprland file also contains a
+`SUPER+SHIFT+S` conflict between screenshot and workspace movement; the
+portable baseline does not silently edit that personal file, so owner review
+is required before installing the new binds.

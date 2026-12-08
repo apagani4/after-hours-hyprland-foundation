@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 4
+    readonly property int currentSchema: 5
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -54,6 +54,9 @@ QtObject {
     readonly property bool audioAnalysisEnabled: state.media.audioAnalysis
     readonly property bool colorResponseEnabled: state.media.colorResponse
     readonly property string visualizerStyle: state.media.visualizerStyle
+    readonly property bool osdEnabled: state.tools.osd
+    readonly property bool clipboardHistoryEnabled: state.tools.clipboardHistory
+    readonly property bool captureOcrEnabled: state.tools.captureOcr
 
     property bool ignoreFileChanges: false
     property bool importing: false
@@ -97,6 +100,11 @@ QtObject {
                 colorResponse: false,
                 visualizerStyle: "ribbons"
             },
+            tools: {
+                osd: true,
+                clipboardHistory: false,
+                captureOcr: true
+            },
             hardware: {
                 backgroundLeft: "",
                 backgroundRight: ""
@@ -134,6 +142,7 @@ QtObject {
         var oldDesktop = isObject(old.desktop) ? old.desktop : {}
         var oldAtlas = isObject(old.atlas) ? old.atlas : {}
         var oldMedia = isObject(old.media) ? old.media : {}
+        var oldTools = isObject(old.tools) ? old.tools : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
@@ -194,6 +203,11 @@ QtObject {
                 audioAnalysis: boolOr(oldMedia.audioAnalysis, defaults.media.audioAnalysis),
                 colorResponse: boolOr(oldMedia.colorResponse, defaults.media.colorResponse),
                 visualizerStyle: oneOf(oldMedia.visualizerStyle, ["ribbons", "orbit", "quiet"], defaults.media.visualizerStyle)
+            },
+            tools: {
+                osd: boolOr(oldTools.osd, defaults.tools.osd),
+                clipboardHistory: boolOr(oldTools.clipboardHistory, defaults.tools.clipboardHistory),
+                captureOcr: boolOr(oldTools.captureOcr, defaults.tools.captureOcr)
             },
             hardware: {
                 backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
@@ -260,7 +274,7 @@ QtObject {
 
     function applyPatch(patch) {
         var next = copyState(state)
-        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "hardware"]
+        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "tools", "hardware"]
         for (var i = 0; i < sections.length; ++i) {
             var section = sections[i]
             if (isObject(patch[section])) {

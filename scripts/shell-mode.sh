@@ -15,6 +15,8 @@ case "$mode" in
     AFTER_HOURS_PREFERENCES="$preferences_path" \
     AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
     AFTER_HOURS_BACKGROUND_SCRIPT="$repo_dir/scripts/background.sh" \
+    AFTER_HOURS_CAPTURE_SCRIPT="$repo_dir/scripts/capture.sh" \
+    AFTER_HOURS_CLIPBOARD_SCRIPT="$repo_dir/scripts/clipboard.sh" \
       exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)
