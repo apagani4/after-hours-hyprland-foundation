@@ -30,6 +30,9 @@ Item {
     property bool draftShowNetwork: true
     property bool draftShowClock: true
     property bool draftShowWorkspaces: true
+    property bool draftContextualDesk: true
+    property bool draftContextualMedia: true
+    property bool draftAtlasPreviews: false
 
     focus: true
 
@@ -50,6 +53,9 @@ Item {
         draftShowNetwork = preferences.showNetwork
         draftShowClock = preferences.showClock
         draftShowWorkspaces = preferences.showWorkspaces
+        draftContextualDesk = preferences.contextualDesk
+        draftContextualMedia = preferences.contextualMedia
+        draftAtlasPreviews = preferences.atlasPreviews
     }
 
     function chooseDensity(value) {
@@ -85,6 +91,13 @@ Item {
                 showClock: draftShowClock,
                 showWorkspaces: draftShowWorkspaces
             },
+            desktop: {
+                contextualDesk: draftContextualDesk,
+                contextualMedia: draftContextualMedia
+            },
+            atlas: {
+                previews: draftAtlasPreviews
+            },
             hardware: {
                 backgroundLeft: draftBackgroundLeft,
                 backgroundRight: draftBackgroundRight
@@ -114,6 +127,9 @@ Item {
         || draftShowNetwork !== preferences.showNetwork
         || draftShowClock !== preferences.showClock
         || draftShowWorkspaces !== preferences.showWorkspaces
+        || draftContextualDesk !== preferences.contextualDesk
+        || draftContextualMedia !== preferences.contextualMedia
+        || draftAtlasPreviews !== preferences.atlasPreviews
 
     Component.onCompleted: { resetDraft(); page = shell.studioPage }
     onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
@@ -429,6 +445,28 @@ Item {
                 CheckBox { text: "Media context"; checked: studio.draftShowMedia; onToggled: studio.draftShowMedia = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
                 CheckBox { text: "Clock and date"; checked: studio.draftShowClock; onToggled: studio.draftShowClock = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
                 CheckBox { text: "Network state"; checked: studio.draftShowNetwork; onToggled: studio.draftShowNetwork = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "LIVING DESK"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Show an ambient field on empty workspaces"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftContextualDesk; onToggled: studio.draftContextualDesk = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftContextualDesk
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Include real MPRIS context when available"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftContextualMedia; onToggled: studio.draftContextualMedia = checked }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "ATLAS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Allow one in-memory window preview per visible card"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftAtlasPreviews; onToggled: studio.draftAtlasPreviews = checked }
+                }
+                Text { text: "Previews use the compositor capture protocol only while Atlas is open; frames are not written to disk. Geometry-only mode remains the default and is the safer portable fallback."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { text: "Display geometry, refresh rate and VRR stay outside Studio. They require a separate confirmed recovery path."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
         }

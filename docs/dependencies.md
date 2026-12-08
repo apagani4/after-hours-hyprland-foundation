@@ -66,3 +66,22 @@ not add screencopy, thumbnail or portal dependencies. The tray uses
 `Quickshell.Services.SystemTray` and remains conditional when no tray item is
 published. No font file, icon pack, framework or daemon was installed for
 this phase; the controls use portable system font names with fallback.
+
+## Phase 09 spatial surfaces
+
+The geometry-first Atlas path continues to use only the installed Quickshell
+Hyprland and Wayland modules. Optional previews use the package's
+`Quickshell.Wayland.ScreencopyView` bridge and the `wayland` handle exposed by
+Hyprland toplevels; this is not a new package or daemon. The implementation
+sets `live: false`, keeps the frame in memory, and creates the view only while
+Atlas is open and previews are explicitly enabled. The preview path is
+therefore a capability-sensitive opt-in, not a runtime requirement.
+
+The relevant API contracts are documented by Quickshell's
+[Hyprland](https://quickshell.org/docs/v0.3.1/types/Quickshell.Hyprland/Hyprland/),
+[HyprlandToplevel](https://quickshell.org/docs/v0.3.1/types/Quickshell.Hyprland/HyprlandToplevel/),
+[HyprlandWorkspace](https://quickshell.org/docs/v0.3.1/types/Quickshell.Hyprland/HyprlandWorkspace/),
+[Toplevel](https://quickshell.org/docs/v0.3.1/types/Quickshell.Wayland/Toplevel/)
+and [ScreencopyView](https://quickshell.org/docs/v0.3.1/types/Quickshell.Wayland/ScreencopyView/)
+references. The installed package still reports the Qt 6.12.0 build versus
+6.12.1 runtime warning; no partial upgrade or downgrade was performed.

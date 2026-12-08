@@ -128,6 +128,30 @@
 - [ ] Validate the expanded shell on a clean Arch/CachyOS installation.
 - [ ] Resolve the official Quickshell/Qt package alignment before production.
 
+## Phase 09 — living desktop and spatial interaction
+
+- [x] Preserve Phase 08 as the local `phase-08-reference` tag.
+- [x] Compare metadata geometry, optional in-memory screencopy and live
+      thumbnails before implementing Atlas previews.
+- [x] Map real toplevel geometry to a per-monitor Atlas board.
+- [x] Add keyboard activation, search and guarded workspace-drop dispatch.
+- [x] Keep preview capture opt-in, memory-only and absent when Atlas is closed.
+- [x] Add a bottom-layer contextual field for empty workspaces without an
+      exclusive zone or permanent input interception.
+- [x] Integrate contextual desktop and Atlas preview choices into schema 3
+      preferences and Personalization Studio.
+- [x] Validate real controlled windows, workspace movement, preview capture,
+      two monitors, alternative background and reduced-motion behaviour.
+- [x] Measure fresh process CPU/RSS for idle, Atlas-open and post-close states
+      over 20-second intervals, plus repeated Atlas cycles.
+- [ ] Add robust portable keyboard/pointer automation for human-like input
+      coverage after a separate dependency decision.
+- [ ] Validate portal-mediated capture and screen sharing before adding any
+      capture picker or live-preview mode.
+- [ ] Resolve the official Quickshell/Qt package alignment before production.
+- [ ] Confirm the contextual composition and Atlas representation with the
+      owner before treating either as final.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

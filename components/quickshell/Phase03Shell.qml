@@ -108,6 +108,40 @@ Scope {
         workspaceDispatch.running = true
     }
 
+    function moveWindowToWorkspace(toplevel, workspaceId) {
+        if (!toplevel || !workspaceId || workspaceId < 1) return false
+        var address = String(toplevel.address || "")
+        if (!/^0x[0-9a-fA-F]+$/.test(address)) return false
+
+        // Verify the object still exists before dispatching. Atlas can remain
+        // open while an application closes or changes workspace.
+        var exists = false
+        var workspaces = Hyprland.workspaces.values
+        for (var w = 0; w < workspaces.length && !exists; ++w) {
+            var windows = workspaces[w].toplevels ? workspaces[w].toplevels.values : []
+            for (var i = 0; i < windows.length; ++i) {
+                var candidate = String(windows[i].address || "")
+                if (!candidate.length && windows[i].lastIpcObject)
+                    candidate = String(windows[i].lastIpcObject.address || "")
+                if (candidate === address) {
+                    exists = true
+                    break
+                }
+            }
+        }
+        if (!exists) return false
+
+        var selector = "address:" + address
+        if (Hyprland.usingLua) {
+            Hyprland.dispatch("hl.dsp.window.move({ window = \"" + selector
+                              + "\", workspace = " + workspaceId + ", follow = false })")
+        } else {
+            Hyprland.dispatch("movetoworkspacesilent " + workspaceId + "," + selector)
+        }
+        Hyprland.refreshToplevels()
+        return true
+    }
+
     function setAudioVolume(value) {
         if (audioSink && audioSink.audio) audioSink.audio.volume = value
     }
@@ -235,6 +269,32 @@ Scope {
             Local.FieldBar {
                 anchors.fill: parent
                 visible: root.study === "field"
+                shell: root
+                theme: root.theme
+                monitor: Hyprland.monitorFor(modelData)
+            }
+        }
+    }
+
+    // The contextual field lives below normal windows and never reserves
+    // space. It is created once per screen, but its contents stay inert unless
+    // that monitor's active workspace is genuinely empty.
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            visible: root.preferences.contextualDesk
+            color: "transparent"
+            aboveWindows: false
+            exclusiveZone: 0
+            focusable: false
+            WlrLayershell.layer: WlrLayer.Bottom
+            anchors { top: true; left: true; right: true; bottom: true }
+
+            Local.LivingField {
+                anchors.fill: parent
                 shell: root
                 theme: root.theme
                 monitor: Hyprland.monitorFor(modelData)

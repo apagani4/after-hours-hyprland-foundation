@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 2
+    readonly property int currentSchema: 3
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -46,6 +46,9 @@ QtObject {
     readonly property bool showNetwork: state.components.showNetwork
     readonly property bool showClock: state.components.showClock
     readonly property bool showWorkspaces: state.components.showWorkspaces
+    readonly property bool contextualDesk: state.desktop.contextualDesk
+    readonly property bool contextualMedia: state.desktop.contextualMedia
+    readonly property bool atlasPreviews: state.atlas.previews
 
     property bool ignoreFileChanges: false
     property bool importing: false
@@ -74,6 +77,13 @@ QtObject {
                 showNetwork: true,
                 showClock: true,
                 showWorkspaces: true
+            },
+            desktop: {
+                contextualDesk: true,
+                contextualMedia: true
+            },
+            atlas: {
+                previews: false
             },
             hardware: {
                 backgroundLeft: "",
@@ -109,6 +119,8 @@ QtObject {
         var oldAppearance = isObject(old.appearance) ? old.appearance : {}
         var oldBackground = isObject(old.background) ? old.background : {}
         var oldComponents = isObject(old.components) ? old.components : {}
+        var oldDesktop = isObject(old.desktop) ? old.desktop : {}
+        var oldAtlas = isObject(old.atlas) ? old.atlas : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
@@ -155,6 +167,13 @@ QtObject {
                 showNetwork: boolOr(legacyNetwork, defaults.components.showNetwork),
                 showClock: boolOr(oldComponents.showClock, defaults.components.showClock),
                 showWorkspaces: boolOr(oldComponents.showWorkspaces, defaults.components.showWorkspaces)
+            },
+            desktop: {
+                contextualDesk: boolOr(oldDesktop.contextualDesk, defaults.desktop.contextualDesk),
+                contextualMedia: boolOr(oldDesktop.contextualMedia, defaults.desktop.contextualMedia)
+            },
+            atlas: {
+                previews: boolOr(oldAtlas.previews, defaults.atlas.previews)
             },
             hardware: {
                 backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
@@ -221,7 +240,7 @@ QtObject {
 
     function applyPatch(patch) {
         var next = copyState(state)
-        var sections = ["appearance", "background", "components", "hardware"]
+        var sections = ["appearance", "background", "components", "desktop", "atlas", "hardware"]
         for (var i = 0; i < sections.length; ++i) {
             var section = sections[i]
             if (isObject(patch[section])) {

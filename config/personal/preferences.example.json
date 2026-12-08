@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -20,6 +20,13 @@
     "showNetwork": true,
     "showClock": true,
     "showWorkspaces": true
+  },
+  "desktop": {
+    "contextualDesk": true,
+    "contextualMedia": true
+  },
+  "atlas": {
+    "previews": false
   },
   "hardware": {
     "backgroundLeft": "",

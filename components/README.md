@@ -11,4 +11,7 @@ but remain ordinary Qt Quick Controls, preserving focus and keyboard behavior.
 `ComponentGallery.qml` is an executable development surface, not a permanent
 desktop panel. `WindowAtlas.qml` is the first demand-loaded contextual surface;
 it reads Quickshell's live Hyprland workspace/toplevel models and never stores
-window screenshots.
+window screenshots by default. Its optional in-memory screencopy path is
+explicitly preference-gated. `LivingField.qml` is a non-interactive bottom
+layer for empty workspaces; it withdraws when real work or another shell
+surface needs the space.

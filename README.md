@@ -72,6 +72,18 @@ entry; INDEX, MIX and STUDIO reuse the new control construction where it adds
 value. The Phase 07 implementation remains available at the local tag
 `phase-07-reference`.
 
+Phase 09 turns Atlas into a spatial, geometry-first overview and adds a
+non-interactive `LivingField` layer for genuinely empty workspaces. Atlas
+tracks real Hyprland workspace and toplevel events, maps window geometry to a
+monitor board, supports keyboard activation and guarded workspace moves, and
+can opt into one in-memory `ScreencopyView` frame per visible card. Geometry is
+the default; previews never write window pixels to disk. The living field is a
+bottom layer with no exclusive zone, so it withdraws as soon as a workspace
+contains a window or an After Hours surface is open. The new schema-3
+preferences expose both behaviours without introducing another daemon. See
+[`docs/decisions/0011-phase-09-living-desktop.md`](docs/decisions/0011-phase-09-living-desktop.md)
+and [`docs/audit/phase-09-living-desktop.md`](docs/audit/phase-09-living-desktop.md).
+
 ## Repository layout
 
 ```text
@@ -110,4 +122,8 @@ alignment is required before treating it as production-stable. MPRIS shows an
 empty state when no player is present, and notification rendering remains in
 SwayNC rather than being replaced by a new daemon. The selected Pigment Room
 PNG exports are larger than the Phase 05 background pair; this cache cost is
-documented and may be revisited after owner review.
+documented and may be revisited after owner review. Atlas previews remain
+opt-in because the installed Quickshell API exposes useful screencopy support
+but screenshot capture has a materially different privacy and GPU lifecycle
+from geometry-only mode. No per-process GPU or VRAM attribution was available
+in this validation.

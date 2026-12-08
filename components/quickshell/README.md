@@ -24,11 +24,13 @@ Tokens live in `Theme.qml`; user-facing choices are loaded through
 draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
 
-The preference schema is version 2. It separates universal appearance,
+The preference schema is version 3. It separates universal appearance,
 background and component choices from the `hardware` object containing local
-monitor image paths. Old Phase 06 flat JSON is migrated on load. Invalid JSON
-is copied to a `.invalid` sidecar before defaults are atomically restored.
-Portable profile export deliberately clears those local paths.
+monitor image paths. It also stores `desktop.contextualDesk`,
+`desktop.contextualMedia` and the opt-in `atlas.previews` flag. Old Phase 06
+flat JSON and schema-2 JSON are migrated on load. Invalid JSON is copied to a
+`.invalid` sidecar before defaults are atomically restored. Portable profile
+export deliberately clears those local paths.
 
 The launcher is backed by the live `DesktopEntries` model. It ranks name,
 generic name and keyword matches, uses theme icons when available and falls
@@ -43,10 +45,21 @@ Wayland session to inspect the controls without changing the active shell.
 The gallery is a development tool and exits with Escape.
 
 `ATLAS` is opened from the focused bar through its diamond mark or with
-`qs ipc call after-hours toggleAtlas`. It is a real workspace/window overview:
-workspaces are activated through Quickshell's Hyprland model and a listed
-toplevel can request activation. It is loaded through the existing `Loader`
-only while open, and it does not capture or retain window thumbnails.
+`qs ipc call after-hours toggleAtlas`. It is a real spatial workspace/window
+overview: the board maps each live toplevel's compositor geometry into the
+selected monitor, shows active/floating/fullscreen state, supports keyboard
+selection and guarded pointer dragging to a workspace drop target, and can
+request activation. It is loaded through the existing `Loader` only while
+open. Geometry-only mode is the default. When `atlas.previews` is enabled,
+visible cards may use one in-memory `ScreencopyView` frame through the
+Quickshell Wayland bridge; frames are not written to disk and disappear with
+Atlas.
+
+`LivingField` is a bottom-layer composition created per monitor but rendered
+only for an empty, non-fullscreen workspace. It has no input handlers and no
+exclusive zone, uses the shared shell clock and real MPRIS state when enabled,
+and withdraws when a window or another After Hours overlay needs the space.
+It is a contextual composition, not a resident widget dashboard.
 
 `pigment-room` is the selected Phase 06 environment. `nocturne-field` and
 `nocturne-litho` remain available to the background helper for comparison.
