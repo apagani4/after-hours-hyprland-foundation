@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 6
+    readonly property int currentSchema: 7
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -62,6 +62,7 @@ QtObject {
     readonly property bool screenOffOnIdleEnabled: state.session.screenOffOnIdle
     readonly property int screenOffSeconds: state.session.screenOffSeconds
     readonly property bool lockBeforeSuspendEnabled: state.session.lockBeforeSuspend
+    readonly property string applicationTheme: state.integration.applicationTheme
 
     property bool ignoreFileChanges: false
     property bool importing: false
@@ -117,6 +118,9 @@ QtObject {
                 screenOffSeconds: 1200,
                 lockBeforeSuspend: true
             },
+            integration: {
+                applicationTheme: "dark"
+            },
             hardware: {
                 backgroundLeft: "",
                 backgroundRight: ""
@@ -156,6 +160,7 @@ QtObject {
         var oldMedia = isObject(old.media) ? old.media : {}
         var oldTools = isObject(old.tools) ? old.tools : {}
         var oldSession = isObject(old.session) ? old.session : {}
+        var oldIntegration = isObject(old.integration) ? old.integration : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
@@ -229,6 +234,9 @@ QtObject {
                 screenOffSeconds: Math.round(boundedNumber(oldSession.screenOffSeconds, defaults.session.screenOffSeconds, 300, 14400)),
                 lockBeforeSuspend: boolOr(oldSession.lockBeforeSuspend, defaults.session.lockBeforeSuspend)
             },
+            integration: {
+                applicationTheme: oneOf(oldIntegration.applicationTheme, ["dark", "system"], defaults.integration.applicationTheme)
+            },
             hardware: {
                 backgroundLeft: stringOr(oldHardware.backgroundLeft, ""),
                 backgroundRight: stringOr(oldHardware.backgroundRight, "")
@@ -255,6 +263,12 @@ QtObject {
 
     function renderSessionConfig() {
         var script = Quickshell.env("AFTER_HOURS_SESSION_SCRIPT")
+        if (script && script.length > 0)
+            Quickshell.execDetached([script, "render"])
+    }
+
+    function renderApplicationProfile() {
+        var script = Quickshell.env("AFTER_HOURS_APPLICATION_PROFILE_SCRIPT")
         if (script && script.length > 0)
             Quickshell.execDetached([script, "render"])
     }
@@ -300,7 +314,7 @@ QtObject {
 
     function applyPatch(patch) {
         var next = copyState(state)
-        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "tools", "session", "hardware"]
+        var sections = ["appearance", "background", "components", "desktop", "atlas", "media", "tools", "session", "integration", "hardware"]
         for (var i = 0; i < sections.length; ++i) {
             var section = sections[i]
             if (isObject(patch[section])) {
@@ -392,6 +406,7 @@ QtObject {
             preferences.status = "Preferences saved"
             preferences.ignoreFileChanges = false
             preferences.renderSessionConfig()
+            preferences.renderApplicationProfile()
         }
         onSaveFailed: {
             preferences.saving = false

@@ -14,6 +14,7 @@ Environment=AFTER_HOURS_BACKGROUND_SCRIPT=%h/.config/quickshell/after-hours/scri
 Environment=AFTER_HOURS_CAPTURE_SCRIPT=%h/.config/quickshell/after-hours/scripts/capture.sh
 Environment=AFTER_HOURS_CLIPBOARD_SCRIPT=%h/.config/quickshell/after-hours/scripts/clipboard.sh
 Environment=AFTER_HOURS_SESSION_SCRIPT=%h/.config/quickshell/after-hours/scripts/session-config.sh
+Environment=AFTER_HOURS_APPLICATION_PROFILE_SCRIPT=%h/.local/bin/after-hours-application-profile
 Restart=on-failure
 RestartSec=2s
 Slice=background-graphical.slice

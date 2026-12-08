@@ -46,6 +46,7 @@ Item {
     property bool draftScreenOffOnIdle: true
     property int draftScreenOffSeconds: 1200
     property bool draftLockBeforeSuspend: true
+    property string draftApplicationTheme: "dark"
 
     focus: true
 
@@ -82,6 +83,7 @@ Item {
         draftScreenOffOnIdle = preferences.screenOffOnIdleEnabled
         draftScreenOffSeconds = preferences.screenOffSeconds
         draftLockBeforeSuspend = preferences.lockBeforeSuspendEnabled
+        draftApplicationTheme = preferences.applicationTheme
     }
 
     function chooseDensity(value) {
@@ -157,6 +159,9 @@ Item {
                 screenOffSeconds: draftScreenOffSeconds,
                 lockBeforeSuspend: draftLockBeforeSuspend
             },
+            integration: {
+                applicationTheme: draftApplicationTheme
+            },
             hardware: {
                 backgroundLeft: draftBackgroundLeft,
                 backgroundRight: draftBackgroundRight
@@ -202,6 +207,7 @@ Item {
         || draftScreenOffOnIdle !== preferences.screenOffOnIdleEnabled
         || draftScreenOffSeconds !== preferences.screenOffSeconds
         || draftLockBeforeSuspend !== preferences.lockBeforeSuspendEnabled
+        || draftApplicationTheme !== preferences.applicationTheme
 
     Component.onCompleted: { resetDraft(); page = shell.studioPage }
     onPageChanged: if (shell && shell.studioPage !== page) shell.studioPage = page
@@ -376,6 +382,16 @@ Item {
                 Text { text: "Appearance"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 21; font.bold: true }
                 Text { text: "Tune the material and pace of the field without changing its structure."; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
 
+                Text { text: "APPLICATION FIELD"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Text { text: "Set the dark preference only for applications launched inside Hyprland. GNOME, KDE, global GSettings and Qt platform themes remain untouched."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Ui.AHSegmented {
+                    theme: studio.theme
+                    values: ["DARK", "SYSTEM"]
+                    current: studio.draftApplicationTheme === "system" ? "SYSTEM" : "DARK"
+                    onCurrentChanged: studio.draftApplicationTheme = current === "SYSTEM" ? "system" : "dark"
+                    Layout.fillWidth: true
+                }
+
                 Text { text: "PALETTE"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -435,6 +451,7 @@ Item {
                 CheckBox { text: "Reduced motion"; checked: studio.draftReducedMotion; onToggled: studio.draftReducedMotion = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
                 Text { text: "Animation scale"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
                 Slider { from: 0.5; to: 1.5; value: studio.draftMotionScale; enabled: studio.draftMotion && !studio.draftReducedMotion; Layout.fillWidth: true; onMoved: studio.draftMotionScale = value }
+
             }
         }
     }

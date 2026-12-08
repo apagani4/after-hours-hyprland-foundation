@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -46,6 +46,9 @@
     "screenOffOnIdle": true,
     "screenOffSeconds": 1200,
     "lockBeforeSuspend": true
+  },
+  "integration": {
+    "applicationTheme": "dark"
   },
   "hardware": {
     "backgroundLeft": "",

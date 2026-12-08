@@ -214,6 +214,25 @@
 - [ ] Decide whether to enable the optional systemd units after rollback and
       duplicate-instance testing.
 
+## Phase 13 — application integration and desktop cohesion
+
+- [x] Audit the installed GTK, libadwaita, Qt, Kitty, file manager, browser,
+      icon, cursor and font boundaries.
+- [x] Compare global settings, per-application configuration, wrappers and
+      UWSM session-scoped environment; select the smallest reversible bridge.
+- [x] Add schema 7 `integration.applicationTheme` with migration and staged
+      STUDIO controls.
+- [x] Generate a Hyprland-only UWSM appearance profile with validation,
+      dry-run, atomic writes and rollback.
+- [x] Generate a palette-aware Kitty fragment through a native include.
+- [x] Preserve GNOME/KDE settings and leave Qt platform themes native.
+- [x] Validate installation simulation, isolated apply/rollback, syntax and
+      live shell reload.
+- [ ] Resolve the official Quickshell/Qt package alignment before production.
+- [ ] Compare GTK/libadwaita and Qt applications after a fresh owner-reviewed
+      Hyprland login.
+- [ ] Decide whether licensed icon/cursor resources justify a separate phase.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

@@ -115,6 +115,15 @@ the owner reviews their activation and rollback. The installed Quickshell
 Qt 6.12.0/6.12.1 mismatch remains unresolved; see
 [`docs/decisions/0014-system-experience-and-reliability.md`](docs/decisions/0014-system-experience-and-reliability.md).
 
+Phase 13 adds a narrow application-integration bridge. STUDIO now stores a
+validated application appearance preference and can generate a Hyprland-only
+UWSM environment profile plus a palette-aware Kitty include. Global GTK and
+GSettings files, GNOME/KDE settings, Qt platform themes and browser profiles
+are intentionally left alone. GTK dark preference and Kitty palette are real
+integrations; Qt/KDE and browser chrome retain their native boundaries. See
+[`docs/decisions/0015-application-integration.md`](docs/decisions/0015-application-integration.md)
+and [`docs/audit/phase-13-application-integration.md`](docs/audit/phase-13-application-integration.md).
+
 ## Repository layout
 
 ```text
@@ -143,6 +152,13 @@ The shell is isolated from the active Hyprland configuration. From the
 repository root, use `scripts/shell-mode.sh quickshell` to start it, `waybar`
 to switch to the fallback, `stop` to stop both, or `status` to inspect them.
 The script does not change login, Hyprland, UWSM or system configuration.
+
+After installing the optional desktop tools, run
+`after-hours-application-profile apply` (or the repository script directly) to
+generate the Hyprland-only application profile and the Kitty palette include.
+The operation is atomic and reversible with
+`after-hours-application-profile rollback`; it does not edit global
+GTK/GSettings or Qt platform settings.
 
 ## Current limitations
 

@@ -81,7 +81,7 @@ if (( install_desktop )); then
 fi
 if (( install_tools )); then
   mkdir -p "$backup_dir/tools" "$tool_target"
-  for name in capture clipboard; do
+  for name in capture clipboard application-profile; do
     target="$tool_target/after-hours-$name"
     backup="$backup_dir/tools/after-hours-$name"
     if [[ -e "$target" || -L "$target" ]]; then
@@ -89,7 +89,9 @@ if (( install_tools )); then
     else
       touch "$backup.absent"
     fi
-    cp -f "$repo_dir/scripts/$name.sh" "$target"
+    source_name="$name.sh"
+    [[ "$name" == application-profile ]] && source_name="application-profile.sh"
+    cp -f "$repo_dir/scripts/$source_name" "$target"
     chmod 0755 "$target"
   done
 fi

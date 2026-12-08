@@ -149,3 +149,16 @@ against the complete current system using the documented procedure in
 
 No new package was installed in Phase 12. `cmake`, `ninja` and `cli11` were
 not all present, so the proposed local Quickshell rebuild was not started.
+
+## Phase 13 application integration
+
+- `jq` is used by `scripts/application-profile.sh` to read the validated
+  preference document; it is already used by the background helper.
+- UWSM is reused for a Hyprland-only environment profile. No GTK theme daemon,
+  `qt6ct`, `qt5ct`, Kvantum, icon pack, cursor pack, browser extension or
+  additional framework was installed.
+- Kitty's native `globinclude` and configuration watcher are used for the
+  generated palette fragment.
+- GTK/libadwaita, Qt/KDE, the browser and the file manager remain separate
+  application boundaries. The profile intentionally does not write global
+  `settings.ini` or GSettings state.

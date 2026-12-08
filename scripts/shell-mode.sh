@@ -18,6 +18,7 @@ case "$mode" in
     AFTER_HOURS_CAPTURE_SCRIPT="$repo_dir/scripts/capture.sh" \
     AFTER_HOURS_CLIPBOARD_SCRIPT="$repo_dir/scripts/clipboard.sh" \
     AFTER_HOURS_SESSION_SCRIPT="$repo_dir/scripts/session-config.sh" \
+    AFTER_HOURS_APPLICATION_PROFILE_SCRIPT="$repo_dir/scripts/application-profile.sh" \
       exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)
