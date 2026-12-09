@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Widgets
 import "./ui" as Ui
 import "./" as Local
@@ -13,12 +14,48 @@ Item {
     required property var applications
     property string search: ""
     property int selectedIndex: 0
+    property int windowRefresh: 0
     property bool motionEnabled: !theme || theme.motionEnabled
 
-    property var filteredApplications: {
-        var source = overlay.applications || []
+    function comparable(value) {
+        return String(value || "").toLowerCase().replace(/\.desktop$/, "").replace(/[^a-z0-9]/g, "")
+    }
+
+    function appIdFor(window) {
+        var raw = window && window.lastIpcObject ? window.lastIpcObject : {}
+        var wayland = window && window.wayland ? window.wayland : null
+        return String(wayland && wayland.appId || raw.class || raw.initialClass || "")
+    }
+
+    function entryFor(value) {
+        var id = String(value || "")
+        if (!id) return null
+        var entry = null
+        try { entry = DesktopEntries.heuristicLookup(id) } catch (error) {}
+        return entry
+    }
+
+    function contains(term, values) {
+        if (!term) return true
+        var haystack = ""
+        for (var i = 0; i < values.length; ++i) haystack += " " + String(values[i] || "").toLowerCase()
+        return haystack.indexOf(term) >= 0
+    }
+
+    property var actions: [
+        { label: "Open terminal", detail: "Kitty in the current context", action: "terminal", iconName: "utilities-terminal", glyph: "⌁", keywords: "terminal kitty shell" },
+        { label: "Open files", detail: "Browse with the configured file manager", action: "files", iconName: "system-file-manager", glyph: "□", keywords: "files folders dolphin file manager" },
+        { label: "Open settings", detail: "Personalization Studio", action: "studio", iconName: "preferences-system", glyph: "⚙", keywords: "settings studio appearance preferences" },
+        { label: "Open Atlas", detail: "See windows and workspaces", action: "atlas", iconName: "view-grid", glyph: "⌘", keywords: "atlas windows workspaces overview" },
+        { label: "Open audio", detail: "Volume, microphone and media controls", action: "audio", iconName: "audio-volume-high", glyph: "◖", keywords: "audio volume microphone media sound" },
+        { label: "Open Field Guide", detail: "Learn the everyday keyboard actions", action: "help", iconName: "help-contents", glyph: "?", keywords: "help shortcuts guide" }
+    ]
+
+    property var filteredResults: {
+        var ignored = windowRefresh
         var term = overlay.search.toLowerCase().trim()
         var ranked = []
+        var source = overlay.applications || []
         for (var i = 0; i < source.length; ++i) {
             var app = source[i]
             var name = (app.name || "").toLowerCase()
@@ -31,22 +68,71 @@ Item {
                 if (term && name.indexOf(term) === 0) score += 30
                 else if (term && name.indexOf(term) >= 0) score += 20
                 else if (term && generic.indexOf(term) >= 0) score += 10
-                ranked.push({ app: app, score: score })
+                ranked.push({ kind: "application", app: app, label: app.name || app.id || "Application",
+                              detail: app.genericName || app.id || "Desktop application",
+                              iconName: String(app.icon || ""), glyph: "·", score: score + 20 })
             }
+        }
+        // Window titles can contain private document names. Keep them out of
+        // the initial result set; a deliberate search term is the discovery
+        // gesture that reveals and focuses a matching live window.
+        if (term.length > 0) {
+            var workspaces = Hyprland.workspaces.values
+            for (var w = 0; w < workspaces.length; ++w) {
+                var windows = workspaces[w] && workspaces[w].toplevels ? workspaces[w].toplevels.values : []
+                for (var n = 0; n < windows.length; ++n) {
+                    var window = windows[n]
+                    var appId = appIdFor(window)
+                    var entry = entryFor(appId)
+                    var appLabel = entry && entry.name ? String(entry.name) : appId || "Application"
+                    var title = String(window.title || "Untitled window")
+                    if (!contains(term, [title, appLabel, appId])) continue
+                    ranked.push({ kind: "window", window: window, label: title,
+                                  detail: appLabel + "  ·  workspace " + String(workspaces[w].id),
+                                  iconName: entry && entry.icon ? String(entry.icon) : appId,
+                                  glyph: "▣", score: 48 + (window.activated ? 12 : 0) })
+                }
+            }
+        }
+        for (var a = 0; a < actions.length; ++a) {
+            var candidate = actions[a]
+            if (contains(term, [candidate.label, candidate.detail, candidate.keywords]))
+                ranked.push({ kind: "action", action: candidate.action, label: candidate.label,
+                              detail: candidate.detail, iconName: candidate.iconName,
+                              glyph: candidate.glyph, score: term ? 34 : 2 })
         }
         ranked.sort(function(a, b) {
             if (a.score !== b.score) return b.score - a.score
-            return (a.app.name || "").localeCompare(b.app.name || "")
+            return String(a.label).localeCompare(String(b.label))
         })
-        var out = []
-        for (var j = 0; j < ranked.length && out.length < 14; ++j) out.push(ranked[j].app)
-        return out
+        return ranked.slice(0, 16)
     }
 
     function launchSelected() {
-        if (filteredApplications.length > 0 && selectedIndex < filteredApplications.length) {
-            filteredApplications[selectedIndex].execute()
-            shell.closeOverlays()
+        if (filteredResults.length === 0 || selectedIndex >= filteredResults.length) return
+        var result = filteredResults[selectedIndex]
+        if (result.kind === "application" && result.app) result.app.execute()
+        else if (result.kind === "window" && result.window) shell.activateWindow(result.window)
+        else if (result.kind === "action") runAction(result.action)
+        shell.closeOverlays()
+    }
+
+    function runAction(action) {
+        if (action === "terminal") shell.openTerminal()
+        else if (action === "files") shell.openFileManager()
+        else if (action === "studio") shell.toggleStudio()
+        else if (action === "atlas") shell.toggleAtlas()
+        else if (action === "audio") shell.toggleControl()
+        else if (action === "help") shell.toggleHelp()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            var changes = ["openwindow", "closewindow", "movewindow", "movewindowv2",
+                           "workspace", "workspacev2", "activewindow", "activewindowv2",
+                           "focusedmon"]
+            if (changes.indexOf(event.name) >= 0) windowRefresh += 1
         }
     }
 
@@ -102,15 +188,15 @@ Item {
                 Layout.fillWidth: true
                 placeholderText: "Search applications"
                 onTextChanged: { overlay.search = text; overlay.selectedIndex = 0 }
-                Keys.onDownPressed: function(event) { overlay.selectedIndex = Math.min(overlay.selectedIndex + 1, overlay.filteredApplications.length - 1); event.accepted = true }
+                Keys.onDownPressed: function(event) { overlay.selectedIndex = Math.min(overlay.selectedIndex + 1, overlay.filteredResults.length - 1); event.accepted = true }
                 Keys.onUpPressed: function(event) { overlay.selectedIndex = Math.max(overlay.selectedIndex - 1, 0); event.accepted = true }
                 Keys.onReturnPressed: function(event) { overlay.launchSelected(); event.accepted = true }
                 Component.onCompleted: forceActiveFocus()
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "APPLICATIONS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: overlay.filteredApplications.length + " RESULTS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+                Text { text: "APPLICATIONS · WINDOWS · ACTIONS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11; Layout.fillWidth: true }
+                Text { text: overlay.filteredResults.length + " RESULTS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
             }
             ListView {
                 id: results
@@ -118,7 +204,7 @@ Item {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 2
-                model: overlay.filteredApplications
+                model: overlay.filteredResults
                 currentIndex: overlay.selectedIndex
                 delegate: Rectangle {
                     required property var modelData
@@ -135,10 +221,11 @@ Item {
                         width: 30
                         height: 30
                         theme: overlay.theme
-                        application: true
-                        label: modelData.name || modelData.id || "Application"
-                        iconName: String(modelData.icon || "")
+                        application: modelData.kind !== "action"
+                        label: modelData.label || "Action"
+                        iconName: String(modelData.iconName || "")
                         fallbackIcon: "application-x-executable"
+                        fallbackGlyph: modelData.glyph || "·"
                     }
                     Text {
                         anchors.left: parent.left
@@ -146,7 +233,7 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 170
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.name
+                        text: modelData.label
                         color: theme.ink
                         font.family: "Noto Sans"
                         font.pixelSize: 15
@@ -156,7 +243,7 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.genericName || modelData.id
+                        text: modelData.detail
                         color: theme.muted
                         font.family: "Noto Sans"
                         font.pixelSize: 11
@@ -168,12 +255,12 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         onEntered: overlay.selectedIndex = index
-                        onClicked: { modelData.execute(); overlay.shell.closeOverlays() }
+                        onClicked: overlay.launchSelected()
                     }
                 }
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Beginning)
             }
-            Text { text: "↑ ↓  MOVE     ENTER  OPEN"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
+            Text { text: "↑ ↓  MOVE     ENTER  OPEN / FOCUS     click a result"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 11 }
         }
     }
 

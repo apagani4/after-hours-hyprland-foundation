@@ -35,7 +35,7 @@ Item {
     property bool draftCanvasEnabled: true
     property string draftCanvasLayout: "orbit"
     property bool draftDockEnabled: true
-    property bool draftDockAutoHide: false
+    property string draftDockMode: "persistent"
     property bool draftDockShowOpenWindows: true
     property var draftDockFavorites: []
     property bool draftAtlasPreviews: false
@@ -78,7 +78,7 @@ Item {
         draftCanvasEnabled = preferences.canvasEnabled
         draftCanvasLayout = preferences.canvasLayout
         draftDockEnabled = preferences.dockEnabled
-        draftDockAutoHide = preferences.dockAutoHide
+        draftDockMode = preferences.dockMode
         draftDockShowOpenWindows = preferences.dockShowOpenWindows
         draftDockFavorites = (preferences.dockFavorites || []).slice()
         draftAtlasPreviews = preferences.atlasPreviews
@@ -169,7 +169,8 @@ Item {
                 canvasEnabled: draftCanvasEnabled,
                 canvasLayout: draftCanvasLayout,
                 dockEnabled: draftDockEnabled,
-                dockAutoHide: draftDockAutoHide,
+                dockMode: draftDockEnabled ? draftDockMode : "disabled",
+                dockAutoHide: draftDockEnabled && draftDockMode === "auto-hide",
                 dockShowOpenWindows: draftDockShowOpenWindows,
                 dockFavorites: draftDockFavorites
             },
@@ -232,7 +233,7 @@ Item {
         || draftCanvasEnabled !== preferences.canvasEnabled
         || draftCanvasLayout !== preferences.canvasLayout
         || draftDockEnabled !== preferences.dockEnabled
-        || draftDockAutoHide !== preferences.dockAutoHide
+        || draftDockMode !== preferences.dockMode
         || draftDockShowOpenWindows !== preferences.dockShowOpenWindows
         || JSON.stringify(draftDockFavorites) !== JSON.stringify(preferences.dockFavorites || [])
         || draftAtlasPreviews !== preferences.atlasPreviews
@@ -653,12 +654,29 @@ Item {
                     Text { text: "Show open windows beside favorites"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Ui.AHSwitch { theme: studio.theme; checked: studio.draftDockShowOpenWindows; onToggled: studio.draftDockShowOpenWindows = checked }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
+                Text { text: "DOCK BEHAVIOUR"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Ui.AHSegmented {
+                    theme: studio.theme
                     enabled: studio.draftDockEnabled
                     opacity: enabled ? 1 : 0.45
-                    Text { text: "Auto-hide while working; reveal at the lower edge"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftDockAutoHide; onToggled: studio.draftDockAutoHide = checked }
+                    values: ["persistent", "floating", "auto-hide", "smart"]
+                    current: studio.draftDockMode
+                    onCurrentChanged: if (current !== studio.draftDockMode) studio.draftDockMode = current
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: studio.draftDockMode === "persistent"
+                        ? "Reserves only the shelf's measured height; windows never sit behind it."
+                        : studio.draftDockMode === "floating"
+                        ? "Floats above the lower edge without changing the tiled layout."
+                        : studio.draftDockMode === "auto-hide"
+                        ? "Hides while a workspace is occupied and reveals from the lower edge."
+                        : "Remains for an empty or single-window workspace; hides for denser work."
+                    color: theme.muted
+                    font.family: theme.bodyFont
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
                 Text { text: "FAVORITES / UP TO 8"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
                 ListView {
@@ -678,7 +696,7 @@ Item {
                         contentItem: Text { text: parent.text; color: parent.enabled ? theme.paper : theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; leftPadding: 28; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
                     }
                 }
-                Text { text: "Favorites are portable desktop-entry identifiers in the profile. Edit the list only when you want a different starting vocabulary; no arbitrary commands are accepted."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: "Favorites are portable desktop-entry identifiers. You can also pin, unpin and move them directly from the application shelf; no arbitrary commands are accepted."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
                 Text { text: "ATLAS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
                 RowLayout {

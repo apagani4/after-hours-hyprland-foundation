@@ -712,13 +712,16 @@ Scope {
             id: applicationDeckWindow
             required property var modelData
             screen: modelData
-            visible: root.preferences.dockEnabled && !deck.monitorFullscreen
+            visible: root.preferences.dockEnabled && root.preferences.dockMode !== "disabled" && !deck.monitorFullscreen
             color: "transparent"
             aboveWindows: true
             implicitHeight: 520
-            // Keep this numeric and independent from child construction order;
-            // the shelf height is 88 px and its bottom inset is 24 px.
-            exclusiveZone: deck.shelfVisible ? 112 : 0
+            // Only persistent mode reserves space. Other modes deliberately
+            // float or reveal at the edge, so opening a window does not
+            // unpredictably re-tile the desktop. The reservation derives from
+            // the actual shelf height rather than a second magic dimension.
+            exclusiveZone: deck.shelfVisible && deck.dockMode === "persistent" && deck.shelfItem
+                ? Math.ceil(deck.shelfItem.height + 24) : 0
             focusable: deck.contextOpen
             // Keep the full-screen compositor layer visually available but
             // restrict its Wayland input region to the shelf and its menu.

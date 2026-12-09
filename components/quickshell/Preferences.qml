@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 10
+    readonly property int currentSchema: 11
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -51,6 +51,7 @@ QtObject {
     readonly property bool canvasEnabled: state.desktop.canvasEnabled
     readonly property string canvasLayout: state.desktop.canvasLayout
     readonly property bool dockEnabled: state.desktop.dockEnabled
+    readonly property string dockMode: state.desktop.dockMode
     readonly property bool dockAutoHide: state.desktop.dockAutoHide
     readonly property bool dockShowOpenWindows: state.desktop.dockShowOpenWindows
     readonly property var dockFavorites: state.desktop.dockFavorites
@@ -104,6 +105,7 @@ QtObject {
                 canvasEnabled: false,
                 canvasLayout: "editorial",
                 dockEnabled: true,
+                dockMode: "persistent",
                 dockAutoHide: false,
                 dockShowOpenWindows: true,
                 dockFavorites: ["kitty", "dolphin", "firefox"]
@@ -187,6 +189,16 @@ QtObject {
         var oldIntegration = isObject(old.integration) ? old.integration : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
         var defaultFavorites = defaultsForFavorites()
+        var defaults = defaultState()
+
+        var legacyDockEnabled = boolOr(oldDesktop.dockEnabled, defaults.desktop.dockEnabled)
+        var legacyDockMode = oneOf(oldDesktop.dockMode,
+                                   ["persistent", "floating", "auto-hide", "smart", "disabled"], "")
+        if (legacyDockMode.length === 0) {
+            legacyDockMode = !legacyDockEnabled ? "disabled"
+                : boolOr(oldDesktop.dockAutoHide, false) ? "auto-hide" : "persistent"
+        }
+        if (!legacyDockEnabled) legacyDockMode = "disabled"
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
         var legacyBackground = oldBackground.set !== undefined
@@ -203,7 +215,6 @@ QtObject {
             ? oldComponents.showMedia : old.showMedia
         var legacyNetwork = oldComponents.showNetwork !== undefined
             ? oldComponents.showNetwork : old.showNetwork
-        var defaults = defaultState()
         var density = oneOf(legacyDensity, ["compact", "balanced", "open"], defaults.appearance.density)
         var defaultHeight = density === "open" ? 72 : density === "balanced" ? 68 : 64
         var height = legacyBarHeight === undefined ? defaultHeight
@@ -238,8 +249,11 @@ QtObject {
                 contextualMedia: boolOr(oldDesktop.contextualMedia, defaults.desktop.contextualMedia),
                 canvasEnabled: boolOr(oldDesktop.canvasEnabled, defaults.desktop.canvasEnabled),
                 canvasLayout: oneOf(oldDesktop.canvasLayout, ["orbit", "editorial"], defaults.desktop.canvasLayout),
-                dockEnabled: boolOr(oldDesktop.dockEnabled, defaults.desktop.dockEnabled),
-                dockAutoHide: boolOr(oldDesktop.dockAutoHide, defaults.desktop.dockAutoHide),
+                dockEnabled: legacyDockMode !== "disabled",
+                dockMode: legacyDockMode,
+                // Kept as a compatibility field for schema 10 consumers.
+                // New code reads dockMode instead of combining booleans.
+                dockAutoHide: legacyDockMode === "auto-hide",
                 dockShowOpenWindows: boolOr(oldDesktop.dockShowOpenWindows, defaults.desktop.dockShowOpenWindows),
                 dockFavorites: stringsOr(oldDesktop.dockFavorites, defaultFavorites)
             },

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -27,6 +27,7 @@
     "canvasEnabled": false,
     "canvasLayout": "editorial",
     "dockEnabled": true,
+    "dockMode": "persistent",
     "dockAutoHide": false,
     "dockShowOpenWindows": true,
     "dockFavorites": [

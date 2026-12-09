@@ -7,6 +7,10 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
+# A normal user-session enable must restore the wallpaper before Quickshell
+# renders its first frame. The script is installed by `install.sh --shell`;
+# it starts the optional transient hyprpaper unit without touching GNOME/KDE.
+ExecStartPre=/usr/bin/bash -c 'if [ -x "%h/.config/quickshell/after-hours/scripts/background.sh" ]; then "%h/.config/quickshell/after-hours/scripts/background.sh" start; fi'
 ExecStart=/usr/bin/qs -n -d -p %h/.config/quickshell/after-hours
 Environment=AFTER_HOURS_PREFERENCES=%h/.config/after-hours-hyprland/preferences.json
 Environment=AFTER_HOURS_ASSET_ROOT=%h/.config/after-hours-hyprland/backgrounds

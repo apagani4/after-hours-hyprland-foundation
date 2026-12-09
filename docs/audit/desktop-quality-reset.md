@@ -20,11 +20,11 @@ This audit distinguishes code presence from product maturity. The labels are:
 | Waybar recovery | Functional | Existing fallback remains available; not removed or globally replaced. |
 | Shared application icons | Polished for tested paths | Kitty, Dolphin and Firefox resolve through the active theme; unknown-app fallback remains explicit. |
 | FieldBar | Polished for the reviewed scenarios | Real workspaces, focused context, clock, labelled actions, tray/status and tooltips; owner acceptance pending. |
-| ApplicationDeck | Polished for the reviewed scenarios | Content-sized shelf, real icons, open-window grouping, guarded context actions and bottom reservation. |
+| ApplicationDeck | Polished for the reviewed scenarios | Content-sized shelf, real icons, cross-workspace/monitor grouping, direct pin/reorder actions, guarded context actions and measured persistent reservation. |
 | WindowRibbon | Functional | Reuses the corrected app-id/icon path; remains fallback when the dock is disabled. |
-| INDEX | Functional | Search, keyboard model and real icons work in the live capture; full pointer acceptance pending. |
+| INDEX | Polished for the reviewed scenarios | Search covers desktop entries, deliberate live-window queries and shell actions; initial results omit live titles; full pointer acceptance pending. |
 | MIX / audio | Functional | Existing PipeWire controls remain; not redesigned as part of this focused reset. |
-| STUDIO / preferences | Functional | Schema 10 loads, remains staged and visible; no new editor was added. |
+| STUDIO / preferences | Functional | Schema 11 loads, remains staged and visible; dock behaviour is configurable without a parallel editor. |
 | Orbit LivingCanvas | Experimental | Captured and intentionally not default; duplicates dock actions and carries composition risks. |
 | Editorial LivingCanvas | Experimental | Structurally distinct study captured; not default and not accepted. |
 | Quiet empty desktop | Polished study | Wallpaper + FieldBar + content-sized dock is the selected reversible default for this mission. |
@@ -78,6 +78,11 @@ art-direction approval.
 - [x] Tested a real context target against a live synthetic toplevel.
 - [x] Checked that tiled windows end above the reserved dock region.
 - [x] Compared two structurally different empty-workspace studies.
+- [x] Compared persistent, floating, auto-hide and smart dock modes against
+      real client geometry, restoring persistent mode afterwards.
+- [x] Verified the optional user service is syntactically valid even before its
+      installed background helper exists; when installed it restores hyprpaper
+      before Quickshell.
 - [ ] Owner performs pointer and keyboard acceptance.
 - [ ] Owner reviews the selected direction and decides whether the canvas
       should remain an optional feature in the next public profile.

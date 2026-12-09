@@ -41,6 +41,25 @@ Item {
     function windowsForWorkspace(workspace) {
         return workspace && workspace.toplevels ? workspace.toplevels.values : []
     }
+
+    function appIdFor(window) {
+        var raw = window && window.lastIpcObject ? window.lastIpcObject : {}
+        var wayland = window && window.wayland ? window.wayland : null
+        return String(wayland && wayland.appId || raw.class || raw.initialClass || "")
+    }
+
+    function entryFor(window) {
+        var id = appIdFor(window)
+        if (!id) return null
+        var entry = null
+        try { entry = DesktopEntries.heuristicLookup(id) } catch (error) {}
+        return entry
+    }
+
+    function appLabelFor(window) {
+        var entry = entryFor(window)
+        return entry && entry.name ? String(entry.name) : appIdFor(window) || "Application"
+    }
     property var currentWindows: {
         var workspace = atlas.currentWorkspace
         var source = atlas.windowsForWorkspace(workspace)
@@ -49,7 +68,7 @@ Item {
         var result = []
         for (var i = 0; i < source.length; ++i) {
             var title = String(source[i].title || "").toLowerCase()
-            var app = String(source[i].appId || "").toLowerCase()
+            var app = atlas.appIdFor(source[i]).toLowerCase()
             if (title.indexOf(term) >= 0 || app.indexOf(term) >= 0) result.push(source[i])
         }
         return result
@@ -458,28 +477,43 @@ Item {
                                 width: 5
                                 color: modelData.activated ? theme.accent : geometry.floating ? theme.glow : theme.accentAlt
                             }
-                            Column {
+                            Ui.AHIcon {
                                 anchors.left: parent.left
                                 anchors.leftMargin: 18
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 28
+                                height: 28
+                                theme: atlas.theme
+                                application: true
+                                label: atlas.appLabelFor(modelData)
+                                iconName: {
+                                    var entry = atlas.entryFor(modelData)
+                                    return entry && entry.icon ? String(entry.icon) : atlas.appIdFor(modelData)
+                                }
+                                fallbackIcon: "application-x-executable"
+                            }
+                            Column {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 58
                                 anchors.right: parent.right
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 3
                                 Text {
-                                    text: String(modelData.appId || "APPLICATION").toUpperCase()
+                                text: atlas.appLabelFor(modelData).toUpperCase()
                                     color: theme.accent
                                     font.family: theme.numericFont
                                     font.pixelSize: 9
                                     font.bold: true
                                 }
-                                Text {
-                                    text: modelData.title || "Untitled window"
-                                    color: theme.ink
-                                    font.family: theme.displayFont
-                                    font.pixelSize: Math.max(11, Math.min(17, parent.width / 22))
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                    width: parent.width
+                            Text {
+                                text: modelData.title || "Untitled window"
+                                color: theme.ink
+                                font.family: theme.displayFont
+                                font.pixelSize: Math.max(11, Math.min(17, parent.width / 22))
+                                font.bold: true
+                                elide: Text.ElideRight
+                                width: parent.width
                                 }
                                 Text {
                                     text: (geometry.floating ? "FLOATING" : geometry.fullscreen ? "FULLSCREEN" : "TILED")

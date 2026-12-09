@@ -24,9 +24,10 @@ Item {
         var candidate = String(value || "")
         if (candidate.length === 0) return ""
         if (candidate.indexOf("image://") === 0
-                || candidate.indexOf("file://") === 0
-                || candidate.indexOf("/") === 0)
+                || candidate.indexOf("file://") === 0)
             return candidate
+        if (candidate.indexOf("/") === 0)
+            return "file://" + candidate
         return Quickshell.hasThemeIcon(candidate)
             ? Quickshell.iconPath(candidate, true) : ""
     }

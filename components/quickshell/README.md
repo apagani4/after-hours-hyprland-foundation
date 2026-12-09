@@ -24,11 +24,12 @@ Tokens live in `Theme.qml`; user-facing choices are loaded through
 draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
 
-The preference schema is version 10. It separates universal appearance,
+The preference schema is version 11. It separates universal appearance,
 background and component choices from the `hardware` object containing local
 monitor image paths. It also stores `desktop.contextualDesk`,
 `desktop.contextualMedia`, the optional `LivingCanvas` composition, the
-per-monitor application shelf options and the opt-in `atlas.previews` flag. Old Phase 06
+per-monitor application shelf options (persistent, floating, auto-hide, smart
+and disabled) and the opt-in `atlas.previews` flag. Old Phase 06
 flat JSON and schema-2 JSON are migrated on load. Invalid JSON is copied to a
 `.invalid` sidecar before defaults are atomically restored. Portable profile
 export deliberately clears those local paths.
@@ -42,8 +43,10 @@ change signal and performs one startup refresh rather than polling.
 The product-rethink implementation adds a per-monitor `ApplicationDeck.qml`
 without a new daemon. It reads real Hyprland workspaces and toplevels, resolves
 portable desktop-entry favorites, activates real windows and provides guarded
-context actions. The older `WindowRibbon.qml` remains as a fallback when the
-dock is disabled.
+context actions. Favorites can be pinned, unpinned and reordered from the
+context menu. Open applications from other workspaces or monitors remain
+returnable without inventing minimization. The older `WindowRibbon.qml` remains
+as a fallback when the dock is disabled.
 `CommandField.qml` is the focused-monitor `FIELD GUIDE`, opened through the
 `after-hours` IPC target's `toggleHelp` function or `Super+F1`; it explains the
 first everyday actions and reuses the shell's real actions. Both are loaded by
@@ -55,7 +58,8 @@ and color swatches. Run `qs -p components/quickshell/gallery.qml` from a live
 Wayland session to inspect the controls without changing the active shell.
 The gallery is a development tool and exits with Escape.
 
-`ATLAS` is opened from the focused bar through its diamond mark or with
+`INDEX` searches desktop entries, deliberate live-window queries and shell
+actions; its initial result set does not expose live window titles. `ATLAS` is opened from the focused bar through its diamond mark or with
 `qs ipc call after-hours toggleAtlas`. It is a real spatial workspace/window
 overview: the board maps each live toplevel's compositor geometry into the
 selected monitor, shows active/floating/fullscreen state, supports keyboard

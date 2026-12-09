@@ -20,6 +20,11 @@ shells at the same time. To revert, use:
 systemctl --user disable --now after-hours-quickshell.service after-hours-hypridle.service
 ```
 
+`after-hours-quickshell.service` starts the wallpaper helper before the shell,
+so an enabled user unit does not recreate the black-background startup state
+seen when Hyprland has `force_default_wallpaper=0`. The helper remains scoped
+to the After Hours session and uses the existing optional hyprpaper process.
+
 `after-hours-hypridle.service` renders the validated local preference values
 into `~/.config/hypr/hypridle.conf` before starting. The render helper backs
 up an existing file under the XDG state directory. UWSM remains responsible

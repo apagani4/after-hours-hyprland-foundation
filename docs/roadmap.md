@@ -254,11 +254,23 @@
       workspace move and monitor move.
 - [x] Add direct empty-field actions and schema-8/STUDIO controls for shelf
       visibility, auto-hide, open windows and validated favorites.
+- [x] Add schema-11 dock modes: persistent measured reservation, floating,
+      auto-hide and smart single-window behaviour, with staged Studio control.
+- [x] Extend INDEX to search applications, deliberate live-window queries and
+      real shell actions without exposing window titles in the initial list.
+- [x] Make favorite pinning/reordering direct from the dock and keep open
+      application groups discoverable across workspaces and monitors.
+- [x] Resolve live Atlas application identity through the shared app-id path and
+      reuse application icons in its geometry cards.
+- [x] Verify the optional Quickshell service restores backgrounds before launch
+      without requiring the unit to be enabled.
 - [ ] Complete an owner-led first-use pass with keyboard and pointer input.
-- [ ] Decide whether the shelf should evolve into richer grouping, previews or
-      drag interactions after the owner walkthrough; do not add minimisation
-      that Hyprland does not provide.
-- [ ] Rework INDEX, MIX and STUDIO around journeys rather than adding another
+- [ ] Decide whether the shelf should evolve into previews or drag interactions
+      after the owner walkthrough; do not add minimisation that Hyprland does
+      not provide.
+- [x] Rework INDEX around the application/window/action journey without adding
+      another daemon or parallel settings system.
+- [ ] Rework MIX and STUDIO around complete journeys rather than adding another
       independent panel for each capability.
 - [ ] Validate a gaming/multi-monitor profile with controlled fullscreen,
       notification, VRR and recovery tests before making performance claims.
@@ -284,8 +296,10 @@
       defaults while retaining migration and STUDIO controls.
 - [ ] Owner accepts or rejects the selected direction after pointer and
       keyboard use; no visual direction is marked final by this mission.
-- [ ] Refine INDEX, context menus and dock grouping only after the owner-led
-      everyday walkthrough, rather than adding more surfaces.
+- [x] Refine INDEX, context menus and dock grouping with real synthetic windows,
+      dynamic workspace/monitor targets and full-resolution inspection.
+- [ ] Obtain owner-led keyboard/pointer acceptance before promoting these
+      components from Polished-for-review to Accepted.
 - [ ] Resolve the Qt build/runtime alignment before production claims.
 
 ## Community research and product evolution — current experiment
@@ -299,7 +313,7 @@
 - [x] Compare two structurally different canvas studies: orbit and editorial.
 - [x] Add an inline, capability-gated MPRIS instrument without a new daemon or
       permanent audio-analysis cost.
-- [x] Expose the canvas choice through schema 10 and the existing STUDIO Apply,
+- [x] Expose the canvas choice through schema 11 and the existing STUDIO Apply,
       Cancel, Reset and profile pathways.
 - [ ] Complete the owner's pointer-led review of both compositions.
 - [ ] Decide whether a constrained editor with normalized positions is worth

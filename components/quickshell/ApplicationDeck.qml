@@ -27,10 +27,14 @@ Item {
     property var contextItem: contextMenu
     property var edgeItem: edgeReveal
     focus: contextOpen
+    property string dockMode: shell.preferences.dockMode || (shell.preferences.dockAutoHide ? "auto-hide" : "persistent")
+    property bool dockEnabled: shell.preferences.dockEnabled && dockMode !== "disabled"
     property bool monitorFullscreen: monitor && monitor.activeWorkspace
         ? monitor.activeWorkspace.hasFullscreen : false
-    property bool shelfVisible: !shell.preferences.dockAutoHide
-        || currentWindows.length === 0 || dockHover || contextOpen
+    property bool shelfVisible: dockMode === "persistent" || dockMode === "floating"
+        || currentWindows.length === 0
+        || (dockMode === "smart" && currentWindows.length < 2)
+        || dockHover || contextOpen
 
     property var allWindows: {
         var ignored = refreshToken
@@ -135,6 +139,14 @@ Item {
         return result
     }
 
+    function windowsForClassAll(className) {
+        var result = []
+        for (var i = 0; i < allWindows.length; ++i)
+            if (comparable(classFor(allWindows[i])) === comparable(className))
+                result.push(allWindows[i])
+        return result
+    }
+
     function groupLabel(entry, className) {
         if (entry && entry.name) return String(entry.name)
         if (className.length > 0) return className
@@ -171,8 +183,11 @@ Item {
         if (!shell.preferences.dockShowOpenWindows) return result
 
         var seen = []
-        for (var j = 0; j < currentWindows.length && result.length < 10; ++j) {
-            var window = currentWindows[j]
+        // Include open applications from other workspaces and monitors too.
+        // They are not duplicated when pinned, but remain returnable from any
+        // monitor through the gold location marker and the real window list.
+        for (var j = 0; j < allWindows.length && result.length < 12; ++j) {
+            var window = allWindows[j]
             var className = classFor(window)
             if (className.length === 0) continue
             var entryMatch = null
@@ -187,15 +202,17 @@ Item {
             if (seen.indexOf(classKey) >= 0) continue
             seen.push(classKey)
             var classWindows = windowsForClass(className)
+            var allClassWindows = windowsForClassAll(className)
+            var detectedEntry = entryFor(className)
             result.push({
                 key: "open:" + classKey,
-                entry: null,
-                windows: classWindows,
+                entry: detectedEntry,
+                windows: allClassWindows,
                 currentWindows: classWindows,
                 pinned: false,
-                label: groupLabel(null, className),
-                iconName: groupIconName(null, className),
-                elsewhere: 0
+                label: groupLabel(detectedEntry, className),
+                iconName: groupIconName(detectedEntry, className),
+                elsewhere: Math.max(0, allClassWindows.length - classWindows.length)
             })
         }
         return result
@@ -220,6 +237,21 @@ Item {
         return group.windows[0]
     }
 
+    function windowLocation(window) {
+        if (!window) return ""
+        var workspace = window.workspace && window.workspace.id !== undefined
+            ? String(window.workspace.id) : "?"
+        var screen = window.monitor && window.monitor.name ? String(window.monitor.name) : "other monitor"
+        return "workspace " + workspace + "  ·  " + screen
+    }
+
+    function addressFor(window) {
+        var direct = String(window && window.address || "")
+        if (/^0x[0-9a-fA-F]+$/.test(direct)) return direct
+        var raw = window && window.lastIpcObject ? window.lastIpcObject : {}
+        return String(raw.address || "")
+    }
+
     function activateGroup(group) {
         var window = selectedWindow(group)
         if (window) {
@@ -227,6 +259,42 @@ Item {
             return
         }
         if (group && group.entry) group.entry.execute()
+    }
+
+    function favoriteIndex(group) {
+        if (!group || !group.entry) return -1
+        return (shell.preferences.dockFavorites || []).indexOf(String(group.entry.id || ""))
+    }
+
+    function persistFavorites(next) {
+        var clean = []
+        for (var i = 0; i < next.length && clean.length < 8; ++i) {
+            var id = String(next[i] || "").trim()
+            if (id.length > 0 && clean.indexOf(id) < 0) clean.push(id)
+        }
+        shell.preferences.setValue("desktop", "dockFavorites", clean)
+    }
+
+    function togglePin(group) {
+        if (!group || !group.entry || !group.entry.id) return
+        var next = (shell.preferences.dockFavorites || []).slice()
+        var index = next.indexOf(String(group.entry.id))
+        if (index >= 0) next.splice(index, 1)
+        else if (next.length < 8) next.push(String(group.entry.id))
+        persistFavorites(next)
+        closeContext()
+    }
+
+    function moveFavorite(group, delta) {
+        var index = favoriteIndex(group)
+        if (index < 0) return
+        var next = (shell.preferences.dockFavorites || []).slice()
+        var target = Math.max(0, Math.min(next.length - 1, index + delta))
+        if (target === index) return
+        var value = next.splice(index, 1)[0]
+        next.splice(target, 0, value)
+        persistFavorites(next)
+        closeContext()
     }
 
     function launchGroup(group) {
@@ -248,6 +316,21 @@ Item {
             if (comparable(groups[i].label) === wanted) {
                 openContext(groups[i], width / 2)
                 return true
+            }
+        }
+        return false
+    }
+
+    function openContextForAddress(address) {
+        var wanted = String(address || "")
+        if (!/^0x[0-9a-fA-F]+$/.test(wanted)) return false
+        for (var i = 0; i < groups.length; ++i) {
+            var windows = groups[i].windows || []
+            for (var j = 0; j < windows.length; ++j) {
+                if (addressFor(windows[j]) === wanted) {
+                    openContext(groups[i], width / 2)
+                    return true
+                }
             }
         }
         return false
@@ -311,6 +394,7 @@ Item {
             if (deck.groups.length > 0) deck.openContext(deck.groups[0], deck.width / 2)
         }
         function openMenuFor(label: string): void { deck.openContextForLabel(label) }
+        function openMenuForAddress(address: string): bool { return deck.openContextForAddress(address) }
         function closeMenu(): void { deck.closeContext() }
     }
 
@@ -329,7 +413,7 @@ Item {
 
     Rectangle {
         id: edgeReveal
-        visible: shell.preferences.dockAutoHide && !monitorFullscreen
+        visible: dockEnabled && (dockMode === "auto-hide" || dockMode === "smart") && !monitorFullscreen
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -345,7 +429,7 @@ Item {
 
     Rectangle {
         id: shelf
-        visible: !monitorFullscreen
+        visible: dockEnabled && !monitorFullscreen
         x: Math.max(18, (parent.width - width) / 2)
         y: shelfVisible ? parent.height - height - 24 : parent.height - 18
         width: Math.min(parent.width - 40, Math.max(250, 174 + deck.groups.length * 76))
@@ -541,6 +625,38 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
+                Rectangle {
+                    visible: !!(contextGroup && contextGroup.entry)
+                    Layout.fillWidth: true; height: 28
+                    color: contextGroup && contextGroup.pinned ? theme.panelRaised : "transparent"
+                    border.color: contextGroup && contextGroup.pinned ? theme.accent : theme.line
+                    border.width: 1
+                    Text {
+                        anchors.centerIn: parent
+                        text: contextGroup && contextGroup.pinned ? "UNPIN" : "PIN TO DOCK"
+                        color: theme.paper; font.family: theme.numericFont; font.pixelSize: 9
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: deck.togglePin(contextGroup) }
+                }
+                Rectangle {
+                    visible: !!(contextGroup && contextGroup.pinned)
+                    Layout.preferredWidth: 42; height: 28
+                    color: "transparent"; border.color: theme.line; border.width: 1
+                    Text { anchors.centerIn: parent; text: "←"; color: theme.paper; font.pixelSize: 14 }
+                    MouseArea { anchors.fill: parent; onClicked: deck.moveFavorite(contextGroup, -1) }
+                }
+                Rectangle {
+                    visible: !!(contextGroup && contextGroup.pinned)
+                    Layout.preferredWidth: 42; height: 28
+                    color: "transparent"; border.color: theme.line; border.width: 1
+                    Text { anchors.centerIn: parent; text: "→"; color: theme.paper; font.pixelSize: 14 }
+                    MouseArea { anchors.fill: parent; onClicked: deck.moveFavorite(contextGroup, 1) }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
                 Repeater {
                     model: contextGroup ? contextGroup.windows.slice(0, 4) : []
                     delegate: Rectangle {
@@ -550,7 +666,13 @@ Item {
                         color: modelData.activated ? theme.panelRaised : "transparent"
                         border.color: modelData.activated ? theme.accent : theme.line
                         border.width: 1
-                        Text { anchors.centerIn: parent; width: parent.width - 8; text: String(modelData.title || "Window"); color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 9; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 8
+                            spacing: 1
+                            Text { width: parent.width; text: String(modelData.title || "Window"); color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 9; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                            Text { width: parent.width; text: deck.windowLocation(modelData); color: theme.muted; font.family: theme.numericFont; font.pixelSize: 7; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                        }
                         MouseArea { anchors.fill: parent; onClicked: { shell.activateWindow(modelData); deck.closeContext() } }
                     }
                 }
