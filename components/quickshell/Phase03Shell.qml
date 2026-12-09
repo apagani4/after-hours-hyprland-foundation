@@ -316,6 +316,81 @@ Scope {
         closeOverlays()
     }
 
+    function validWindowAddress(toplevel) {
+        var address = String(toplevel && toplevel.address || "")
+        return /^0x[0-9a-fA-F]+$/.test(address) ? address : ""
+    }
+
+    function windowStillExists(address) {
+        if (!/^0x[0-9a-fA-F]+$/.test(address)) return false
+        var workspaces = Hyprland.workspaces.values
+        for (var w = 0; w < workspaces.length; ++w) {
+            var windows = workspaces[w].toplevels ? workspaces[w].toplevels.values : []
+            for (var i = 0; i < windows.length; ++i) {
+                if (String(windows[i].address || "") === address) return true
+            }
+        }
+        return false
+    }
+
+    function activateWindow(toplevel) {
+        var address = validWindowAddress(toplevel)
+        if (!address || !windowStillExists(address)) return false
+        if (toplevel.activate) toplevel.activate()
+        else if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.focus({ window = \"address:" + address + "\" })")
+        return true
+    }
+
+    function closeWindow(toplevel) {
+        var address = validWindowAddress(toplevel)
+        if (!address || !windowStillExists(address)) return false
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.close({ window = \"address:" + address + "\" })")
+        else
+            Hyprland.dispatch("closewindow address:" + address)
+        return true
+    }
+
+    function toggleWindowFloating(toplevel) {
+        var address = validWindowAddress(toplevel)
+        if (!address || !windowStillExists(address)) return false
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.float({ window = \"address:" + address + "\" })")
+        else {
+            Hyprland.dispatch("focuswindow address:" + address)
+            Hyprland.dispatch("togglefloating")
+        }
+        return true
+    }
+
+    function toggleWindowFullscreen(toplevel) {
+        var address = validWindowAddress(toplevel)
+        if (!address || !windowStillExists(address)) return false
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.fullscreen({ window = \"address:" + address + "\", action = \"toggle\" })")
+        else {
+            Hyprland.dispatch("focuswindow address:" + address)
+            Hyprland.dispatch("fullscreen")
+        }
+        return true
+    }
+
+    function moveWindowToMonitor(toplevel, monitorName) {
+        var address = validWindowAddress(toplevel)
+        var target = String(monitorName || "")
+        if (!address || !windowStillExists(address) || target.length === 0) return false
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.move({ window = \"address:" + address
+                              + "\", monitor = \"" + target.replace(/\"/g, "")
+                              + "\", follow = true })")
+        else {
+            Hyprland.dispatch("focuswindow address:" + address)
+            Hyprland.dispatch("movewindow mon:" + target)
+        }
+        return true
+    }
+
     function moveWindowToWorkspace(toplevel, workspaceId) {
         if (!toplevel || !workspaceId || workspaceId < 1) return false
         var address = String(toplevel.address || "")
@@ -565,6 +640,19 @@ Scope {
         function importProfile(path: string): void { root.preferences.importProfile(path) }
         function resetPreferences(): void { root.preferences.resetDefaults() }
         function focusWorkspace(id: int): void { root.dispatchWorkspace(id) }
+        function activateWindow(address: string): void {
+            if (!/^0x[0-9a-fA-F]+$/.test(address)) return
+            var windows = Hyprland.workspaces.values
+            for (var w = 0; w < windows.length; ++w) {
+                var values = windows[w].toplevels ? windows[w].toplevels.values : []
+                for (var i = 0; i < values.length; ++i) {
+                    if (String(values[i].address || "") === address) {
+                        root.activateWindow(values[i])
+                        return
+                    }
+                }
+            }
+        }
     }
 
     Variants {
@@ -606,6 +694,46 @@ Scope {
             Local.FieldBar {
                 anchors.fill: parent
                 visible: root.study === "field"
+                shell: root
+                theme: root.theme
+                monitor: Hyprland.monitorFor(modelData)
+            }
+        }
+    }
+
+    // A non-exclusive, per-monitor application shelf. It is intentionally a
+    // full-screen transparent layer with input only on its controls: tiled
+    // applications retain their normal pointer surface everywhere else.
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: applicationDeckWindow
+            required property var modelData
+            screen: modelData
+            visible: root.preferences.dockEnabled && !deck.monitorFullscreen
+            color: "transparent"
+            aboveWindows: true
+            exclusiveZone: 0
+            focusable: deck.contextOpen
+            // Keep the full-screen compositor layer visually available but
+            // restrict its Wayland input region to the shelf and its menu.
+            // Applications therefore remain clickable everywhere else.
+            mask: Region {
+                Region { item: deck.shelfVisible ? deck.shelfItem : deck.edgeItem }
+                Region {
+                    x: deck.contextOpen ? deck.contextItem.x : 0
+                    y: deck.contextOpen ? deck.contextItem.y : 0
+                    width: deck.contextOpen ? deck.contextItem.width : 0
+                    height: deck.contextOpen ? deck.contextItem.height : 0
+                }
+            }
+            WlrLayershell.layer: WlrLayer.Top
+            anchors { top: true; left: true; right: true; bottom: true }
+
+            Local.ApplicationDeck {
+                id: deck
+                anchors.fill: parent
                 shell: root
                 theme: root.theme
                 monitor: Hyprland.monitorFor(modelData)

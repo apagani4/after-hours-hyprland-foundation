@@ -95,6 +95,10 @@ Item {
             shell: bar.shell
             theme: bar.theme
             monitor: bar.monitor
+            // ApplicationDeck is the primary application surface. Keep the
+            // compact ribbon available when the dock is explicitly disabled
+            // or when a user is comparing the older composition.
+            visible: !bar.shell.preferences.dockEnabled
             Layout.preferredWidth: windowRibbon.implicitWidth
             Layout.maximumWidth: 356
             Layout.alignment: Qt.AlignVCenter
@@ -157,10 +161,18 @@ Item {
             Item {
                 width: 24
                 height: 34
+                Text { anchors.centerIn: parent; text: "?"; color: bar.shell.helpOpen ? bar.theme.accent : bar.theme.paper; font.family: bar.theme.displayFont; font.pixelSize: 20; font.bold: true }
+                MouseArea { id: helpArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleHelp() }
+                ToolTip.visible: helpArea.containsMouse
+                ToolTip.text: "Field guide  ·  Super+F1"
+            }
+            Item {
+                width: 24
+                height: 34
                 Text { anchors.centerIn: parent; text: "⌕"; color: bar.shell.launcherOpen ? bar.theme.accent : bar.theme.paper; font.family: "Noto Sans"; font.pixelSize: 24 }
                 MouseArea { id: searchArea; anchors.fill: parent; hoverEnabled: true; onClicked: bar.shell.toggleLauncher() }
                 ToolTip.visible: searchArea.containsMouse
-                ToolTip.text: "Search applications"
+                ToolTip.text: "Search applications  ·  Super+Space"
             }
             Item {
                 width: 24

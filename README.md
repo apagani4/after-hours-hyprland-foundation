@@ -127,12 +127,14 @@ and [`docs/audit/phase-13-application-integration.md`](docs/audit/phase-13-appli
 ## Product rethink: first-use navigation
 
 The next direction is organized around complete desktop journeys rather than
-the number of shell surfaces. The current reversible prototype adds a real
-running-window ribbon to the bar and a focused-monitor `FIELD GUIDE` opened by
-`Super+F1`. The guide explains and invokes the first everyday actions, while
-the ribbon activates real Hyprland toplevels. See
+the number of shell surfaces. The current reversible iteration adds a
+per-monitor application shelf with portable favorites, real running-window
+groups and guarded context actions, plus a focused-monitor `FIELD GUIDE`
+opened by `Super+F1`. The guide and the empty field explain first actions,
+while the shelf activates real Hyprland toplevels. See
 [`docs/decisions/0016-product-experience-rethink.md`](docs/decisions/0016-product-experience-rethink.md)
-and [`docs/audit/product-rethink.md`](docs/audit/product-rethink.md).
+[`docs/audit/product-rethink.md`](docs/audit/product-rethink.md) and
+[`docs/audit/desktop-experience.md`](docs/audit/desktop-experience.md).
 
 ## Repository layout
 
@@ -203,8 +205,10 @@ installed for validation. The current personal Hyprland file also contains a
 portable baseline does not silently edit that personal file, so owner review
 is required before installing the new binds.
 
-The product-rethink prototype does not yet provide a complete dock: window
-grouping, minimisation, pinned favourites, context menus and drag-to-monitor
-actions remain future work. The Qt/Quickshell build/runtime mismatch remains
-open, and gaming/fullscreen performance has not been benchmarked by this
-prototype.
+The current product-rethink iteration adds a per-monitor application shelf
+with validated desktop-entry favorites, real open-window grouping and a
+context menu for focus, graceful close, float/fullscreen and workspace/monitor
+moves. It deliberately does not simulate minimisation. A physical owner
+pointer walkthrough is still required, and gaming/fullscreen performance has
+not been benchmarked by this prototype. The Qt/Quickshell build/runtime
+mismatch remains open.

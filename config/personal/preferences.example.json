@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
@@ -23,7 +23,15 @@
   },
   "desktop": {
     "contextualDesk": true,
-    "contextualMedia": true
+    "contextualMedia": true,
+    "dockEnabled": true,
+    "dockAutoHide": false,
+    "dockShowOpenWindows": true,
+    "dockFavorites": [
+      "kitty",
+      "dolphin",
+      "firefox"
+    ]
   },
   "atlas": {
     "previews": false

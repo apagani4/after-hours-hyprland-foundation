@@ -32,6 +32,10 @@ Item {
     property bool draftShowWorkspaces: true
     property bool draftContextualDesk: true
     property bool draftContextualMedia: true
+    property bool draftDockEnabled: true
+    property bool draftDockAutoHide: false
+    property bool draftDockShowOpenWindows: true
+    property var draftDockFavorites: []
     property bool draftAtlasPreviews: false
     property bool draftListeningRoom: true
     property bool draftVisualizer: true
@@ -69,6 +73,10 @@ Item {
         draftShowWorkspaces = preferences.showWorkspaces
         draftContextualDesk = preferences.contextualDesk
         draftContextualMedia = preferences.contextualMedia
+        draftDockEnabled = preferences.dockEnabled
+        draftDockAutoHide = preferences.dockAutoHide
+        draftDockShowOpenWindows = preferences.dockShowOpenWindows
+        draftDockFavorites = (preferences.dockFavorites || []).slice()
         draftAtlasPreviews = preferences.atlasPreviews
         draftListeningRoom = preferences.listeningRoom
         draftVisualizer = preferences.visualizerEnabled
@@ -89,6 +97,24 @@ Item {
     function chooseDensity(value) {
         draftDensity = value
         draftBarHeight = value === "open" ? 66 : value === "balanced" ? 62 : 58
+    }
+
+    function toggleFavorite(id, enabled) {
+        var next = (draftDockFavorites || []).slice()
+        var index = next.indexOf(id)
+        if (enabled && index < 0 && next.length < 8) next.push(id)
+        if (!enabled && index >= 0) next.splice(index, 1)
+        draftDockFavorites = next
+    }
+
+    property var dockCandidates: {
+        var values = shell.applications || []
+        var result = []
+        for (var i = 0; i < values.length && result.length < 24; ++i) {
+            if (!values[i] || values[i].noDisplay || !values[i].id) continue
+            result.push(values[i])
+        }
+        return result
     }
 
     function draftSource(side) {
@@ -135,7 +161,11 @@ Item {
             },
             desktop: {
                 contextualDesk: draftContextualDesk,
-                contextualMedia: draftContextualMedia
+                contextualMedia: draftContextualMedia,
+                dockEnabled: draftDockEnabled,
+                dockAutoHide: draftDockAutoHide,
+                dockShowOpenWindows: draftDockShowOpenWindows,
+                dockFavorites: draftDockFavorites
             },
             atlas: {
                 previews: draftAtlasPreviews
@@ -193,6 +223,10 @@ Item {
         || draftShowWorkspaces !== preferences.showWorkspaces
         || draftContextualDesk !== preferences.contextualDesk
         || draftContextualMedia !== preferences.contextualMedia
+        || draftDockEnabled !== preferences.dockEnabled
+        || draftDockAutoHide !== preferences.dockAutoHide
+        || draftDockShowOpenWindows !== preferences.dockShowOpenWindows
+        || JSON.stringify(draftDockFavorites) !== JSON.stringify(preferences.dockFavorites || [])
         || draftAtlasPreviews !== preferences.atlasPreviews
         || draftListeningRoom !== preferences.listeningRoom
         || draftVisualizer !== preferences.visualizerEnabled
@@ -575,6 +609,47 @@ Item {
                     Text { text: "Include real MPRIS context when available"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Ui.AHSwitch { theme: studio.theme; checked: studio.draftContextualMedia; onToggled: studio.draftContextualMedia = checked }
                 }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "APPLICATION FIELD"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                Text { text: "A persistent per-monitor shelf gives the desktop a visible starting point and makes open windows returnable without learning Hyprland first."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Show the application shelf"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftDockEnabled; onToggled: studio.draftDockEnabled = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftDockEnabled
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Show open windows beside favorites"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftDockShowOpenWindows; onToggled: studio.draftDockShowOpenWindows = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftDockEnabled
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Auto-hide while working; reveal at the lower edge"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftDockAutoHide; onToggled: studio.draftDockAutoHide = checked }
+                }
+                Text { text: "FAVORITES / UP TO 8"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 128
+                    clip: true
+                    spacing: 2
+                    model: studio.dockCandidates
+                    delegate: CheckBox {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 28
+                        enabled: studio.draftDockEnabled
+                        checked: studio.draftDockFavorites.indexOf(modelData.id) >= 0
+                        text: modelData.name || modelData.id
+                        onToggled: studio.toggleFavorite(modelData.id, checked)
+                        contentItem: Text { text: parent.text; color: parent.enabled ? theme.paper : theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; leftPadding: 28; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
+                    }
+                }
+                Text { text: "Favorites are portable desktop-entry identifiers in the profile. Edit the list only when you want a different starting vocabulary; no arbitrary commands are accepted."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
                 Text { text: "ATLAS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
                 RowLayout {

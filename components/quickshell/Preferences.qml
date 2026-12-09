@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 7
+    readonly property int currentSchema: 8
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -48,6 +48,10 @@ QtObject {
     readonly property bool showWorkspaces: state.components.showWorkspaces
     readonly property bool contextualDesk: state.desktop.contextualDesk
     readonly property bool contextualMedia: state.desktop.contextualMedia
+    readonly property bool dockEnabled: state.desktop.dockEnabled
+    readonly property bool dockAutoHide: state.desktop.dockAutoHide
+    readonly property bool dockShowOpenWindows: state.desktop.dockShowOpenWindows
+    readonly property var dockFavorites: state.desktop.dockFavorites
     readonly property bool atlasPreviews: state.atlas.previews
     readonly property bool listeningRoom: state.media.listeningRoom
     readonly property bool visualizerEnabled: state.media.visualizer
@@ -94,7 +98,11 @@ QtObject {
             },
             desktop: {
                 contextualDesk: true,
-                contextualMedia: true
+                contextualMedia: true,
+                dockEnabled: true,
+                dockAutoHide: false,
+                dockShowOpenWindows: true,
+                dockFavorites: ["kitty", "dolphin", "firefox"]
             },
             atlas: {
                 previews: false
@@ -150,6 +158,18 @@ QtObject {
         return typeof value === "string" ? value : fallback
     }
 
+    function stringsOr(value, fallback) {
+        if (!Array.isArray(value)) return fallback.slice()
+        var result = []
+        for (var i = 0; i < value.length && result.length < 8; ++i) {
+            if (typeof value[i] !== "string") continue
+            var candidate = value[i].trim()
+            if (candidate.length === 0 || candidate.length > 96) continue
+            if (result.indexOf(candidate) < 0) result.push(candidate)
+        }
+        return result
+    }
+
     function normalize(input) {
         var old = isObject(input) ? input : {}
         var oldAppearance = isObject(old.appearance) ? old.appearance : {}
@@ -162,6 +182,7 @@ QtObject {
         var oldSession = isObject(old.session) ? old.session : {}
         var oldIntegration = isObject(old.integration) ? old.integration : {}
         var oldHardware = isObject(old.hardware) ? old.hardware : {}
+        var defaultFavorites = defaultsForFavorites()
 
         // Version 1 was flat. Read it once and emit only the version 2 shape.
         var legacyBackground = oldBackground.set !== undefined
@@ -210,7 +231,11 @@ QtObject {
             },
             desktop: {
                 contextualDesk: boolOr(oldDesktop.contextualDesk, defaults.desktop.contextualDesk),
-                contextualMedia: boolOr(oldDesktop.contextualMedia, defaults.desktop.contextualMedia)
+                contextualMedia: boolOr(oldDesktop.contextualMedia, defaults.desktop.contextualMedia),
+                dockEnabled: boolOr(oldDesktop.dockEnabled, defaults.desktop.dockEnabled),
+                dockAutoHide: boolOr(oldDesktop.dockAutoHide, defaults.desktop.dockAutoHide),
+                dockShowOpenWindows: boolOr(oldDesktop.dockShowOpenWindows, defaults.desktop.dockShowOpenWindows),
+                dockFavorites: stringsOr(oldDesktop.dockFavorites, defaultFavorites)
             },
             atlas: {
                 previews: boolOr(oldAtlas.previews, defaults.atlas.previews)
@@ -242,6 +267,10 @@ QtObject {
                 backgroundRight: stringOr(oldHardware.backgroundRight, "")
             }
         }
+    }
+
+    function defaultsForFavorites() {
+        return ["kitty", "dolphin", "firefox"]
     }
 
     function serialized(value) {

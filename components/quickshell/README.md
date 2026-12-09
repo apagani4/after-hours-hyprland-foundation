@@ -24,10 +24,11 @@ Tokens live in `Theme.qml`; user-facing choices are loaded through
 draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
 
-The preference schema is version 3. It separates universal appearance,
+The preference schema is version 8. It separates universal appearance,
 background and component choices from the `hardware` object containing local
 monitor image paths. It also stores `desktop.contextualDesk`,
-`desktop.contextualMedia` and the opt-in `atlas.previews` flag. Old Phase 06
+`desktop.contextualMedia`, the per-monitor application shelf options and the
+opt-in `atlas.previews` flag. Old Phase 06
 flat JSON and schema-2 JSON are migrated on load. Invalid JSON is copied to a
 `.invalid` sidecar before defaults are atomically restored. Portable profile
 export deliberately clears those local paths.
@@ -38,9 +39,11 @@ back to a quiet mark when an icon is absent. Quickshell 0.3.x can populate the
 desktop index after the first frame, so the shell listens to the documented
 change signal and performs one startup refresh rather than polling.
 
-The product-rethink prototype adds two discoverability primitives without a
-new daemon. `WindowRibbon.qml` reads real Hyprland workspaces and toplevels to
-show a bounded list of windows on each monitor and activate them directly.
+The product-rethink implementation adds a per-monitor `ApplicationDeck.qml`
+without a new daemon. It reads real Hyprland workspaces and toplevels, resolves
+portable desktop-entry favorites, activates real windows and provides guarded
+context actions. The older `WindowRibbon.qml` remains as a fallback when the
+dock is disabled.
 `CommandField.qml` is the focused-monitor `FIELD GUIDE`, opened through the
 `after-hours` IPC target's `toggleHelp` function or `Super+F1`; it explains the
 first everyday actions and reuses the shell's real actions. Both are loaded by
@@ -64,10 +67,11 @@ Quickshell Wayland bridge; frames are not written to disk and disappear with
 Atlas.
 
 `LivingField` is a bottom-layer composition created per monitor but rendered
-only for an empty, non-fullscreen workspace. It has no input handlers and no
-exclusive zone, uses the shared shell clock and real MPRIS state when enabled,
-and withdraws when a window or another After Hours overlay needs the space.
-It is a contextual composition, not a resident widget dashboard.
+only for an empty, non-fullscreen workspace. Its field remains non-interactive
+except for four small direct entries—search, terminal, files and guide—so it
+teaches first use without turning the whole desktop into a click-capture
+overlay. The application shelf has its own restricted Wayland input mask and
+withdraws per monitor during fullscreen.
 
 `pigment-room` is the selected Phase 06 environment. `nocturne-field` and
 `nocturne-litho` remain available to the background helper for comparison.

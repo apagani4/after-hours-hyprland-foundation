@@ -247,10 +247,17 @@
       Atlas and help without changing the login method.
 - [x] Add an idempotent fixed action bridge with an active-process path and a
       portable installed-shell fallback.
+- [x] Add a per-monitor application shelf that remains useful on an empty
+      workspace, resolves portable desktop-entry favorites and exposes real
+      open windows.
+- [x] Add guarded context actions for focus, graceful close, float/fullscreen,
+      workspace move and monitor move.
+- [x] Add direct empty-field actions and schema-8/STUDIO controls for shelf
+      visibility, auto-hide, open windows and validated favorites.
 - [ ] Complete an owner-led first-use pass with keyboard and pointer input.
-- [ ] Evolve the ribbon into a richer application dock only after grouping,
-      favourites, context actions and multi-monitor behaviour have a product
-      design and compositor-capability decision.
+- [ ] Decide whether the shelf should evolve into richer grouping, previews or
+      drag interactions after the owner walkthrough; do not add minimisation
+      that Hyprland does not provide.
 - [ ] Rework INDEX, MIX and STUDIO around journeys rather than adding another
       independent panel for each capability.
 - [ ] Validate a gaming/multi-monitor profile with controlled fullscreen,

@@ -92,7 +92,8 @@ Item {
                     visible: source.length > 0
                 }
                 Text {
-                    anchors.left: icon.visible ? icon.right + 8 : parent.left + 10
+                    anchors.left: parent.left
+                    anchors.leftMargin: icon.visible ? 38 : 10
                     anchors.right: parent.right
                     anchors.rightMargin: 7
                     y: 7
@@ -104,7 +105,8 @@ Item {
                     elide: Text.ElideRight
                 }
                 Text {
-                    anchors.left: icon.visible ? icon.right + 8 : parent.left + 10
+                    anchors.left: parent.left
+                    anchors.leftMargin: icon.visible ? 38 : 10
                     anchors.right: parent.right
                     anchors.rightMargin: 7
                     y: 24

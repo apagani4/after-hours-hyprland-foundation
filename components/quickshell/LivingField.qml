@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell.Hyprland
 
@@ -148,6 +149,50 @@ Item {
             font.family: field.theme.numericFont
             font.pixelSize: 10
             font.letterSpacing: 1.1
+        }
+    }
+
+    // These are direct entry points, not another overlay. They are present
+    // only while the workspace is genuinely empty, so the field teaches the
+    // first actions without claiming the whole desktop as an input surface.
+    Row {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 64
+        anchors.bottomMargin: 184
+        spacing: 8
+
+        Item {
+            width: 104; height: 30
+            Text { anchors.centerIn: parent; text: "SEARCH"; color: field.theme.paper; font.family: field.theme.numericFont; font.pixelSize: 10; font.letterSpacing: 1.0 }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: field.theme.accent }
+            MouseArea { id: searchEntry; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.shell.toggleLauncher() }
+            ToolTip.visible: searchEntry.containsMouse
+            ToolTip.text: "Search applications  ·  Super+Space"
+        }
+        Item {
+            width: 104; height: 30
+            Text { anchors.centerIn: parent; text: "TERMINAL"; color: field.theme.paper; font.family: field.theme.numericFont; font.pixelSize: 10; font.letterSpacing: 1.0 }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: field.theme.accentAlt }
+            MouseArea { id: terminalEntry; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.shell.openTerminal() }
+            ToolTip.visible: terminalEntry.containsMouse
+            ToolTip.text: "Open terminal  ·  Super+Q"
+        }
+        Item {
+            width: 88; height: 30
+            Text { anchors.centerIn: parent; text: "FILES"; color: field.theme.paper; font.family: field.theme.numericFont; font.pixelSize: 10; font.letterSpacing: 1.0 }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: field.theme.accentAlt }
+            MouseArea { id: filesEntry; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.shell.openFileManager() }
+            ToolTip.visible: filesEntry.containsMouse
+            ToolTip.text: "Open files  ·  Super+E"
+        }
+        Item {
+            width: 88; height: 30
+            Text { anchors.centerIn: parent; text: "GUIDE"; color: field.theme.paper; font.family: field.theme.numericFont; font.pixelSize: 10; font.letterSpacing: 1.0 }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 1; color: field.theme.glow }
+            MouseArea { id: guideEntry; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: field.shell.toggleHelp() }
+            ToolTip.visible: guideEntry.containsMouse
+            ToolTip.text: "Field guide  ·  Super+F1"
         }
     }
 }

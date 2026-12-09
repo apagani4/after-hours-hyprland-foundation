@@ -171,6 +171,9 @@ not all present, so the proposed local Quickshell rebuild was not started.
 - The running-window ribbon and field guide use the existing Quickshell,
   Hyprland and desktop-entry APIs. They add no daemon, framework, font pack,
   icon pack or GPU helper.
+- `ApplicationDeck.qml` also uses the existing Quickshell `Region` mask and
+  Hyprland toplevel/dispatcher APIs. It adds no minimisation service and keeps
+  the old ribbon as a fallback when the shelf is disabled.
 - `after-hours-action` is a fixed shell-action bridge installed by
   `scripts/install.sh --tools`. It uses `pgrep`, the Quickshell IPC client and
   existing desktop commands; it never evaluates user-provided command text.
