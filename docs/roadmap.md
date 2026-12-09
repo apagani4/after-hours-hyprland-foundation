@@ -398,12 +398,19 @@ must not be described as implemented functionality.
 - [x] Create a reversible Noctalia worktree without installing or enabling it.
 - [x] Add a one-way schema-11 preference adapter and an original custom palette.
 - [x] Validate the generated TOML with the available CachyOS Noctalia package.
-- [ ] Obtain authorization for an isolated Noctalia-only live session.
-- [ ] Capture and measure bar, dock, launcher, control center and widgets.
-- [ ] Compare visual quality and lifecycle cost against the old Quickshell
+- [x] Obtain authorization for an isolated Noctalia-only live session.
+- [x] Capture and measure bar, dock, launcher, control center and widgets.
+- [x] Compare visual quality and lifecycle cost against the old Quickshell
       shell before considering any migration.
 - [ ] Decide whether Noctalia configuration is sufficient or a documented
       derivative/plugin boundary is justified.
+
+The graphical study remains disposable and does not promote Noctalia to the
+default shell. Its native Settings and widget editor are authoritative only
+inside the temporary XDG tree; the portable After Hours adapter remains a
+one-way seed. The study is `Functional / Experimental`: owner-led pointer and
+keyboard acceptance, a clean two-monitor privacy-safe review, and a final
+decision about migration remain open.
 
 The Noctalia worktree is an experimental foundation, not a new default. It
 must not run beside SwayNC, the existing tray host or the After Hours

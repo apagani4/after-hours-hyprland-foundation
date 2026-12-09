@@ -68,6 +68,12 @@ package was downloaded and inspected in a temporary directory; only its
 non-session checks. A full live evaluation requires explicit package-install
 authorization and a reversible service cutover.
 
+The subsequent graphical study is kept as a disposable native overlay rather
+than a live promotion. It uses accordion bar groups, dock sizing,
+control-center shortcuts and desktop widgets, while leaving the adapter as a
+one-way seed and Noctalia's native settings as the authority during that
+isolated run.
+
 ## Consequences
 
 Positive:

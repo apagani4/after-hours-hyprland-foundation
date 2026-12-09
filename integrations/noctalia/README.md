@@ -8,7 +8,13 @@ The adapter treats the existing After Hours JSON preferences (schema 11) as
 the source of truth and renders a Noctalia `config.toml` plus a custom palette
 from that state. It is intentionally one-way: Noctalia's settings UI is not a
 second After Hours preference store. Until a migration is approved, the
-existing STUDIO remains authoritative.
+existing STUDIO remains authoritative for the portable project.
+
+The graphical study uses `profiles/after-hours-study.toml` as a native
+Noctalia overlay. Inside the disposable preview, that TOML plus Noctalia's
+own `settings.toml` are the authority; the adapter is not re-run while
+exploring the native Settings or widget editor. This prevents two writers from
+silently undoing each other.
 
 ## Why this base
 
@@ -45,6 +51,19 @@ tmp_dir=$(mktemp -d)
 NOCTALIA_CONFIG_HOME="$tmp_dir" noctalia config validate "$tmp_dir"
 ```
 
+For the complete isolated graphical study, with an approved binary already
+available:
+
+```sh
+NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-preview.sh --start
+```
+
+The command refuses to start beside the repository's Quickshell instance,
+keeps the profile under `/tmp`, and stops only the temporary Noctalia process
+when interrupted. It does not stop or alter SwayNC, Hyprpaper, Hyprland or any
+login unit. Restore the normal shell with the existing recovery procedure
+afterwards.
+
 The adapter uses the preference file from `AFTER_HOURS_PREFERENCES`, then the
 usual XDG After Hours path, and finally the distributable example preferences
 when no user file exists. It never writes the preference file.
@@ -69,12 +88,16 @@ notification daemon and one tray host before launch.
 - dock enabled/mode, open windows and ordered favourites;
 - launcher icons, pinned applications and usage sorting;
 - custom After Hours palette with dark/light variants;
+- an experimental native composition with accordion bar groups, a content-sized
+  dock, real control-center shortcuts, and optional clock/calendar desktop
+  widgets;
 - panel placement, shadows, borders and reduced-motion behavior;
 - OSD and control-center capabilities exposed by the installed shell.
 
 Wallpaper files, monitor names, hardware profiles and private application
 paths are deliberately not copied into the generated portable profile.
-Desktop widgets remain opt-in until a monitor-independent layout model is
-approved.
+The study profile enables desktop widgets only inside its isolated preview;
+the normal adapter keeps them opt-in until a monitor-independent layout model
+is approved.
 
 Status: `Experimental` / `Functional adapter`, not `Polished` or `Accepted`.

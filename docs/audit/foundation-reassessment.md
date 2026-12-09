@@ -106,3 +106,43 @@ separate test environment. Then run one isolated Noctalia-only session with
 SwayNC, the old Quickshell shell and conflicting tray hosts stopped, capture
 the empty/work/control/launcher states, measure RSS/PSS/CPU, and restore the
 old shell. Do not enable persistent startup until that review passes.
+
+## Graphical study update — 2026-12-09
+
+The authorized disposable study was completed without installing the package
+or changing the login session. The extracted official CachyOS Noctalia
+5.6.0-2.1 binary ran in a separate XDG tree under `/tmp` after the active
+Quickshell process was stopped, and the previous shell was restored afterwards.
+
+The study exercised the real bar, per-output dock, launcher, audio control
+center, Settings window and desktop-widget editor. The original After Hours
+palette, a 44 px grouped bar, a 56 px content-sized dock and a real calendar
+and clock composition were loaded from the branch profile. The calendar width
+was increased after inspecting the first full-resolution capture because its
+weekday columns were clipped.
+
+The result is classified `Functional / Experimental`, not `Polished` or
+`Accepted`. The candidate is visually more complete than the current shell in
+the tested empty-workspace composition, but it still inherits Noctalia's
+surface language and has not passed owner-led pointer and keyboard acceptance.
+The native Noctalia Settings and widget editor were treated as the authority
+inside this disposable run; the After Hours adapter was not rerun after those
+surfaces were opened.
+
+Measurements from comparable 20-second samples on the same session were:
+
+| State | RSS | PSS | process CPU |
+|---|---:|---:|---:|
+| Quickshell restored, fresh | 349336 kB | 212746 kB | 0.1500% |
+| Noctalia, widgets and dock visible, no panel | 298468 kB | 177089 kB | 2.0000% |
+
+These are process measurements, not gaming benchmarks. SwayNC and Hyprpaper
+remained common auxiliaries in both states. The Noctalia sample used native
+PipeWire and Wayland services in-process; no additional notification daemon
+was enabled. The Qt/Quickshell build-runtime warning remains present when the
+old shell is restored.
+
+Only privacy-reviewed DP-1 captures were retained as representative evidence.
+Some early DP-3 and fastfetch captures were deleted because the existing
+special workspace or terminal exposed local content. The final evidence is in
+`/tmp/after-hours-previews/noctalia-integration/`.
