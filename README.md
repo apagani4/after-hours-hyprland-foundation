@@ -222,3 +222,13 @@ moves. It deliberately does not simulate minimisation. A physical owner
 pointer walkthrough is still required, and gaming/fullscreen performance has
 not been benchmarked by this prototype. The Qt/Quickshell build/runtime
 mismatch remains open.
+
+## Strategic foundation evaluation
+
+The branch `experiment/foundation-noctalia` evaluates Noctalia as a mature,
+reversible shell foundation. It adds a one-way adapter from the existing
+schema-11 preferences to an original Noctalia palette and configuration; it
+does not install, launch or promote Noctalia. Validate the generated profile
+with `scripts/noctalia-adapter.sh --validate` when the approved package is
+available. See [`docs/decisions/0025-strategic-foundation-reassessment.md`](docs/decisions/0025-strategic-foundation-reassessment.md)
+and [`docs/audit/foundation-reassessment.md`](docs/audit/foundation-reassessment.md).
