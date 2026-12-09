@@ -350,6 +350,24 @@ The current live direction is classified as **Functional / Polished for
 review**. The isolated studies are **Experimental** and contain synthetic
 content; they do not prove shell interaction.
 
+## Reconstruction gate — current
+
+- [x] Preserve `d2a7b37` and create an isolated experimental worktree.
+- [x] Compare three structurally different complete desktop compositions:
+      Lumen, Orrery and Margin.
+- [x] Verify the study icon resolver with recognizable application icons.
+- [x] Capture empty, applications, launcher and controls scenarios for each
+      proposal at full desktop resolution.
+- [ ] Obtain the owner's visual selection; do not promote a proposal without
+      approval.
+- [ ] Convert the selected composition into real Hyprland-backed surfaces,
+      retaining existing services and preferences.
+- [ ] Validate keyboard and pointer journeys with real applications.
+- [ ] Re-measure lifecycle cost before any default promotion.
+
+These studies are a decision gate, not a new default. Their synthetic state
+must not be described as implemented functionality.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.
