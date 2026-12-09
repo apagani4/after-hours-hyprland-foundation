@@ -365,6 +365,22 @@ content; they do not prove shell interaction.
 - [ ] Validate keyboard and pointer journeys with real applications.
 - [ ] Re-measure lifecycle cost before any default promotion.
 
+## Reconstruction next generation — current
+
+- [x] Preserve the previous shell and isolate a new Quickshell worktree.
+- [x] Compare own reconstruction against mature ecosystem patterns without
+      copying code or assets.
+- [x] Connect a new visual composition to live DesktopEntries, Hyprland,
+      MPRIS and PipeWire models.
+- [x] Refine the first visual pass after inspecting full-resolution captures.
+- [ ] Complete non-blocking input policy and owner-led keyboard/pointer review.
+- [ ] Replace provisional favorites with the portable Preferences model.
+- [ ] Add deeper window actions only after the composition passes daily-use
+      review.
+- [ ] Measure fresh/open/closed lifecycle cost and resolve Qt package/runtime
+      alignment before any promotion.
+- [ ] Obtain explicit owner approval before changing the default shell.
+
 These studies are a decision gate, not a new default. Their synthetic state
 must not be described as implemented functionality.
 
