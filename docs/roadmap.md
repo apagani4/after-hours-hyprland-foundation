@@ -328,6 +328,28 @@ test real state and keyboard/pointer interaction, inspect full-resolution
 captures, measure closed/open lifecycle cost, obtain owner feedback, and only
 then promote the implementation into the main shell.
 
+## Visual craftsmanship — current review gate
+
+- [x] Compare three structurally different visual studies: Night Press,
+      Atelier and Signal, using the same environmental image and synthetic
+      content.
+- [x] Promote Night Press provisionally to the live bar and application shelf
+      without changing the compositor, services or preference architecture.
+- [x] Make the bar responsive so action density and workspace indexing adapt to
+      narrower screens without overlap or workspace-number overflow.
+- [x] Refine the dock material, hierarchy, icon scale and content sizing while
+      retaining real window groups and context actions.
+- [x] Increase INDEX's usable result area and inspect its first frame at full
+      resolution.
+- [ ] Obtain owner approval of the selected visual direction; the studies are
+      not an accepted final identity.
+- [ ] Revisit the empty workspace as a separate visual decision after the bar,
+      dock and launcher have passed an owner-led daily-use review.
+
+The current live direction is classified as **Functional / Polished for
+review**. The isolated studies are **Experimental** and contain synthetic
+content; they do not prove shell interaction.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

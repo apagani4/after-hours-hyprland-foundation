@@ -6,9 +6,9 @@ import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import "./ui" as Ui
 
-// FieldBar is the persistent orientation layer. It keeps only information
-// that helps the user return to work: real workspaces, the focused context,
-// time, and explicit actions. The larger tools remain on demand.
+// The active visual direction is intentionally built as three instruments:
+// orientation, context and utility. The layer remains a real per-monitor bar,
+// but its painted surfaces do not form one generic full-width dashboard.
 Item {
     id: bar
 
@@ -19,6 +19,8 @@ Item {
     property int refreshToken: 0
     property bool focused: shell.activeMonitorName
         && monitor && monitor.name === shell.activeMonitorName
+    property real utilityWidth: focused ? (bar.width < 1300 ? 372 : 510) : 246
+    property real orientationWidth: focused ? 390 : 300
 
     property var workspaceIds: {
         var ignored = refreshToken
@@ -31,6 +33,18 @@ Item {
         ids.sort(function(a, b) { return a - b })
         return ids.length > 0 ? ids : [1]
     }
+
+    property var workspaceDisplayIds: {
+        var ids = workspaceIds.slice()
+        if (ids.length <= 9) return ids
+        var activeId = monitor && monitor.activeWorkspace ? Number(monitor.activeWorkspace.id) : ids[0]
+        var activeIndex = ids.indexOf(activeId)
+        if (activeIndex < 0) activeIndex = 0
+        var start = Math.max(0, Math.min(ids.length - 9, activeIndex - 4))
+        return ids.slice(start, start + 9)
+    }
+
+    property var visibleActionItems: bar.width < 1300 ? actionItems.slice(0, 5) : actionItems
 
     property var actionItems: [
         { name: "Search", shortcut: "Super + Space", kind: "search", icon: "system-search", glyph: "⌕" },
@@ -116,58 +130,84 @@ Item {
     }
 
     Rectangle {
-        anchors.fill: parent
-        color: bar.theme.panel
-    }
-    Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
         height: 1
-        color: bar.theme.hairline
+        color: bar.theme.line
+        opacity: 0.7
     }
 
-    RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: 24
-        anchors.rightMargin: 22
-        anchors.topMargin: Math.max(6, bar.theme.barInsetTop)
-        anchors.bottomMargin: Math.max(6, bar.theme.barInsetTop)
-        spacing: 16
+    // Orientation: the active workspace is the large number; the remaining
+    // workspaces are a readable index, not a row of anonymous dots.
+    Rectangle {
+        id: orientation
+        x: 18
+        y: 7
+        width: bar.orientationWidth
+        height: Math.max(48, parent.height - 14)
+        color: Qt.rgba(theme.inkDeep.r, theme.inkDeep.g, theme.inkDeep.b, 0.94)
+        border.color: theme.line
+        border.width: 1
 
+        Rectangle { x: 0; y: 0; width: 4; height: parent.height; color: theme.accent }
+        Text {
+            x: 18
+            y: 8
+            text: "FIELD / " + (bar.monitor && bar.monitor.name ? bar.monitor.name : "DISPLAY")
+            color: theme.accentAlt
+            font.family: theme.numericFont
+            font.pixelSize: 9
+            font.letterSpacing: 1.4
+        }
+        Text {
+            x: 18
+            y: 22
+            text: bar.monitor && bar.monitor.activeWorkspace
+                ? String(bar.monitor.activeWorkspace.id).padStart(2, "0") : "—"
+            color: theme.ink
+            font.family: theme.numericFont
+            font.pixelSize: 25
+            font.bold: true
+        }
+        Text {
+            x: 57
+            y: 35
+            text: "ACTIVE"
+            color: theme.muted
+            font.family: theme.numericFont
+            font.pixelSize: 9
+            font.letterSpacing: 1.3
+        }
         Row {
-            visible: bar.shell.preferences.showWorkspaces
-            Layout.preferredWidth: Math.min(380, Math.max(116, bar.workspaceIds.length * 38 + 22))
-            Layout.minimumWidth: 116
-            Layout.alignment: Qt.AlignVCenter
+            x: 112
+            y: 12
             spacing: 4
-
             Repeater {
-                model: bar.workspaceIds
+                model: bar.workspaceDisplayIds
                 delegate: Item {
                     required property int modelData
-                    width: 34
-                    height: 46
+                    width: 24
+                    height: 34
                     property bool active: bar.monitor && bar.monitor.activeWorkspace
                         && Number(bar.monitor.activeWorkspace.id) === Number(modelData)
                     property int windows: bar.workspaceWindows(modelData)
-                    opacity: active ? 1 : windows > 0 ? 0.88 : 0.62
-
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 3
+                        y: 0
                         text: String(modelData).padStart(2, "0")
-                        color: parent.active ? bar.theme.paper : bar.theme.muted
-                        font.family: bar.theme.numericFont
-                        font.pixelSize: parent.active ? 16 : 14
+                        color: parent.active ? theme.ink : theme.muted
+                        opacity: parent.active ? 1 : parent.windows > 0 ? 0.86 : 0.55
+                        font.family: theme.numericFont
+                        font.pixelSize: parent.active ? 14 : 12
                         font.bold: parent.active
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        width: parent.active ? 26 : parent.windows > 0 ? 10 : 3
+                        width: parent.active ? 20 : parent.windows > 0 ? 8 : 3
                         height: parent.active ? 3 : 1
-                        color: parent.active ? bar.theme.accent : parent.windows > 0 ? bar.theme.accentAlt : bar.theme.line
+                        color: parent.active ? theme.accent : parent.windows > 0 ? theme.accentAlt : theme.line
                     }
                     MouseArea {
                         id: workspaceMouse
@@ -177,75 +217,124 @@ Item {
                         onClicked: bar.shell.dispatchWorkspace(modelData)
                     }
                     ToolTip.visible: workspaceMouse.containsMouse
-                    ToolTip.text: "Workspace " + modelData + "  ·  " + windows + " window" + (windows === 1 ? "" : "s")
+                    ToolTip.text: "Workspace " + modelData + "  ·  " + windows + " windows"
                 }
             }
         }
+    }
 
-        Rectangle {
-            Layout.preferredWidth: 1
-            Layout.preferredHeight: 34
-            color: bar.theme.line
+    // Context: a compact, living title plate. It gives the desktop a visual
+    // centre without repeating the product name on every monitor.
+    Rectangle {
+        id: context
+        x: orientation.x + orientation.width + 16
+        y: 7
+        width: Math.max(180, utility.x - x - 16)
+        height: Math.max(48, parent.height - 14)
+        color: focusMouse.containsMouse ? theme.panelRaised : theme.panel
+        border.color: focusMouse.containsMouse ? theme.hairline : theme.line
+        border.width: 1
+
+        Rectangle { x: 0; y: 0; width: 72; height: 3; color: theme.gold }
+        Ui.AHIcon {
+            x: 16
+            y: 15
+            width: 25
+            height: 25
+            theme: bar.theme
+            application: !!bar.activeWindow()
+            label: bar.activeWindow() ? bar.activeAppLabel(bar.activeWindow()) : ""
+            iconName: bar.activeWindow() ? bar.activeAppId(bar.activeWindow()) : "go-home"
+            fallbackIcon: "application-x-executable"
+            fallbackGlyph: bar.activeWindow() ? "·" : "∿"
         }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 170
-            Layout.alignment: Qt.AlignVCenter
+        Column {
+            x: 55
+            y: 10
+            width: Math.max(100, parent.width - 72)
             spacing: 1
             Text {
-                Layout.fillWidth: true
-                text: bar.focused && bar.activeWindow()
-                    ? (bar.activeWindow().title || bar.activeAppId(bar.activeWindow()) || "Focused window")
+                width: parent.width
+                text: bar.activeWindow()
+                    ? String(bar.activeWindow().title || bar.activeAppLabel(bar.activeWindow()))
                     : bar.shell.activePlayer
-                        ? (bar.shell.activePlayer.trackTitle || "Playing")
-                        : "Ready"
-                color: bar.theme.paper
-                font.family: bar.theme.displayFont
+                        ? String(bar.shell.activePlayer.trackTitle || "Playing") : "Open field"
+                color: theme.ink
+                font.family: theme.displayFont
                 font.pixelSize: 14
                 font.bold: true
                 elide: Text.ElideRight
             }
             Text {
-                Layout.fillWidth: true
-                text: bar.focused && bar.activeWindow()
+                width: parent.width
+                text: bar.activeWindow()
                     ? bar.activeAppLabel(bar.activeWindow())
                     : bar.shell.activePlayer
-                        ? (bar.shell.activePlayer.trackArtist || bar.shell.activePlayer.identity || "MPRIS")
+                        ? String(bar.shell.activePlayer.trackArtist || bar.shell.activePlayer.identity || "MPRIS")
                         : (bar.focused ? "Workspace " + (bar.monitor && bar.monitor.activeWorkspace ? bar.monitor.activeWorkspace.id : "—") : "Secondary display")
-                color: bar.theme.muted
-                font.family: bar.theme.bodyFont
-                font.pixelSize: 11
+                color: theme.muted
+                font.family: theme.numericFont
+                font.pixelSize: 10
                 elide: Text.ElideRight
             }
         }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 13
+            y: 18
+            text: bar.activeWindow() ? "FOCUS" : bar.shell.activePlayer ? "MEDIA" : "FIELD"
+            color: bar.activeWindow() ? theme.accent : theme.muted
+            font.family: theme.numericFont
+            font.pixelSize: 9
+            font.letterSpacing: 1.3
+        }
+        MouseArea {
+            id: focusMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: if (bar.activeWindow()) bar.shell.activateWindow(bar.activeWindow())
+        }
+        ToolTip.visible: focusMouse.containsMouse
+        ToolTip.text: bar.activeWindow() ? "Focused window  ·  click to return" : "Desktop field"
+    }
+
+    // Utility: actions become icon-led controls with labels large enough to
+    // read, while status information keeps a quieter hierarchy.
+    Rectangle {
+        id: utility
+        x: parent.width - bar.utilityWidth - 18
+        y: 7
+        width: bar.utilityWidth
+        height: Math.max(48, parent.height - 14)
+        color: theme.panel
+        border.color: theme.line
+        border.width: 1
 
         Row {
             visible: bar.focused
-            Layout.preferredWidth: 478
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 3
-
+            x: 10
+            y: 4
+            spacing: 1
             Repeater {
-                model: bar.actionItems
+                model: bar.visibleActionItems
                 delegate: Item {
                     required property var modelData
-                    width: 64
-                    height: 46
+                    width: 47
+                    height: utility.height - 8
                     property bool active: bar.actionActive(modelData.kind)
-
                     Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 1
-                        color: parent.active ? bar.theme.panelRaised : actionMouse.containsMouse ? bar.theme.darkPlum : "transparent"
-                        border.color: parent.active ? bar.theme.accent : actionMouse.containsMouse ? bar.theme.line : "transparent"
+                        anchors.margins: 2
+                        color: parent.active ? theme.panelRaised : actionMouse.containsMouse ? theme.darkPlum : "transparent"
+                        border.color: parent.active ? theme.accent : actionMouse.containsMouse ? theme.line : "transparent"
                         border.width: parent.active || actionMouse.containsMouse ? 1 : 0
                     }
                     Ui.AHIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 3
-                        width: 20
-                        height: 20
+                        y: 4
+                        width: 19
+                        height: 19
                         theme: bar.theme
                         iconName: String(modelData.icon || "")
                         fallbackGlyph: modelData.glyph
@@ -254,9 +343,9 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 27
                         text: modelData.name
-                        color: parent.active ? bar.theme.paper : bar.theme.muted
-                        font.family: bar.theme.bodyFont
-                        font.pixelSize: 10
+                        color: parent.active ? theme.ink : theme.muted
+                        font.family: theme.bodyFont
+                        font.pixelSize: 9
                         font.bold: parent.active
                     }
                     MouseArea {
@@ -272,109 +361,70 @@ Item {
             }
         }
 
+        Row {
+            visible: !bar.focused
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            y: 11
+            spacing: 12
+            Text { text: bar.shell.audioLabel; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11 }
+            Text { text: bar.shell.networkConnected ? "Online" : "Offline"; color: bar.shell.networkConnected ? theme.muted : theme.accent; font.family: theme.bodyFont; font.pixelSize: 11 }
+        }
+
         Column {
-            visible: bar.shell.preferences.showClock
-            Layout.preferredWidth: 116
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 0
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            y: 8
+            spacing: -1
             Text {
                 anchors.right: parent.right
                 text: bar.shell.clockTick >= 0 ? Qt.formatTime(new Date(), "HH:mm") : ""
-                color: bar.theme.paper
-                font.family: bar.theme.numericFont
-                font.pixelSize: 20
+                color: theme.ink
+                font.family: theme.numericFont
+                font.pixelSize: 19
                 font.bold: true
             }
             Text {
                 anchors.right: parent.right
                 text: Qt.formatDate(new Date(), "ddd d MMM")
-                color: bar.theme.muted
-                font.family: bar.theme.bodyFont
-                font.pixelSize: 11
+                color: theme.muted
+                font.family: theme.bodyFont
+                font.pixelSize: 10
             }
         }
 
         Row {
             visible: bar.focused && SystemTray.items.values.length > 0
-            Layout.preferredWidth: Math.min(132, SystemTray.items.values.length * 28)
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 5
+            anchors.right: parent.right
+            anchors.rightMargin: 104
+            y: 14
+            spacing: 4
             Repeater {
                 model: SystemTray.items
                 delegate: Item {
                     required property var modelData
-                    width: 24
-                    height: 32
-                    Ui.AHIcon {
-                        anchors.centerIn: parent
-                        width: 18
-                        height: 18
-                        theme: bar.theme
-                        iconName: modelData.icon || ""
-                        fallbackGlyph: "•"
-                    }
-                    MouseArea {
-                        id: trayMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: modelData.activate()
-                    }
+                    width: 20
+                    height: 24
+                    Ui.AHIcon { anchors.centerIn: parent; width: 17; height: 17; theme: bar.theme; iconName: modelData.icon || ""; fallbackGlyph: "•" }
+                    MouseArea { id: trayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.activate() }
                     ToolTip.visible: trayMouse.containsMouse
                     ToolTip.text: modelData.tooltipTitle || modelData.title || modelData.id
                 }
             }
         }
 
-        Row {
-            Layout.preferredWidth: bar.focused ? 184 : 136
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 10
-            Text {
-                text: bar.shell.audioLabel
-                color: bar.theme.muted
-                font.family: bar.theme.bodyFont
-                font.pixelSize: 11
-            }
-            Text {
-                visible: bar.shell.preferences.showNetwork
-                text: bar.shell.networkConnected ? "Online" : "Offline"
-                color: bar.shell.networkConnected ? bar.theme.muted : bar.theme.accent
-                font.family: bar.theme.bodyFont
-                font.pixelSize: 11
-            }
-            Item {
-                visible: bar.focused
-                width: 28
-                height: 32
-                Ui.AHIcon {
-                    anchors.centerIn: parent
-                    width: 18
-                    height: 18
-                    theme: bar.theme
-                    iconName: "notifications"
-                    fallbackGlyph: "•"
-                }
-                Text {
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    visible: bar.shell.notificationCount > 0
-                    text: String(Math.min(9, bar.shell.notificationCount))
-                    color: bar.theme.gold
-                    font.family: bar.theme.numericFont
-                    font.pixelSize: 9
-                    font.bold: true
-                }
-                MouseArea {
-                    id: attentionMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.shell.openNotifications()
-                }
-                ToolTip.visible: attentionMouse.containsMouse
-                ToolTip.text: bar.shell.notificationCount > 0 ? "Notifications" : "No notifications"
-            }
+        Item {
+            visible: bar.focused
+            anchors.right: parent.right
+            anchors.rightMargin: 72
+            y: 13
+            width: 23
+            height: 24
+            Ui.AHIcon { anchors.centerIn: parent; width: 18; height: 18; theme: bar.theme; iconName: "notifications"; fallbackGlyph: "•" }
+            Text { anchors.right: parent.right; anchors.top: parent.top; visible: bar.shell.notificationCount > 0; text: String(Math.min(9, bar.shell.notificationCount)); color: theme.gold; font.family: theme.numericFont; font.pixelSize: 9; font.bold: true }
+            MouseArea { id: attentionMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.shell.openNotifications() }
+            ToolTip.visible: attentionMouse.containsMouse
+            ToolTip.text: bar.shell.notificationCount > 0 ? "Notifications" : "No notifications"
         }
     }
 }

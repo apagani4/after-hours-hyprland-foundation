@@ -34,6 +34,14 @@ flat JSON and schema-2 JSON are migrated on load. Invalid JSON is copied to a
 `.invalid` sidecar before defaults are atomically restored. Portable profile
 export deliberately clears those local paths.
 
+The current visual study is **Night Press**. `FieldBar.qml` is composed as
+three per-monitor instruments — orientation, focused context and utility —
+instead of painting one continuous dashboard surface. `ApplicationDeck.qml`
+uses an adaptive editorial shelf with real application icons and window groups.
+`VisualStudy.qml` and `visual-study.qml` contain isolated `print`, `atelier`
+and `signal` comparisons; they are synthetic visual prototypes and are not
+loaded by the normal shell.
+
 The launcher is backed by the live `DesktopEntries` model. It ranks name,
 generic name and keyword matches, uses theme icons when available and falls
 back to a quiet mark when an icon is absent. Quickshell 0.3.x can populate the

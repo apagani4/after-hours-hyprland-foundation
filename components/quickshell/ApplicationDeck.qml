@@ -431,12 +431,12 @@ Item {
         id: shelf
         visible: dockEnabled && !monitorFullscreen
         x: Math.max(18, (parent.width - width) / 2)
-        y: shelfVisible ? parent.height - height - 24 : parent.height - 18
+        y: shelfVisible ? parent.height - height - 22 : parent.height - 16
         width: Math.min(parent.width - 40, Math.max(250, 174 + deck.groups.length * 76))
-        height: 88
+        height: 94
         opacity: shelfVisible ? 1 : 0
-        color: theme.inkDeep
-        radius: 22
+        color: Qt.rgba(theme.inkDeep.r, theme.inkDeep.g, theme.inkDeep.b, 0.96)
+        radius: 8
         border.color: theme.line
         border.width: 1
         z: 10
@@ -453,17 +453,25 @@ Item {
         Rectangle {
             x: 24
             y: 0
-            width: 64
-            height: 2
+            width: 86
+            height: 3
             color: theme.accent
         }
         Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
+            x: 22
+            width: parent.width - 44
             anchors.bottom: parent.bottom
-            anchors.margins: 18
             height: 1
             color: theme.hairline
+        }
+        Text {
+            x: 22
+            y: 7
+            text: "APPLICATION FIELD"
+            color: theme.muted
+            font.family: theme.numericFont
+            font.pixelSize: 8
+            font.letterSpacing: 1.4
         }
         HoverHandler {
             id: shelfMouse
@@ -472,17 +480,19 @@ Item {
 
         Row {
             anchors.fill: parent
-            anchors.leftMargin: 24
-            anchors.rightMargin: 24
-            spacing: 8
+            anchors.leftMargin: 18
+            anchors.rightMargin: 18
+            anchors.topMargin: 12
+            anchors.bottomMargin: 4
+            spacing: 6
 
             Item {
-                width: 112
+                width: 104
                 height: parent.height
-                Ui.AHIcon { x: 0; y: 17; width: 24; height: 24; theme: deck.theme; iconName: "system-search"; fallbackGlyph: "⌕" }
-                Text { text: "Applications"; x: 32; y: 18; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 13; font.bold: true }
-                Text { text: "Super + Space"; x: 32; y: 40; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9 }
-                Rectangle { x: 0; y: 68; width: 42; height: 2; color: theme.accent }
+                Ui.AHIcon { x: 0; y: 26; width: 23; height: 23; theme: deck.theme; iconName: "system-search"; fallbackGlyph: "⌕" }
+                Text { text: "APPS"; x: 31; y: 24; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 13; font.bold: true }
+                Text { text: "Super + Space"; x: 31; y: 44; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 8 }
+                Rectangle { x: 0; y: 72; width: 40; height: 2; color: theme.accent }
                 MouseArea {
                     id: searchMouse
                     anchors.fill: parent
@@ -508,25 +518,26 @@ Item {
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 12
+                        y: 10
                         width: 54
-                        height: 50
-                        color: parent.hovered ? theme.darkPlum : "transparent"
+                        height: 52
+                        color: parent.hovered ? theme.darkPlum : parent.active ? Qt.rgba(theme.panelRaised.r, theme.panelRaised.g, theme.panelRaised.b, 0.62) : "transparent"
                         border.color: parent.active ? theme.accent : parent.hovered ? theme.line : "transparent"
                         border.width: parent.active || parent.hovered ? 1 : 0
+                        radius: 4
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 66
+                        y: 64
                         width: parent.active ? 32 : parent.hovered ? 20 : 10
-                        height: 2
+                        height: parent.active ? 3 : 2
                         color: parent.active ? theme.glow : theme.accentAlt
                     }
                     Ui.AHIcon {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -8
-                        width: 32
-                        height: 32
+                        width: 36
+                        height: 36
                         theme: deck.theme
                         application: true
                         label: String(modelData.label || "Application")
@@ -535,11 +546,11 @@ Item {
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 70
+                        y: 68
                         text: modelData.windows.length > 1 ? modelData.label + " · " + modelData.windows.length : modelData.label
                         color: parent.active ? theme.paper : theme.muted
                         font.family: theme.bodyFont
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: parent.active
                         elide: Text.ElideRight
                         width: 74
@@ -548,7 +559,7 @@ Item {
                     Rectangle {
                         visible: modelData.elsewhere > 0 && modelData.currentWindows.length === 0
                         x: 43
-                        y: 13
+                        y: 15
                         width: 8
                         height: 8
                         radius: 4
@@ -572,11 +583,11 @@ Item {
             }
 
             Item {
-                width: 76
+                width: 66
                 height: parent.height
-                Ui.AHIcon { x: 0; y: 17; width: 24; height: 24; theme: deck.theme; iconName: "help-contents"; fallbackGlyph: "?" }
-                Text { text: "Guide"; x: 32; y: 18; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 13; font.bold: true }
-                Text { text: "Super+F1"; x: 32; y: 40; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 10 }
+                Ui.AHIcon { x: 0; y: 26; width: 23; height: 23; theme: deck.theme; iconName: "help-contents"; fallbackGlyph: "?" }
+                Text { text: "HELP"; x: 31; y: 24; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 12; font.bold: true }
+                Text { text: "Super+F1"; x: 31; y: 44; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 8 }
                 MouseArea {
                     id: guideMouse
                     anchors.fill: parent
@@ -602,13 +613,15 @@ Item {
         visible: contextOpen && !monitorFullscreen
         x: contextX
         y: Math.max(24, shelf.y - height - 12)
-        width: Math.min(320, parent.width - 44)
+        width: Math.min(338, parent.width - 44)
         height: 390
         z: 30
-        color: theme.plum
+        color: Qt.rgba(theme.inkDeep.r, theme.inkDeep.g, theme.inkDeep.b, 0.97)
         border.color: theme.accentAlt
         border.width: 1
-        radius: 14
+        radius: 6
+
+        Rectangle { x: 18; y: 0; width: 82; height: 3; color: theme.accent }
 
         ColumnLayout {
             anchors.fill: parent
@@ -617,6 +630,16 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
+                Ui.AHIcon {
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    theme: deck.theme
+                    application: true
+                    label: contextLabel
+                    iconName: contextGroup ? String(contextGroup.iconName || "") : ""
+                    fallbackIcon: "application-x-executable"
+                    fallbackGlyph: "·"
+                }
                 Text { text: contextLabel.toUpperCase(); color: theme.paper; font.family: theme.displayFont; font.pixelSize: 16; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                 Text { text: "ESC"; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9 }
             }

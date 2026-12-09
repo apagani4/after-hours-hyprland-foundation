@@ -165,7 +165,7 @@ Item {
         anchors.topMargin: 76
         anchors.leftMargin: 48
         width: Math.min(780, parent.width - 96)
-        height: Math.min(700, parent.height - 98)
+        height: Math.min(950, parent.height - 86)
         Behavior on opacity { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration * 0.8; easing.type: Easing.OutCubic } }
         Behavior on scale { enabled: overlay.motionEnabled; NumberAnimation { duration: theme.motionDuration; easing.type: Easing.OutCubic } }
 
@@ -173,9 +173,9 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 28
-            anchors.leftMargin: 34
-            spacing: 14
+            anchors.margins: 24
+            anchors.leftMargin: 30
+            spacing: 10
             RowLayout {
                 Layout.fillWidth: true
                 Text { text: "INDEX"; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
@@ -210,7 +210,7 @@ Item {
                     required property var modelData
                     required property int index
                     width: ListView.view.width
-                    height: 58
+                    height: 44
                     radius: 5
                     color: index === overlay.selectedIndex ? theme.panelRaised : "transparent"
                     Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: index === overlay.selectedIndex ? 4 : 1; color: theme.accent; radius: 2 }
