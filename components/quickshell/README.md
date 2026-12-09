@@ -38,6 +38,14 @@ back to a quiet mark when an icon is absent. Quickshell 0.3.x can populate the
 desktop index after the first frame, so the shell listens to the documented
 change signal and performs one startup refresh rather than polling.
 
+The product-rethink prototype adds two discoverability primitives without a
+new daemon. `WindowRibbon.qml` reads real Hyprland workspaces and toplevels to
+show a bounded list of windows on each monitor and activate them directly.
+`CommandField.qml` is the focused-monitor `FIELD GUIDE`, opened through the
+`after-hours` IPC target's `toggleHelp` function or `Super+F1`; it explains the
+first everyday actions and reuses the shell's real actions. Both are loaded by
+the existing shell and remain absent from the bar or overlay when unused.
+
 Phase 08 adds a small reusable control library under `ui/`, with keyboard-aware
 buttons, icon actions, sliders, switches, segmented selectors, search fields
 and color swatches. Run `qs -p components/quickshell/gallery.qml` from a live

@@ -233,6 +233,37 @@
       Hyprland login.
 - [ ] Decide whether licensed icon/cursor resources justify a separate phase.
 
+## Product & Experience Rethink — current direction
+
+- [x] Preserve a reversible starting tag at `b2a946c` before changing the
+      product direction.
+- [x] Compare mature shells and desktop environments for discoverability,
+      running-application access, settings, workspaces and distribution.
+- [x] Reframe the next unit of work from isolated panels to complete user
+      journeys.
+- [x] Add a real running-window ribbon to the existing bar.
+- [x] Add a focused-monitor field guide with real daily actions.
+- [x] Add familiar baseline shortcuts for close, switch, search, fullscreen,
+      Atlas and help without changing the login method.
+- [x] Add an idempotent fixed action bridge with an active-process path and a
+      portable installed-shell fallback.
+- [ ] Complete an owner-led first-use pass with keyboard and pointer input.
+- [ ] Evolve the ribbon into a richer application dock only after grouping,
+      favourites, context actions and multi-monitor behaviour have a product
+      design and compositor-capability decision.
+- [ ] Rework INDEX, MIX and STUDIO around journeys rather than adding another
+      independent panel for each capability.
+- [ ] Validate a gaming/multi-monitor profile with controlled fullscreen,
+      notification, VRR and recovery tests before making performance claims.
+- [ ] Resolve the official Quickshell/Qt package alignment before production
+      stability claims.
+- [ ] Use owner visual review as a release gate for the next art direction.
+
+The validation method for this direction is: prototype a complete journey,
+test real state and keyboard/pointer interaction, inspect full-resolution
+captures, measure closed/open lifecycle cost, obtain owner feedback, and only
+then promote the implementation into the main shell.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

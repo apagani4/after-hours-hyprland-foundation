@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell.Hyprland
+import "./" as Local
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 
@@ -85,6 +86,19 @@ Item {
         }
 
         Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 30; color: bar.theme.line }
+
+        // The bar becomes a place to return to running work, not only a
+        // launch strip. The ribbon is empty when the monitor has no windows
+        // and delegates activation to Hyprland's real toplevel objects.
+        Local.WindowRibbon {
+            id: windowRibbon
+            shell: bar.shell
+            theme: bar.theme
+            monitor: bar.monitor
+            Layout.preferredWidth: windowRibbon.implicitWidth
+            Layout.maximumWidth: 356
+            Layout.alignment: Qt.AlignVCenter
+        }
 
         Column {
             visible: bar.shell.preferences.showMedia

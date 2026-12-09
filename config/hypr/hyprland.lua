@@ -20,8 +20,17 @@ hl.config({
     misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
 })
 hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty"))
+-- Familiar aliases for people arriving from GNOME, KDE or Windows. The
+-- compositor dispatcher closes gracefully; it does not kill a process.
+hl.bind("ALT + F4", hl.dsp.window.close())
+hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
+hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprlauncher"))
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action launcher || hyprlauncher"))
+hl.bind("SUPER + F1", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action help || true"))
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action atlas || true"))
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
 -- Optional After Hours tools. The installer places these wrappers in the
 -- user's local bin directory; the fallback keeps this baseline harmless when

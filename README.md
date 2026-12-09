@@ -124,6 +124,16 @@ integrations; Qt/KDE and browser chrome retain their native boundaries. See
 [`docs/decisions/0015-application-integration.md`](docs/decisions/0015-application-integration.md)
 and [`docs/audit/phase-13-application-integration.md`](docs/audit/phase-13-application-integration.md).
 
+## Product rethink: first-use navigation
+
+The next direction is organized around complete desktop journeys rather than
+the number of shell surfaces. The current reversible prototype adds a real
+running-window ribbon to the bar and a focused-monitor `FIELD GUIDE` opened by
+`Super+F1`. The guide explains and invokes the first everyday actions, while
+the ribbon activates real Hyprland toplevels. See
+[`docs/decisions/0016-product-experience-rethink.md`](docs/decisions/0016-product-experience-rethink.md)
+and [`docs/audit/product-rethink.md`](docs/audit/product-rethink.md).
+
 ## Repository layout
 
 ```text
@@ -160,6 +170,14 @@ The operation is atomic and reversible with
 `after-hours-application-profile rollback`; it does not edit global
 GTK/GSettings or Qt platform settings.
 
+The optional everyday action bridge is installed with `scripts/install.sh
+--tools` as `after-hours-action`. With the portable baseline, the first-use
+bindings are `Super+Q` terminal, `Super+E` files, `Super+Space` search,
+`Alt+Tab` switch, `Alt+F4` graceful close, `Super+F` fullscreen, `Super+Tab`
+Atlas and `Super+F1` field guide. Existing host bindings are not silently
+overwritten; inspect `hyprctl binds` and the generated backup before applying
+the portable Lua configuration.
+
 ## Current limitations
 
 This is an evolving composition release, not the final art-directed identity.
@@ -184,3 +202,9 @@ installed for validation. The current personal Hyprland file also contains a
 `SUPER+SHIFT+S` conflict between screenshot and workspace movement; the
 portable baseline does not silently edit that personal file, so owner review
 is required before installing the new binds.
+
+The product-rethink prototype does not yet provide a complete dock: window
+grouping, minimisation, pinned favourites, context menus and drag-to-monitor
+actions remain future work. The Qt/Quickshell build/runtime mismatch remains
+open, and gaming/fullscreen performance has not been benchmarked by this
+prototype.

@@ -20,6 +20,7 @@ Scope {
     property bool listeningOpen: false
     property bool everydayOpen: false
     property bool sessionOpen: false
+    property bool helpOpen: false
     property string pendingSessionAction: ""
     property int studioPage: 0
     property int clockTick: 0
@@ -102,6 +103,7 @@ Scope {
             listeningOpen = false
             everydayOpen = false
             sessionOpen = false
+            helpOpen = false
         }
     }
 
@@ -114,6 +116,7 @@ Scope {
             listeningOpen = false
             everydayOpen = false
             sessionOpen = false
+            helpOpen = false
         }
     }
 
@@ -130,6 +133,7 @@ Scope {
             atlasOpen = false
             everydayOpen = false
             sessionOpen = false
+            helpOpen = false
         }
     }
 
@@ -142,6 +146,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             sessionOpen = false
+            helpOpen = false
             refreshClipboardPreview()
         }
     }
@@ -155,6 +160,7 @@ Scope {
             listeningOpen = false
             everydayOpen = false
             sessionOpen = false
+            helpOpen = false
         }
     }
 
@@ -164,6 +170,20 @@ Scope {
             settingsOpen = true
             launcherOpen = false
             controlOpen = false
+            atlasOpen = false
+            listeningOpen = false
+            everydayOpen = false
+            sessionOpen = false
+            helpOpen = false
+        }
+    }
+
+    function toggleHelp() {
+        helpOpen = !helpOpen
+        if (helpOpen) {
+            launcherOpen = false
+            controlOpen = false
+            settingsOpen = false
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
@@ -180,6 +200,7 @@ Scope {
             listeningOpen = false
             everydayOpen = false
             sessionOpen = false
+            helpOpen = false
         }
     }
 
@@ -191,6 +212,7 @@ Scope {
         listeningOpen = false
         everydayOpen = false
         sessionOpen = false
+        helpOpen = false
         pendingSessionAction = ""
     }
 
@@ -204,6 +226,7 @@ Scope {
             atlasOpen = false
             listeningOpen = false
             everydayOpen = false
+            helpOpen = false
             refreshSessionInhibitors()
         }
     }
@@ -257,6 +280,40 @@ Scope {
         // Hyprland 0.57.2 with Lua config expects this expression form.
         workspaceDispatch.command = ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]
         workspaceDispatch.running = true
+    }
+
+    function openTerminal() {
+        Quickshell.execDetached(["kitty"])
+        closeOverlays()
+    }
+
+    function openFileManager() {
+        Quickshell.execDetached(["dolphin"])
+        closeOverlays()
+    }
+
+    function cycleWindow() {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.cycle_next({ next = true })")
+        else
+            Hyprland.dispatch("cyclenext")
+        closeOverlays()
+    }
+
+    function toggleFullscreen() {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.fullscreen({ action = \"toggle\" })")
+        else
+            Hyprland.dispatch("fullscreen")
+        closeOverlays()
+    }
+
+    function closeFocusedWindow() {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.close()")
+        else
+            Hyprland.dispatch("closewindow")
+        closeOverlays()
     }
 
     function moveWindowToWorkspace(toplevel, workspaceId) {
@@ -499,6 +556,7 @@ Scope {
         function toggleListeningRoom(): void { root.toggleListeningRoom() }
         function toggleEveryday(): void { root.toggleEveryday() }
         function toggleSession(): void { root.toggleSession() }
+        function toggleHelp(): void { root.toggleHelp() }
         function toggleStudio(): void { root.toggleStudio() }
         function studioPage(index: int): void { root.openStudioPage(index) }
         function toggleAtlas(): void { root.toggleAtlas() }
@@ -606,7 +664,7 @@ Scope {
         PanelWindow {
             required property var modelData
             screen: modelData
-            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen)
+            visible: (root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen || root.helpOpen)
                      && (!root.activeMonitorName || modelData.name === root.activeMonitorName)
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -619,13 +677,14 @@ Scope {
                 // quickly; deterministic teardown is more important here
                 // than hiding a few milliseconds of construction time.
                 asynchronous: false
-                active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen
-                sourceComponent: !(root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen) ? null
+                active: root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen || root.helpOpen
+                sourceComponent: !(root.launcherOpen || root.controlOpen || root.settingsOpen || root.atlasOpen || root.listeningOpen || root.everydayOpen || root.sessionOpen || root.helpOpen) ? null
                                  : root.sessionOpen ? sessionComponent
                                  : root.settingsOpen ? studioComponent
                                  : root.listeningOpen ? listeningComponent
                                  : root.atlasOpen ? atlasComponent
                                  : root.everydayOpen ? everydayComponent
+                                 : root.helpOpen ? helpComponent
                                  : root.study === "field" ? fieldOverlayComponent : overlayComponent
             }
         }
@@ -669,6 +728,14 @@ Scope {
     Component {
         id: sessionComponent
         Local.SessionDeck {
+            shell: root
+            theme: root.theme
+        }
+    }
+
+    Component {
+        id: helpComponent
+        Local.CommandField {
             shell: root
             theme: root.theme
         }
