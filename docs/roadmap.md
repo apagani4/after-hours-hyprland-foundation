@@ -373,12 +373,18 @@ content; they do not prove shell interaction.
 - [x] Connect a new visual composition to live DesktopEntries, Hyprland,
       MPRIS and PipeWire models.
 - [x] Refine the first visual pass after inspecting full-resolution captures.
+- [x] Replace provisional favorites with a read-only adapter over the portable
+      Preferences model; keep Apply/Cancel ownership in the existing shell.
+- [x] Implement one per-monitor Top surface with an explicit persistent-region
+      input mask and modal OnDemand focus, avoiding duplicate full-screen QML
+      instances.
+- [x] Keep Hyprpaper as the default wallpaper owner and make QML art opt-in.
 - [ ] Complete non-blocking input policy and owner-led keyboard/pointer review.
-- [ ] Replace provisional favorites with the portable Preferences model.
 - [ ] Add deeper window actions only after the composition passes daily-use
       review.
-- [ ] Measure fresh/open/closed lifecycle cost and resolve Qt package/runtime
-      alignment before any promotion.
+- [x] Measure fresh/idle and repeated launcher/empty lifecycle cost; memory
+      stabilizes, while CPU remains a known optimization issue.
+- [ ] Resolve Qt package/runtime alignment before any promotion.
 - [ ] Obtain explicit owner approval before changing the default shell.
 
 These studies are a decision gate, not a new default. Their synthetic state

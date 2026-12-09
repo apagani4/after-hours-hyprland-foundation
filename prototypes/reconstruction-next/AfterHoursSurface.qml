@@ -18,6 +18,9 @@ Item {
     required property var screen
     required property string scenario
     required property string assetRoot
+    required property var preferences
+    required property var controller
+    property string surfaceRole: "overlay"
 
     Local.NextTokens { id: t }
 
@@ -26,22 +29,47 @@ Item {
     property bool controlsOpen: scenario === "controls"
     property bool mediaOpen: scenario === "media"
     property bool overviewOpen: scenario === "overview"
+    property bool desktopRole: surfaceRole === "desktop"
+    property bool barRole: surfaceRole === "bar"
+    property bool dockRole: surfaceRole === "dock"
+    property bool overlayRole: surfaceRole === "overlay"
+    property bool fullRole: surfaceRole === "full"
+    property bool modalActive: overlayRole || (fullRole && scenario !== "empty")
+    property bool currentWorkspaceClear: !screen || !screen.activeWorkspace
+        || !screen.activeWorkspace.toplevels
+        || screen.activeWorkspace.toplevels.values.length === 0
+    property bool showAmbient: (desktopRole || fullRole || overlayRole)
+        && (scenario !== "empty" || currentWorkspaceClear)
+    property bool showRail: barRole || fullRole
+    property bool showDock: (dockRole || fullRole)
+        && preferences.dockEnabled && preferences.dockMode !== "disabled"
+    readonly property var interactionRegion: barRole ? topRail : dockRole ? dock : null
+    readonly property var railRegionItem: topRail
+    readonly property var dockRegionItem: dock
     property bool showLegend: Quickshell.env("AFTER_HOURS_NEXT_LEGEND") === "1"
+    property bool paintWallpaper: Quickshell.env("AFTER_HOURS_NEXT_PAINT_WALLPAPER") === "1"
     property bool hasFocus: Hyprland.focusedMonitor
         && screen && Hyprland.focusedMonitor.name === screen.name
     property int refreshToken: 0
-    property int clockTick: 0
     property string query: ""
     property string hoverLabel: ""
-    property string bgName: primary ? "pigment-room-left.png" : "pigment-room-right.png"
+    property string bgName: {
+        var side = primary ? "left" : "right"
+        var custom = side === "left" ? preferences.backgroundLeft : preferences.backgroundRight
+        if (preferences.backgroundSet === "custom" && custom.length > 0) return custom
+        var setName = preferences.backgroundSet
+        if (setName === "nocturne-field") return "nocturne-" + side + ".png"
+        if (setName === "nocturne-litho") return "nocturne-litho-" + side + ".png"
+        return "pigment-room-" + side + ".png"
+    }
     property var applicationValues: DesktopEntries.applications.values
-    property var favoriteIds: ["kitty", "org.kde.dolphin", "firefox"]
+    property var favoriteIds: preferences.dockFavorites
     property var sink: Pipewire.defaultAudioSink
     property var source: Pipewire.defaultAudioSource
     property var players: Mpris.players.values
 
-    property string timeText: Qt.formatDateTime(new Date(), "HH:mm")
-    property string dateText: Qt.formatDateTime(new Date(), "ddd  dd MMM")
+    property string timeText: Qt.formatDateTime(clock.date, "HH:mm")
+    property string dateText: Qt.formatDateTime(clock.date, "ddd  dd MMM")
     property real outputVolume: sink && sink.audio ? sink.audio.volume : 0
     property bool outputMuted: sink && sink.audio ? sink.audio.muted : false
     property string audioSummary: !sink || !sink.audio ? "Audio unavailable"
@@ -140,6 +168,7 @@ Item {
                 active: hasFocusedWindow(windows)
             })
         }
+        if (!preferences.dockShowOpenWindows) return result
         for (var j = 0; j < appGroups.length; ++j) {
             var group = appGroups[j]
             if (pinned.indexOf(comparable(group.id)) >= 0) continue
@@ -225,6 +254,19 @@ Item {
         return false
     }
 
+    function focusedWindow() {
+        for (var i = 0; i < allWindows.length; ++i)
+            if (allWindows[i] && allWindows[i].activated) return allWindows[i]
+        return null
+    }
+
+    function focusedLabel() {
+        var window = focusedWindow()
+        if (!window) return ""
+        var entry = entryFor(appIdFor(window))
+        return entry && entry.name ? String(entry.name) : String(appIdFor(window) || "Application")
+    }
+
     function windowsForEntry(entry) {
         var result = []
         for (var i = 0; i < allWindows.length; ++i)
@@ -268,7 +310,8 @@ Item {
     }
 
     function setScenario(next) {
-        surface.scenario = next
+        if (controller && controller.setScenario) controller.setScenario(next)
+        else surface.scenario = next
         if (next !== "launcher") query = ""
         if (next === "launcher") launcherInput.forceActiveFocus()
     }
@@ -293,7 +336,10 @@ Item {
     }
 
     function imageSource(name) {
-        return assetRoot.length > 0 ? "file://" + assetRoot + "/backgrounds/" + name : ""
+        var value = String(name || "")
+        if (value.indexOf("file://") === 0) return value
+        if (value.indexOf("/") === 0) return "file://" + value
+        return assetRoot.length > 0 ? "file://" + assetRoot + "/backgrounds/" + value : ""
     }
 
     Keys.onEscapePressed: function(event) {
@@ -303,15 +349,9 @@ Item {
         }
     }
 
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        onTriggered: {
-            surface.clockTick += 1
-            surface.timeText = Qt.formatDateTime(new Date(), "HH:mm")
-            surface.dateText = Qt.formatDateTime(new Date(), "ddd  dd MMM")
-        }
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
     }
 
     Connections {
@@ -333,11 +373,16 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: surface.scenario === "empty" ? t.night : "transparent"
+        visible: surface.modalActive || (surface.showAmbient && surface.paintWallpaper)
+        color: surface.scenario === "empty" && surface.paintWallpaper ? t.night : "transparent"
     }
 
     Image {
         anchors.fill: parent
+        // The distributable launcher delegates wallpaper ownership to the
+        // existing Hyprpaper helper. This opt-in path is useful for isolated
+        // captures but avoids keeping two full-screen image layers resident.
+        visible: surface.showAmbient && surface.paintWallpaper
         source: surface.imageSource(surface.bgName)
         fillMode: Image.PreserveAspectCrop
         smooth: true
@@ -346,6 +391,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        visible: surface.modalActive || (surface.showAmbient && surface.paintWallpaper)
         color: Qt.rgba(0.06, 0.045, 0.075,
                         surface.scenario === "empty" ? 0.32
                         : (surface.scenario === "launcher" || surface.scenario === "controls" || surface.scenario === "media") ? 0.48 : 0.06)
@@ -359,25 +405,40 @@ Item {
     // Static composition marks: a few large planes give the empty desktop a
     // physical sense without adding a permanent renderer or an animation.
     Rectangle {
+        visible: surface.showAmbient && surface.paintWallpaper
         x: -80; y: parent.height * 0.56; width: parent.width * 0.68; height: 190
         rotation: -7
         color: Qt.rgba(t.plum.r, t.plum.g, t.plum.b, surface.scenario === "empty" ? 0.42 : 0.08)
     }
     Rectangle {
+        visible: surface.showAmbient && surface.paintWallpaper
         x: parent.width * 0.52; y: parent.height * 0.18; width: parent.width * 0.55; height: 130
         rotation: 8
         color: Qt.rgba(t.amber.r, t.amber.g, t.amber.b, surface.scenario === "empty" ? 0.07 : 0.018)
     }
     Rectangle {
+        visible: surface.showAmbient && surface.paintWallpaper
         x: parent.width * 0.20; y: parent.height * 0.16; width: 1; height: parent.height * 0.62
         rotation: 14
         color: Qt.rgba(1, 1, 1, 0.055)
+    }
+
+    // Transient surfaces own the screen only while open. The dimmed area is
+    // a close target, while the bar, dock and normal applications remain
+    // outside this surface's input policy.
+    MouseArea {
+        visible: surface.modalActive
+        anchors.fill: parent
+        z: 1
+        onClicked: surface.setScenario("empty")
     }
 
     // Compact top rail. It is a line of related instruments, not three equal
     // cards; the middle remains open for the focused application.
     Rectangle {
         id: topRail
+        visible: surface.showRail
+        z: 10
         x: 20; y: 16; width: parent.width - 40; height: t.railHeight
         radius: 11
         color: t.glass
@@ -395,14 +456,17 @@ Item {
         Text {
             x: surface.primary ? 174 : 18
             anchors.verticalCenter: parent.verticalCenter
-            text: surface.hasFocus ? "FOCUS  /  " + (activePlayer ? "LISTENING" : "WORKING") : "SECOND DISPLAY"
-            color: t.inkSoft; font.family: t.monoFace; font.pixelSize: 9; font.letterSpacing: 1.1
+            text: surface.hasFocus
+                ? (surface.focusedLabel().length > 0 ? surface.focusedLabel() : "OPEN DESKTOP")
+                : "SECOND DISPLAY"
+            color: t.inkSoft; font.family: t.bodyFace; font.pixelSize: 12; font.bold: surface.hasFocus; elide: Text.ElideRight
         }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
+            visible: preferences.showWorkspaces
             Repeater {
                 model: surface.workspaceIds
                 delegate: Item {
@@ -429,9 +493,9 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter; spacing: 13
-            Text { text: surface.audioSummary; color: t.inkSoft; font.family: t.monoFace; font.pixelSize: 9 }
-            Text { text: surface.timeText; color: t.ink; font.family: t.monoFace; font.pixelSize: 13; font.bold: true }
-            Text { text: surface.dateText; color: t.inkSoft; font.family: t.monoFace; font.pixelSize: 9 }
+            Text { visible: preferences.showMedia; text: surface.audioSummary; color: t.inkSoft; font.family: t.monoFace; font.pixelSize: 9 }
+            Text { visible: preferences.showClock; text: surface.timeText; color: t.ink; font.family: t.monoFace; font.pixelSize: 13; font.bold: true }
+            Text { visible: preferences.showClock; text: surface.dateText; color: t.inkSoft; font.family: t.monoFace; font.pixelSize: 9 }
         }
 
         MouseArea {
@@ -447,7 +511,8 @@ Item {
     // time, current workspace, player state and callable actions.
     Item {
         id: emptyComposition
-        visible: surface.scenario === "empty"
+        visible: (surface.desktopRole || surface.fullRole)
+            && surface.scenario === "empty" && surface.currentWorkspaceClear
         anchors.fill: parent
 
         Text {
@@ -494,8 +559,9 @@ Item {
     // identifiers because the shared resolver uses DesktopEntries metadata.
     Item {
         id: appsComposition
-        visible: surface.scenario === "apps" || surface.scenario === "overview"
+        visible: surface.modalActive && (surface.scenario === "apps" || surface.scenario === "overview")
         anchors.fill: parent
+        z: 2
 
         Text { x: 54; y: 100; text: surface.scenario === "overview" ? "WINDOW OVERVIEW" : "CURRENT WORK"; color: t.amber; font.family: t.monoFace; font.pixelSize: 10; font.letterSpacing: 2.0 }
         Text { x: 52; y: 128; text: windowCards.length + " open window" + (windowCards.length === 1 ? "" : "s"); color: t.ink; font.family: t.displayFace; font.pixelSize: 34; font.bold: true }
@@ -528,7 +594,7 @@ Item {
     // permanent dashboard.
     Rectangle {
         id: launcherPanel
-        visible: surface.launcherOpen
+        visible: surface.modalActive && surface.launcherOpen
         x: Math.max(36, (parent.width - 620) / 2); y: 92
         width: Math.min(620, parent.width - 72); height: Math.min(600, parent.height - 176)
         radius: 16; color: t.glassLight; border.color: Qt.rgba(0.16,0.10,0.12,0.24); border.width: 1
@@ -576,7 +642,7 @@ Item {
     // presence. It intentionally does not invent network/Bluetooth state.
     Rectangle {
         id: controlPanel
-        visible: surface.controlsOpen
+        visible: surface.modalActive && surface.controlsOpen
         x: parent.width - Math.min(460, parent.width * 0.34) - 26; y: 80
         width: Math.min(460, parent.width * 0.34); height: Math.min(590, parent.height - 150)
         radius: 16; color: t.glassLight; border.color: Qt.rgba(0.16,0.10,0.12,0.24); border.width: 1; z: 30
@@ -608,7 +674,7 @@ Item {
     // A small media sheet keeps the visual language distinct from MIX.
     Rectangle {
         id: mediaPanel
-        visible: surface.mediaOpen
+        visible: surface.modalActive && surface.mediaOpen
         x: Math.max(32, parent.width * 0.12); y: 92; width: Math.min(610, parent.width - 64); height: 320
         radius: 12; color: Qt.rgba(0.08,0.07,0.09,0.94); border.color: Qt.rgba(0.58,0.75,0.72,0.40); border.width: 1; z: 30
         Rectangle { x: 0; y: 0; width: 188; height: 3; color: t.mineral; radius: 1 }
@@ -629,13 +695,13 @@ Item {
     // its actual model rather than reserving a fixed 112px band.
     Rectangle {
         id: dockShadow
-        visible: surface.scenario !== "launcher" && surface.scenario !== "controls" && surface.scenario !== "media" && surface.scenario !== "overview"
+        visible: surface.showDock
         x: (parent.width - dock.width) / 2 + 5; y: parent.height - 86 + 5
         width: dock.width; height: dock.height; radius: 19; color: "#09070B"; opacity: 0.46
     }
     Rectangle {
         id: dock
-        visible: surface.scenario !== "launcher" && surface.scenario !== "controls" && surface.scenario !== "media" && surface.scenario !== "overview"
+        visible: surface.showDock
         x: Math.max(22, (parent.width - width) / 2); y: parent.height - 92
         width: Math.min(parent.width - 44, Math.max(196, 30 + surface.dockGroups.length * 66 + 82)); height: 70
         radius: 18; color: t.glass; border.color: Qt.rgba(0.95,0.82,0.68,0.28); border.width: 1; z: 25
@@ -648,6 +714,13 @@ Item {
                     required property var modelData
                     width: t.dockIcon + 10; height: 60
                     property bool over: false
+                    scale: over ? 1.08 : 1.0
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: preferences.reducedMotion ? 0 : 160 * preferences.motionScale
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                     Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 12; color: over ? Qt.rgba(0.98,0.93,0.87,0.10) : "transparent" }
                     Local.AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 3; size: t.dockIcon - 6; iconName: modelData.icon; desktopId: modelData.id; fallback: "✦" }
                     Rectangle { visible: modelData.active; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; width: 18; height: 3; radius: 1; color: t.apricot }
@@ -670,7 +743,7 @@ Item {
     }
 
     Text {
-        visible: surface.hoverLabel.length > 0
+        visible: surface.dockRole && surface.hoverLabel.length > 0
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: dock.top; anchors.bottomMargin: 8
         text: surface.hoverLabel; color: t.inkSoft; font.family: t.bodyFace; font.pixelSize: 12
         z: 40
@@ -679,7 +752,7 @@ Item {
     // A quiet test legend. It is intentionally outside the production design
     // vocabulary and makes repeatable capture of real surface states simple.
     Row {
-        visible: surface.showLegend
+        visible: surface.showLegend && surface.modalActive
         x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 8; z: 50
         Repeater {
             model: ["EMPTY", "APPS", "INDEX", "MIX", "LISTEN"]

@@ -124,6 +124,16 @@ integrations; Qt/KDE and browser chrome retain their native boundaries. See
 [`docs/decisions/0015-application-integration.md`](docs/decisions/0015-application-integration.md)
 and [`docs/audit/phase-13-application-integration.md`](docs/audit/phase-13-application-integration.md).
 
+The experimental `experiment/reconstruction-next` branch contains Night
+Assembly, a reversible next-generation foundation. It currently uses one
+full-monitor Quickshell `Top` surface per monitor, with a `Region` mask for
+the persistent rail and dock and on-demand keyboard focus for launcher,
+controls, media and overview. Hyprpaper remains the wallpaper owner by
+default, while the existing schema-11 preference file is consumed through a
+read-only adapter. This branch is experimental and does not replace the
+stable shell; see [`prototypes/reconstruction-next/README.md`](prototypes/reconstruction-next/README.md)
+and [`docs/audit/next-foundation.md`](docs/audit/next-foundation.md).
+
 ## Product rethink: first-use navigation
 
 The next direction is organized around complete desktop journeys rather than
