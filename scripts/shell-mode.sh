@@ -12,6 +12,12 @@ case "$mode" in
     if [[ ! -e "$preferences_path" ]]; then
       cp "$repo_dir/config/personal/preferences.example.json" "$preferences_path"
     fi
+    # Keep the optional wallpaper helper aligned with the shell launcher. A
+    # missing hyprpaper process otherwise leaves the compositor's default
+    # black background while the shell itself appears healthy.
+    AFTER_HOURS_PREFERENCES="$preferences_path" \
+    AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
+      "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
     AFTER_HOURS_PREFERENCES="$preferences_path" \
     AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
     AFTER_HOURS_BACKGROUND_SCRIPT="$repo_dir/scripts/background.sh" \
@@ -23,6 +29,8 @@ case "$mode" in
     ;;
   waybar)
     qs kill 2>/dev/null || true
+    AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
+      "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
     exec waybar -c "$repo_dir/prototypes/waybar/config.jsonc" -s "$repo_dir/prototypes/waybar/style.css"
     ;;
   stop)

@@ -266,6 +266,28 @@
       stability claims.
 - [ ] Use owner visual review as a release gate for the next art direction.
 
+## Desktop quality reset — current gate
+
+- [x] Preserve a reversible starting tag at `8032c01` before the visual reset.
+- [x] Reproduce the reviewed orbital composition and diagnose the black
+      background and missing application icons from live evidence.
+- [x] Add a shared application-icon resolver using the installed Quickshell
+      and FreeDesktop paths; remove the `source.length` false-negative path.
+- [x] Redesign FieldBar around real workspaces, focused context, explicit
+      actions and legible hierarchy.
+- [x] Redesign ApplicationDeck as a content-sized, icon-bearing application
+      and window shelf with live workspace destinations.
+- [x] Reserve the dock's bottom working area so tiled windows are not obscured.
+- [x] Compare wallpaper-plus-bar+dock, editorial canvas and historical orbit
+      compositions using real full-resolution captures.
+- [x] Make the canvas studies opt-in in the distributable and current personal
+      defaults while retaining migration and STUDIO controls.
+- [ ] Owner accepts or rejects the selected direction after pointer and
+      keyboard use; no visual direction is marked final by this mission.
+- [ ] Refine INDEX, context menus and dock grouping only after the owner-led
+      everyday walkthrough, rather than adding more surfaces.
+- [ ] Resolve the Qt build/runtime alignment before production claims.
+
 ## Community research and product evolution — current experiment
 
 - [x] Preserve a reversible starting tag at `57d8918` before the spatial
@@ -277,7 +299,7 @@
 - [x] Compare two structurally different canvas studies: orbit and editorial.
 - [x] Add an inline, capability-gated MPRIS instrument without a new daemon or
       permanent audio-analysis cost.
-- [x] Expose the canvas choice through schema 9 and the existing STUDIO Apply,
+- [x] Expose the canvas choice through schema 10 and the existing STUDIO Apply,
       Cancel, Reset and profile pathways.
 - [ ] Complete the owner's pointer-led review of both compositions.
 - [ ] Decide whether a constrained editor with normalized positions is worth

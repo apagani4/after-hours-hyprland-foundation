@@ -123,31 +123,22 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    property string iconSource: modelData.icon && Quickshell.hasThemeIcon(modelData.icon)
-                        ? Quickshell.iconPath(modelData.icon) : ""
                     width: ListView.view.width
                     height: 58
                     radius: 5
                     color: index === overlay.selectedIndex ? theme.panelRaised : "transparent"
                     Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: index === overlay.selectedIndex ? 4 : 1; color: theme.accent; radius: 2 }
-                    IconImage {
+                    Ui.AHIcon {
                         anchors.left: parent.left
                         anchors.leftMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
                         width: 30
                         height: 30
-                        source: parent.iconSource
-                        visible: parent.iconSource.length > 0
-                    }
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "·"
-                        color: theme.accent
-                        font.family: "Noto Sans"
-                        font.pixelSize: 26
-                        visible: parent.iconSource.length === 0
+                        theme: overlay.theme
+                        application: true
+                        label: modelData.name || modelData.id || "Application"
+                        iconName: String(modelData.icon || "")
+                        fallbackIcon: "application-x-executable"
                     }
                     Text {
                         anchors.left: parent.left

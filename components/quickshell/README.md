@@ -24,7 +24,7 @@ Tokens live in `Theme.qml`; user-facing choices are loaded through
 draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
 
-The preference schema is version 9. It separates universal appearance,
+The preference schema is version 10. It separates universal appearance,
 background and component choices from the `hardware` object containing local
 monitor image paths. It also stores `desktop.contextualDesk`,
 `desktop.contextualMedia`, the optional `LivingCanvas` composition, the
@@ -66,14 +66,20 @@ visible cards may use one in-memory `ScreencopyView` frame through the
 Quickshell Wayland bridge; frames are not written to disk and disappear with
 Atlas.
 
-`LivingCanvas` is the current optional bottom-layer composition created per
+`LivingCanvas` is an optional bottom-layer study created per
 monitor but rendered only for an empty, non-fullscreen workspace. Its orbit and
 editorial studies use real desktop-entry favorites, direct search/terminal/files/guide
 actions and an inline capability-gated MPRIS instrument. It has no exclusive
 zone, no resident helper and no free-form pixel layout yet. `LivingField`
 remains the reversible fallback when the canvas is disabled. The application
-shelf has its own restricted Wayland input mask and withdraws per monitor
+dock has its own restricted Wayland input mask and withdraws per monitor
 during fullscreen.
+
+The distributable defaults keep the empty-workspace studies disabled until a
+user opts into them from STUDIO. This avoids presenting the earlier orbit
+composition as a finished desktop identity while retaining both studies as
+reversible experiments. The default bar is 64 px high so action labels and
+workspace numbers remain legible at common 1080p scales.
 
 `pigment-room` is the selected Phase 06 environment. `nocturne-field` and
 `nocturne-litho` remain available to the background helper for comparison.

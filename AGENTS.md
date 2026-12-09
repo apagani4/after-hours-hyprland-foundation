@@ -68,6 +68,23 @@ personal machine state separate from portable configuration.
    evidence.
 5. Record limitations and rollback instructions.
 
+## Quality gate
+
+- Classify every material surface or feature as `Experimental`, `Functional`,
+  `Polished` or `Accepted`. A working prototype is not automatically a
+  polished or accepted product component.
+- Follow the complete cycle: real need, targeted research, structural
+  comparison, design, implementation, full-resolution visual review, real-use
+  testing and refinement.
+- Do not mark a component complete merely because its QML loads, an IPC call
+  succeeds, a schema entry exists, or one screenshot was produced.
+- Before starting another major surface, inspect the current result at normal
+  viewing scale and at full resolution, correct obvious visual defects, and
+  record what remains experimental or awaiting owner approval.
+- Prefer a small number of deeply refined journeys over a large number of
+  first implementations. Keep experiments reversible and do not promote an
+  unrefined study to a default solely because it already exists.
+
 ## Git hygiene
 
 Never commit generated logs, screenshots, runtime sockets, secrets, or local

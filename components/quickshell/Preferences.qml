@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 9
+    readonly property int currentSchema: 10
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -82,7 +82,7 @@ QtObject {
                 accent: "coral",
                 surfaceOpacity: 0.92,
                 density: "compact",
-                barHeight: 58,
+                barHeight: 64,
                 barInsetTop: 6,
                 barPosition: "top",
                 motion: true,
@@ -99,10 +99,10 @@ QtObject {
                 showWorkspaces: true
             },
             desktop: {
-                contextualDesk: true,
+                contextualDesk: false,
                 contextualMedia: true,
-                canvasEnabled: true,
-                canvasLayout: "orbit",
+                canvasEnabled: false,
+                canvasLayout: "editorial",
                 dockEnabled: true,
                 dockAutoHide: false,
                 dockShowOpenWindows: true,
@@ -205,7 +205,7 @@ QtObject {
             ? oldComponents.showNetwork : old.showNetwork
         var defaults = defaultState()
         var density = oneOf(legacyDensity, ["compact", "balanced", "open"], defaults.appearance.density)
-        var defaultHeight = density === "open" ? 66 : density === "balanced" ? 62 : 58
+        var defaultHeight = density === "open" ? 72 : density === "balanced" ? 68 : 64
         var height = legacyBarHeight === undefined ? defaultHeight
             : Math.round(boundedNumber(legacyBarHeight, defaultHeight, 52, 72))
 

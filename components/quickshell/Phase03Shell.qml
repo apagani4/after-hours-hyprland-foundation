@@ -701,9 +701,10 @@ Scope {
         }
     }
 
-    // A non-exclusive, per-monitor application shelf. It is intentionally a
-    // full-screen transparent layer with input only on its controls: tiled
-    // applications retain their normal pointer surface everywhere else.
+    // A per-monitor application shelf. The panel is tall enough to contain a
+    // context menu that unfolds upward, but reserves only the shelf's bottom
+    // strip. The transparent remainder has no input region, so applications
+    // retain their normal pointer surface everywhere else.
     Variants {
         model: Quickshell.screens
 
@@ -714,7 +715,10 @@ Scope {
             visible: root.preferences.dockEnabled && !deck.monitorFullscreen
             color: "transparent"
             aboveWindows: true
-            exclusiveZone: 0
+            implicitHeight: 520
+            // Keep this numeric and independent from child construction order;
+            // the shelf height is 88 px and its bottom inset is 24 px.
+            exclusiveZone: deck.shelfVisible ? 112 : 0
             focusable: deck.contextOpen
             // Keep the full-screen compositor layer visually available but
             // restrict its Wayland input region to the shelf and its menu.
@@ -729,7 +733,7 @@ Scope {
                 }
             }
             WlrLayershell.layer: WlrLayer.Top
-            anchors { top: true; left: true; right: true; bottom: true }
+            anchors { left: true; right: true; bottom: true }
 
             Local.ApplicationDeck {
                 id: deck

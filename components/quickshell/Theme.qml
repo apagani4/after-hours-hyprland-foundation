@@ -52,7 +52,7 @@ QtObject {
     readonly property string numericFont: "Noto Sans Mono"
     readonly property string iconFont: "Noto Sans"
 
-    readonly property int barHeight: preferences ? preferences.barHeight : 58
+    readonly property int barHeight: preferences ? preferences.barHeight : 64
     readonly property int barInsetTop: preferences ? preferences.barInsetTop : 6
     readonly property int barInsetX: 20
     readonly property int barContentHeight: barHeight - (barInsetTop * 2)
@@ -62,9 +62,9 @@ QtObject {
     readonly property int contentGap: 12
     readonly property int sectionGap: 22
     readonly property int controlHeight: 40
-    readonly property int labelSize: 11
-    readonly property int bodySize: 13
-    readonly property int titleSize: 18
+    readonly property int labelSize: 12
+    readonly property int bodySize: 14
+    readonly property int titleSize: 20
     readonly property bool motionEnabled: preferences ? preferences.motion && !preferences.reducedMotion : true
     readonly property int motionDuration: motionEnabled && preferences
         ? Math.round(150 * preferences.motionScale) : 0

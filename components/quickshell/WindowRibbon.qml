@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
+import "./ui" as Ui
 
 // A taskbar-like strip without a second resident surface. It exposes the
 // windows that actually belong to this monitor and delegates activation to
@@ -38,13 +39,21 @@ Item {
 
     function titleFor(toplevel) {
         var title = String(toplevel.title || "")
-        if (title.length === 0) return String(toplevel.appId || "WINDOW")
+        if (title.length === 0) return appIdFor(toplevel) || "WINDOW"
         return title.length > 22 ? title.slice(0, 21) + "…" : title
     }
 
     function appFor(toplevel) {
-        var app = String(toplevel.appId || "")
+        var raw = toplevel && toplevel.lastIpcObject ? toplevel.lastIpcObject : {}
+        var wayland = toplevel && toplevel.wayland ? toplevel.wayland : null
+        var app = String(wayland && wayland.appId || raw.class || "")
         return app.length > 16 ? app.slice(0, 15) + "…" : app.toUpperCase()
+    }
+
+    function appIdFor(toplevel) {
+        var raw = toplevel && toplevel.lastIpcObject ? toplevel.lastIpcObject : {}
+        var wayland = toplevel && toplevel.wayland ? toplevel.wayland : null
+        return String(wayland && wayland.appId || raw.class || "")
     }
 
     function activate(toplevel) {
@@ -80,20 +89,22 @@ Item {
                     color: modelData.activated ? theme.accent : theme.accentAlt
                     opacity: modelData.activated ? 1 : 0.72
                 }
-                IconImage {
+                Ui.AHIcon {
                     id: icon
                     anchors.left: parent.left
                     anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: 20
                     height: 20
-                    source: modelData.appId && Quickshell.hasThemeIcon(modelData.appId)
-                        ? Quickshell.iconPath(modelData.appId) : ""
-                    visible: source.length > 0
+                    theme: ribbon.theme
+                    application: true
+                    label: String(ribbon.appIdFor(modelData) || "Application")
+                    iconName: ribbon.appIdFor(modelData)
+                    fallbackIcon: "application-x-executable"
                 }
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: icon.visible ? 38 : 10
+                    anchors.leftMargin: 38
                     anchors.right: parent.right
                     anchors.rightMargin: 7
                     y: 7
@@ -106,7 +117,7 @@ Item {
                 }
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: icon.visible ? 38 : 10
+                    anchors.leftMargin: 38
                     anchors.right: parent.right
                     anchors.rightMargin: 7
                     y: 24

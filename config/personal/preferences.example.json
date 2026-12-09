@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "appearance": {
     "palette": "after-hours",
     "accent": "coral",
     "surfaceOpacity": 0.92,
     "density": "compact",
-    "barHeight": 58,
+    "barHeight": 64,
     "barInsetTop": 6,
     "barPosition": "top",
     "motion": true,
@@ -22,10 +22,10 @@
     "showWorkspaces": true
   },
   "desktop": {
-    "contextualDesk": true,
+    "contextualDesk": false,
     "contextualMedia": true,
-    "canvasEnabled": true,
-    "canvasLayout": "orbit",
+    "canvasEnabled": false,
+    "canvasLayout": "editorial",
     "dockEnabled": true,
     "dockAutoHide": false,
     "dockShowOpenWindows": true,

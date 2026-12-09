@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
+import "./ui" as Ui
 
 // ApplicationDeck is a per-monitor, non-exclusive interaction surface. It
 // keeps only its shelf and its context menu interactive; the rest of the
@@ -48,10 +49,16 @@ Item {
 
     property var currentWindows: {
         var result = []
-        for (var i = 0; i < allWindows.length; ++i) {
-            var window = allWindows[i]
-            if (window.monitor && monitor && window.monitor.name === monitor.name)
-                result.push(window)
+        var workspaces = Hyprland.workspaces.values
+        for (var i = 0; i < workspaces.length; ++i) {
+            var workspace = workspaces[i]
+            if (!workspace || !workspace.monitor || !monitor
+                    || workspace.monitor.name !== monitor.name)
+                continue
+            var values = workspace.toplevels ? workspace.toplevels.values : []
+            for (var j = 0; j < values.length; ++j) {
+                if (values[j] && values[j].mapped !== false) result.push(values[j])
+            }
         }
         return result
     }
@@ -62,9 +69,15 @@ Item {
             .replace(/[^a-z0-9]/g, "")
     }
 
-    function classFor(window) {
+    function appIdFor(window) {
         var raw = window && window.lastIpcObject ? window.lastIpcObject : {}
-        return String(raw.class || raw.initialClass || "")
+        var wayland = window && window.wayland ? window.wayland : null
+        return String(wayland && wayland.appId
+                      || raw.class || raw.initialClass || "")
+    }
+
+    function classFor(window) {
+        return appIdFor(window)
     }
 
     function entryFor(id) {
@@ -128,10 +141,8 @@ Item {
         return "Application"
     }
 
-    function groupIcon(entry, className) {
-        var icon = entry ? String(entry.icon || "") : className
-        return icon.length > 0 && Quickshell.hasThemeIcon(icon)
-            ? Quickshell.iconPath(icon) : ""
+    function groupIconName(entry, className) {
+        return entry ? String(entry.icon || "") : String(className || "")
     }
 
     property var groups: {
@@ -151,7 +162,7 @@ Item {
                 currentWindows: current,
                 pinned: true,
                 label: groupLabel(entry, ""),
-                icon: groupIcon(entry, ""),
+                iconName: groupIconName(entry, ""),
                 elsewhere: Math.max(0, all.length - current.length)
             })
             favoriteEntries.push(entry)
@@ -183,11 +194,23 @@ Item {
                 currentWindows: classWindows,
                 pinned: false,
                 label: groupLabel(null, className),
-                icon: groupIcon(null, className),
+                iconName: groupIconName(null, className),
                 elsewhere: 0
             })
         }
         return result
+    }
+
+    property var workspaceChoices: {
+        var ignored = refreshToken
+        var values = Hyprland.workspaces.values
+        var ids = []
+        for (var i = 0; i < values.length; ++i) {
+            var id = Number(values[i].id)
+            if (isFinite(id) && id > 0 && ids.indexOf(id) < 0) ids.push(id)
+        }
+        ids.sort(function(a, b) { return a - b })
+        return ids.length > 0 ? ids : [1]
     }
 
     function selectedWindow(group) {
@@ -217,6 +240,17 @@ Item {
         contextX = Math.max(22, Math.min(width - 342, Number(x) - 154))
         contextOpen = true
         forceActiveFocus()
+    }
+
+    function openContextForLabel(label) {
+        var wanted = comparable(label)
+        for (var i = 0; i < groups.length; ++i) {
+            if (comparable(groups[i].label) === wanted) {
+                openContext(groups[i], width / 2)
+                return true
+            }
+        }
+        return false
     }
 
     function closeContext() {
@@ -276,6 +310,7 @@ Item {
         function openMenu(): void {
             if (deck.groups.length > 0) deck.openContext(deck.groups[0], deck.width / 2)
         }
+        function openMenuFor(label: string): void { deck.openContextForLabel(label) }
         function closeMenu(): void { deck.closeContext() }
     }
 
@@ -313,8 +348,8 @@ Item {
         visible: !monitorFullscreen
         x: Math.max(18, (parent.width - width) / 2)
         y: shelfVisible ? parent.height - height - 24 : parent.height - 18
-        width: Math.min(900, parent.width - 36)
-        height: 84
+        width: Math.min(parent.width - 40, Math.max(250, 174 + deck.groups.length * 76))
+        height: 88
         opacity: shelfVisible ? 1 : 0
         color: theme.inkDeep
         radius: 22
@@ -332,9 +367,9 @@ Item {
         }
 
         Rectangle {
-            x: 28
+            x: 24
             y: 0
-            width: 76
+            width: 64
             height: 2
             color: theme.accent
         }
@@ -358,17 +393,12 @@ Item {
             spacing: 8
 
             Item {
-                width: 72
+                width: 112
                 height: parent.height
-                Text { text: "FIELD"; x: 0; y: 22; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9; font.letterSpacing: 1.4 }
-                Text { text: groups.length > 0 ? "APPS" : "OPEN"; x: 0; y: 39; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 16; font.bold: true }
-                Rectangle { x: 0; y: 61; width: 30; height: 2; color: theme.accentAlt }
-            }
-
-            Item {
-                width: 40
-                height: parent.height
-                Text { anchors.centerIn: parent; text: "⌕"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 28 }
+                Ui.AHIcon { x: 0; y: 17; width: 24; height: 24; theme: deck.theme; iconName: "system-search"; fallbackGlyph: "⌕" }
+                Text { text: "Applications"; x: 32; y: 18; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 13; font.bold: true }
+                Text { text: "Super + Space"; x: 32; y: 40; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9 }
+                Rectangle { x: 0; y: 68; width: 42; height: 2; color: theme.accent }
                 MouseArea {
                     id: searchMouse
                     anchors.fill: parent
@@ -387,56 +417,48 @@ Item {
                 delegate: Item {
                     required property var modelData
                     required property int index
-                    width: 62
+                    width: 76
                     height: parent.height
                     property bool active: modelData.windows && modelData.windows.some(function(window) { return window.activated })
                     property bool hovered: groupMouse.containsMouse
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 15
-                        width: 40
-                        height: 42
-                        radius: 12
-                        color: parent.active ? theme.panelRaised : parent.hovered ? theme.darkPlum : "transparent"
+                        y: 12
+                        width: 54
+                        height: 50
+                        color: parent.hovered ? theme.darkPlum : "transparent"
                         border.color: parent.active ? theme.accent : parent.hovered ? theme.line : "transparent"
-                        border.width: 1
+                        border.width: parent.active || parent.hovered ? 1 : 0
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 56
-                        width: parent.active ? 26 : parent.hovered ? 18 : 8
+                        y: 66
+                        width: parent.active ? 32 : parent.hovered ? 20 : 10
                         height: 2
                         color: parent.active ? theme.glow : theme.accentAlt
                     }
-                    IconImage {
+                    Ui.AHIcon {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -5
-                        width: 22
-                        height: 22
-                        source: modelData.icon
-                        visible: source.length > 0
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -5
-                        text: modelData.label.slice(0, 1).toUpperCase()
-                        color: parent.active ? theme.accent : theme.muted
-                        font.family: theme.displayFont
-                        font.pixelSize: 18
-                        font.bold: true
-                        visible: !modelData.icon
+                        anchors.verticalCenterOffset: -8
+                        width: 32
+                        height: 32
+                        theme: deck.theme
+                        application: true
+                        label: String(modelData.label || "Application")
+                        iconName: String(modelData.iconName || modelData.icon || "")
+                        fallbackIcon: "application-x-executable"
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 60
-                        text: modelData.windows.length > 1 ? String(modelData.windows.length) : modelData.label.slice(0, 8)
+                        y: 70
+                        text: modelData.windows.length > 1 ? modelData.label + " · " + modelData.windows.length : modelData.label
                         color: parent.active ? theme.paper : theme.muted
-                        font.family: theme.numericFont
-                        font.pixelSize: modelData.windows.length > 1 ? 10 : 9
+                        font.family: theme.bodyFont
+                        font.pixelSize: 11
                         font.bold: parent.active
                         elide: Text.ElideRight
-                        width: 60
+                        width: 74
                         horizontalAlignment: Text.AlignHCenter
                     }
                     Rectangle {
@@ -466,9 +488,11 @@ Item {
             }
 
             Item {
-                width: 40
+                width: 76
                 height: parent.height
-                Text { anchors.centerIn: parent; text: "?"; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 22; font.bold: true }
+                Ui.AHIcon { x: 0; y: 17; width: 24; height: 24; theme: deck.theme; iconName: "help-contents"; fallbackGlyph: "?" }
+                Text { text: "Guide"; x: 32; y: 18; color: theme.paper; font.family: theme.displayFont; font.pixelSize: 13; font.bold: true }
+                Text { text: "Super+F1"; x: 32; y: 40; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 10 }
                 MouseArea {
                     id: guideMouse
                     anchors.fill: parent
@@ -495,7 +519,7 @@ Item {
         x: contextX
         y: Math.max(24, shelf.y - height - 12)
         width: Math.min(320, parent.width - 44)
-        height: 344
+        height: 390
         z: 30
         color: theme.plum
         border.color: theme.accentAlt
@@ -512,7 +536,7 @@ Item {
                 Text { text: contextLabel.toUpperCase(); color: theme.paper; font.family: theme.displayFont; font.pixelSize: 16; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                 Text { text: "ESC"; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9 }
             }
-            Text { text: contextGroup && contextGroup.windows.length > 0 ? contextGroup.windows.length + " open window" + (contextGroup.windows.length === 1 ? "" : "s") : "Not open on this monitor"; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; Layout.fillWidth: true }
+            Text { text: contextGroup && contextGroup.windows.length > 0 ? contextGroup.windows.length + " open window" + (contextGroup.windows.length === 1 ? "" : "s") : "Not open on this monitor"; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 12; Layout.fillWidth: true }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -566,16 +590,16 @@ Item {
             }
 
             Text { text: "MOVE TO WORKSPACE"; color: theme.muted; font.family: theme.numericFont; font.pixelSize: 9; Layout.fillWidth: true }
-            Row {
+            Flow {
                 Layout.fillWidth: true
                 spacing: 4
                 Repeater {
-                    model: 6
+                    model: deck.workspaceChoices
                     delegate: Rectangle {
-                        required property int index
-                        width: 34; height: 26; color: "transparent"; border.color: theme.line; border.width: 1; radius: 6
-                        Text { anchors.centerIn: parent; text: String(index + 1).padStart(2, "0"); color: theme.paper; font.family: theme.numericFont; font.pixelSize: 9 }
-                        MouseArea { anchors.fill: parent; onClicked: deck.moveContextWorkspace(index + 1) }
+                        required property int modelData
+                        width: 36; height: 28; color: "transparent"; border.color: theme.line; border.width: 1; radius: 6
+                        Text { anchors.centerIn: parent; text: String(modelData).padStart(2, "0"); color: theme.paper; font.family: theme.numericFont; font.pixelSize: 10 }
+                        MouseArea { anchors.fill: parent; onClicked: deck.moveContextWorkspace(modelData) }
                     }
                 }
             }

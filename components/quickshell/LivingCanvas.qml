@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
+import "./ui" as Ui
 
 // LivingCanvas is the first spatial desktop study promoted into the shell.
 // It is deliberately bottom-layer, non-exclusive and empty-workspace-only:
@@ -78,12 +79,6 @@ Item {
             if (entry && !entry.noDisplay) result.push(entry)
         }
         return result
-    }
-
-    function iconSource(entry) {
-        var icon = entry ? String(entry.icon || "") : ""
-        return icon.length > 0 && Quickshell.hasThemeIcon(icon)
-            ? Quickshell.iconPath(icon) : ""
     }
 
     function launch(entry) {
@@ -210,27 +205,17 @@ Item {
                     border.color: parent.hovered ? theme.accent : theme.line
                     border.width: 1
                 }
-                IconImage {
+                Ui.AHIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 18
                     width: 24
                     height: 24
-                    source: canvas.iconSource(modelData)
-                    visible: source.length > 0
+                    theme: canvas.theme
+                    application: true
+                    label: String(modelData.name || modelData.id || "App")
+                    iconName: String(modelData.icon || "")
+                    fallbackIcon: "application-x-executable"
                     z: 1
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 19
-                    text: String(modelData.name || modelData.id || "App").slice(0, 1).toUpperCase()
-                    color: theme.paper
-                    font.family: theme.displayFont
-                    font.pixelSize: 20
-                    font.bold: true
-                    // Keep the typographic mark underneath a theme icon. If
-                    // an icon path exists but does not render on another
-                    // installation, the application remains identifiable.
-                    z: 0
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -326,8 +311,7 @@ Item {
                     height: 34
                     property bool hovered: editorialMouse.containsMouse
                     Rectangle { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; radius: 14; color: parent.hovered ? theme.accent : theme.inkDeep; border.color: theme.line; border.width: 1 }
-                    IconImage { anchors.centerIn: parent; width: 16; height: 16; source: canvas.iconSource(modelData); visible: source.length > 0; z: 1 }
-                    Text { anchors.centerIn: parent; text: String(modelData.name || modelData.id || "App").slice(0, 1).toUpperCase(); color: theme.paper; font.family: theme.displayFont; font.pixelSize: 12; font.bold: true; z: 0 }
+                    Ui.AHIcon { anchors.centerIn: parent; width: 16; height: 16; theme: canvas.theme; application: true; label: String(modelData.name || modelData.id || "App"); iconName: String(modelData.icon || ""); fallbackIcon: "application-x-executable"; z: 1 }
                     Text { anchors.left: parent.left; anchors.leftMargin: 42; anchors.verticalCenter: parent.verticalCenter; text: String(modelData.name || modelData.id || "Application"); color: parent.hovered ? theme.paper : theme.muted; font.family: theme.bodyFont; font.pixelSize: 13; elide: Text.ElideRight; width: parent.width - 48 }
                     MouseArea { id: editorialMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: canvas.launch(modelData) }
                     ToolTip.visible: editorialMouse.containsMouse
