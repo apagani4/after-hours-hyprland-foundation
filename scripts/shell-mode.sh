@@ -26,7 +26,16 @@ case "$mode" in
     exec waybar -c "$repo_dir/prototypes/waybar/config.jsonc" -s "$repo_dir/prototypes/waybar/style.css"
     ;;
   stop)
-    qs kill 2>/dev/null || true
+    # `qs kill` without selection operates on the default config. After Hours
+    # is intentionally repo-backed, so select only instances whose registered
+    # config path belongs to this repository. This keeps GNOME/KDE and any
+    # unrelated Quickshell configuration outside the recovery action.
+    if command -v jq >/dev/null 2>&1; then
+      while IFS= read -r pid; do
+        [[ -n "$pid" ]] || continue
+        qs kill --pid "$pid" 2>/dev/null || true
+      done < <(qs list --all --json 2>/dev/null | jq -r --arg config "$repo_dir/components/quickshell/shell.qml" '.[] | select(.config_path == $config) | .pid')
+    fi
     pkill -x waybar 2>/dev/null || true
     ;;
   status)

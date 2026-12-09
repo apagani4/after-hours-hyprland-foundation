@@ -266,6 +266,27 @@
       stability claims.
 - [ ] Use owner visual review as a release gate for the next art direction.
 
+## Community research and product evolution — current experiment
+
+- [x] Preserve a reversible starting tag at `57d8918` before the spatial
+      composition experiment.
+- [x] Compare community shells and desktop projects for spatial widgets,
+      discoverable actions, declarative layouts and distribution boundaries.
+- [x] Add an optional `LivingCanvas` bottom layer with real DesktopEntry
+      launches and direct empty-workspace actions.
+- [x] Compare two structurally different canvas studies: orbit and editorial.
+- [x] Add an inline, capability-gated MPRIS instrument without a new daemon or
+      permanent audio-analysis cost.
+- [x] Expose the canvas choice through schema 9 and the existing STUDIO Apply,
+      Cancel, Reset and profile pathways.
+- [ ] Complete the owner's pointer-led review of both compositions.
+- [ ] Decide whether a constrained editor with normalized positions is worth
+      the added complexity; do not persist pixel coordinates yet.
+- [ ] Revisit ApplicationDeck grouping and direct manipulation only after the
+      canvas and shelf are evaluated as one user journey.
+- [ ] Validate the new layer with controlled fullscreen, hotplug and gaming
+      scenarios before making performance claims.
+
 The validation method for this direction is: prototype a complete journey,
 test real state and keyboard/pointer interaction, inspect full-resolution
 captures, measure closed/open lifecycle cost, obtain owner feedback, and only

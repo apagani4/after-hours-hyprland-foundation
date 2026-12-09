@@ -32,6 +32,8 @@ Item {
     property bool draftShowWorkspaces: true
     property bool draftContextualDesk: true
     property bool draftContextualMedia: true
+    property bool draftCanvasEnabled: true
+    property string draftCanvasLayout: "orbit"
     property bool draftDockEnabled: true
     property bool draftDockAutoHide: false
     property bool draftDockShowOpenWindows: true
@@ -73,6 +75,8 @@ Item {
         draftShowWorkspaces = preferences.showWorkspaces
         draftContextualDesk = preferences.contextualDesk
         draftContextualMedia = preferences.contextualMedia
+        draftCanvasEnabled = preferences.canvasEnabled
+        draftCanvasLayout = preferences.canvasLayout
         draftDockEnabled = preferences.dockEnabled
         draftDockAutoHide = preferences.dockAutoHide
         draftDockShowOpenWindows = preferences.dockShowOpenWindows
@@ -162,6 +166,8 @@ Item {
             desktop: {
                 contextualDesk: draftContextualDesk,
                 contextualMedia: draftContextualMedia,
+                canvasEnabled: draftCanvasEnabled,
+                canvasLayout: draftCanvasLayout,
                 dockEnabled: draftDockEnabled,
                 dockAutoHide: draftDockAutoHide,
                 dockShowOpenWindows: draftDockShowOpenWindows,
@@ -223,6 +229,8 @@ Item {
         || draftShowWorkspaces !== preferences.showWorkspaces
         || draftContextualDesk !== preferences.contextualDesk
         || draftContextualMedia !== preferences.contextualMedia
+        || draftCanvasEnabled !== preferences.canvasEnabled
+        || draftCanvasLayout !== preferences.canvasLayout
         || draftDockEnabled !== preferences.dockEnabled
         || draftDockAutoHide !== preferences.dockAutoHide
         || draftDockShowOpenWindows !== preferences.dockShowOpenWindows
@@ -590,6 +598,27 @@ Item {
                     Button { text: "BOTTOM"; checkable: true; checked: studio.draftBarPosition === "bottom"; onClicked: studio.draftBarPosition = "bottom"; Layout.fillWidth: true; background: Rectangle { color: parent.checked ? theme.panelRaised : "transparent"; border.color: parent.checked ? theme.accent : theme.line; border.width: 1; radius: 4 }
                         contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } }
                 }
+                Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
+                Text { text: "LIVING CANVAS"; color: theme.muted; font.family: "Noto Sans Mono"; font.pixelSize: 10 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Use the spatial field on empty workspaces"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Ui.AHSwitch { theme: studio.theme; checked: studio.draftCanvasEnabled; onToggled: studio.draftCanvasEnabled = checked }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: studio.draftCanvasEnabled && studio.draftContextualDesk
+                    opacity: enabled ? 1 : 0.45
+                    Text { text: "Composition"; color: theme.paper; font.family: theme.bodyFont; font.pixelSize: 13; Layout.fillWidth: true }
+                    Ui.AHSegmented {
+                        theme: studio.theme
+                        values: ["orbit", "editorial"]
+                        current: studio.draftCanvasLayout
+                        onCurrentChanged: if (current !== studio.draftCanvasLayout) studio.draftCanvasLayout = current
+                        Layout.preferredWidth: 250
+                    }
+                }
+                Text { text: "Orbit places real favorite applications around the workspace mark. Editorial gives the clock and application index a quieter reading order. Both launch real desktop entries; neither adds a resident service."; color: theme.muted; font.family: theme.bodyFont; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { text: "VISIBLE COMPONENTS"; color: theme.muted; font.family: "Noto Sans"; font.pixelSize: 10 }
                 CheckBox { text: "Workspaces"; checked: studio.draftShowWorkspaces; onToggled: studio.draftShowWorkspaces = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }
                 CheckBox { text: "Media context"; checked: studio.draftShowMedia; onToggled: studio.draftShowMedia = checked; contentItem: Text { text: parent.text; color: theme.paper; font.family: "Noto Sans"; font.pixelSize: 13; leftPadding: 30; verticalAlignment: Text.AlignVCenter } }

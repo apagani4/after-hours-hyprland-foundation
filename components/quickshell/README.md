@@ -24,11 +24,11 @@ Tokens live in `Theme.qml`; user-facing choices are loaded through
 draft and applies it atomically; no personal path, host identifier or
 simulated service value is embedded.
 
-The preference schema is version 8. It separates universal appearance,
+The preference schema is version 9. It separates universal appearance,
 background and component choices from the `hardware` object containing local
 monitor image paths. It also stores `desktop.contextualDesk`,
-`desktop.contextualMedia`, the per-monitor application shelf options and the
-opt-in `atlas.previews` flag. Old Phase 06
+`desktop.contextualMedia`, the optional `LivingCanvas` composition, the
+per-monitor application shelf options and the opt-in `atlas.previews` flag. Old Phase 06
 flat JSON and schema-2 JSON are migrated on load. Invalid JSON is copied to a
 `.invalid` sidecar before defaults are atomically restored. Portable profile
 export deliberately clears those local paths.
@@ -66,12 +66,14 @@ visible cards may use one in-memory `ScreencopyView` frame through the
 Quickshell Wayland bridge; frames are not written to disk and disappear with
 Atlas.
 
-`LivingField` is a bottom-layer composition created per monitor but rendered
-only for an empty, non-fullscreen workspace. Its field remains non-interactive
-except for four small direct entries—search, terminal, files and guide—so it
-teaches first use without turning the whole desktop into a click-capture
-overlay. The application shelf has its own restricted Wayland input mask and
-withdraws per monitor during fullscreen.
+`LivingCanvas` is the current optional bottom-layer composition created per
+monitor but rendered only for an empty, non-fullscreen workspace. Its orbit and
+editorial studies use real desktop-entry favorites, direct search/terminal/files/guide
+actions and an inline capability-gated MPRIS instrument. It has no exclusive
+zone, no resident helper and no free-form pixel layout yet. `LivingField`
+remains the reversible fallback when the canvas is disabled. The application
+shelf has its own restricted Wayland input mask and withdraws per monitor
+during fullscreen.
 
 `pigment-room` is the selected Phase 06 environment. `nocturne-field` and
 `nocturne-litho` remain available to the background helper for comparison.

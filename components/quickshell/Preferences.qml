@@ -5,7 +5,7 @@ import Quickshell.Io
 QtObject {
     id: preferences
 
-    readonly property int currentSchema: 8
+    readonly property int currentSchema: 9
     readonly property string sourcePath: {
         var overridePath = Quickshell.env("AFTER_HOURS_PREFERENCES")
         if (overridePath && overridePath.length > 0) return overridePath
@@ -48,6 +48,8 @@ QtObject {
     readonly property bool showWorkspaces: state.components.showWorkspaces
     readonly property bool contextualDesk: state.desktop.contextualDesk
     readonly property bool contextualMedia: state.desktop.contextualMedia
+    readonly property bool canvasEnabled: state.desktop.canvasEnabled
+    readonly property string canvasLayout: state.desktop.canvasLayout
     readonly property bool dockEnabled: state.desktop.dockEnabled
     readonly property bool dockAutoHide: state.desktop.dockAutoHide
     readonly property bool dockShowOpenWindows: state.desktop.dockShowOpenWindows
@@ -99,6 +101,8 @@ QtObject {
             desktop: {
                 contextualDesk: true,
                 contextualMedia: true,
+                canvasEnabled: true,
+                canvasLayout: "orbit",
                 dockEnabled: true,
                 dockAutoHide: false,
                 dockShowOpenWindows: true,
@@ -232,6 +236,8 @@ QtObject {
             desktop: {
                 contextualDesk: boolOr(oldDesktop.contextualDesk, defaults.desktop.contextualDesk),
                 contextualMedia: boolOr(oldDesktop.contextualMedia, defaults.desktop.contextualMedia),
+                canvasEnabled: boolOr(oldDesktop.canvasEnabled, defaults.desktop.canvasEnabled),
+                canvasLayout: oneOf(oldDesktop.canvasLayout, ["orbit", "editorial"], defaults.desktop.canvasLayout),
                 dockEnabled: boolOr(oldDesktop.dockEnabled, defaults.desktop.dockEnabled),
                 dockAutoHide: boolOr(oldDesktop.dockAutoHide, defaults.desktop.dockAutoHide),
                 dockShowOpenWindows: boolOr(oldDesktop.dockShowOpenWindows, defaults.desktop.dockShowOpenWindows),

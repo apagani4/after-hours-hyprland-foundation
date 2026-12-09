@@ -760,6 +760,15 @@ Scope {
 
             Local.LivingField {
                 anchors.fill: parent
+                visible: !root.preferences.canvasEnabled
+                shell: root
+                theme: root.theme
+                monitor: Hyprland.monitorFor(modelData)
+            }
+
+            Local.LivingCanvas {
+                anchors.fill: parent
+                visible: root.preferences.canvasEnabled
                 shell: root
                 theme: root.theme
                 monitor: Hyprland.monitorFor(modelData)
