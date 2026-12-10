@@ -416,6 +416,30 @@ The Noctalia worktree is an experimental foundation, not a new default. It
 must not run beside SwayNC, the existing tray host or the After Hours
 Quickshell process.
 
+## Noctalia creative development — current
+
+- [x] Add three structurally different native Noctalia compositions: Atelier,
+      Tidal and Paper.
+- [x] Add original procedural SVG background pairs and custom palettes without
+      external image dependencies.
+- [x] Run each composition in a disposable XDG profile on the real Wayland
+      session and review full-resolution captures.
+- [x] Exercise native launcher, Settings, widget editor and audio controls.
+- [x] Keep native Noctalia settings authoritative inside the creative preview;
+      retain the JSON adapter as a separate import path.
+- [x] Disable plugin execution and automatic updates for the study, and record
+      the remaining palette-catalog initialization behavior.
+- [x] Compare indicative 20-second RSS, PSS and CPU samples with the restored
+      Quickshell stack, including auxiliary processes.
+- [ ] Complete owner-led keyboard/pointer acceptance and fullscreen review.
+- [ ] Decide whether Paper, another composition or a new direction merits a
+      deeper Noctalia adaptation; do not promote automatically.
+- [ ] Define a public relationship between native Noctalia settings, portable
+      After Hours profiles and future STUDIO integration.
+
+The three compositions are **Functional / Experimental**. Paper is the
+provisional visual lead, not an accepted identity or a new default.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

@@ -16,6 +16,14 @@ own `settings.toml` are the authority; the adapter is not re-run while
 exploring the native Settings or widget editor. This prevents two writers from
 silently undoing each other.
 
+The current creative study extends this rule. `after-hours-atelier.toml`,
+`after-hours-tidal.toml` and `after-hours-paper.toml` are three real,
+structurally different Noctalia compositions. They use original procedural SVG
+wallpapers and palettes stored in the repository, but keep the native Noctalia
+Settings and widget editor authoritative inside the temporary XDG tree. The
+JSON adapter is intentionally skipped for `--creative-set`, so an older bar
+cannot be merged back into the selected composition.
+
 ## Why this base
 
 Noctalia is a native Wayland/OpenGL ES shell rather than a QtQuick shell. Its
@@ -58,6 +66,19 @@ available:
 NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-preview.sh --start
 ```
 
+To run one of the isolated creative compositions:
+
+```sh
+NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-preview.sh \
+  --creative-set paper --start
+```
+
+Valid sets are `atelier`, `tidal` and `paper`. The command copies the
+repository palettes into a temporary profile, disables official and community
+plugin sources, applies the matching original wallpaper pair per detected
+output, and leaves no persistent Noctalia configuration behind. Stop it with
+Ctrl-C and restore the usual shell with the recovery command below.
+
 The command refuses to start beside the repository's Quickshell instance,
 keeps the profile under `/tmp`, and stops only the temporary Noctalia process
 when interrupted. It does not stop or alter SwayNC, Hyprpaper, Hyprland or any
@@ -82,6 +103,12 @@ That makes the configuration safe to validate without silently claiming
 session-wide services. A real Noctalia-only test must explicitly choose one
 notification daemon and one tray host before launch.
 
+Noctalia 5.6 still initializes its local community-palette catalog even when
+plugin sources are disabled and automatic plugin updates are set to `none`.
+The creative preview found no cloned plugin source and executes no community
+plugin, but the catalog behavior remains an upstream runtime detail to review
+before distribution.
+
 ## What is mapped
 
 - bar density, position, clock, workspaces, media, network and motion;
@@ -101,3 +128,9 @@ the normal adapter keeps them opt-in until a monitor-independent layout model
 is approved.
 
 Status: `Experimental` / `Functional adapter`, not `Polished` or `Accepted`.
+
+The creative compositions are `Experimental` / `Functional` for review. Paper
+is the provisional visual lead because its light material, recognizable
+application icons, restrained top bar and content-sized dock formed the
+strongest complete desktop composition in the same live session. This is not
+owner approval and does not change the default shell.

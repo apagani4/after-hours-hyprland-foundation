@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>After Hours Tidal — right study</title>
+  <desc>Original companion seascape abstraction with deep teal, cobalt and saffron light.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#07141f"/><stop offset=".5" stop-color="#123743"/><stop offset="1" stop-color="#0b1c2d"/></linearGradient>
+    <radialGradient id="sun" cx=".77" cy=".26" r=".6"><stop stop-color="#f1c47a" stop-opacity=".78"/><stop offset=".3" stop-color="#d47b5c" stop-opacity=".3"/><stop offset="1" stop-color="#d47b5c" stop-opacity="0"/></radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .2"/></feComponentTransfer><feBlend in="SourceGraphic" mode="overlay"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#sun)"/>
+  <g filter="url(#grain)">
+    <path d="M-100 260 C180 120 410 170 650 330 S1000 570 1260 330 S1600 150 2030 290" fill="none" stroke="#477e88" stroke-width="185" opacity=".35"/>
+    <path d="M-100 330 C200 220 430 270 650 400 S1010 650 1280 400 S1600 250 2020 360" fill="none" stroke="#91c1ad" stroke-width="10" opacity=".46"/>
+    <path d="M-100 850 C220 650 440 710 680 830 S1030 1010 1280 790 S1650 620 2020 740" fill="none" stroke="#d59056" stroke-width="70" opacity=".66"/>
+    <path d="M-100 892 C220 700 450 750 690 870 S1030 1040 1290 820 S1650 670 2020 780" fill="none" stroke="#f2d49b" stroke-width="4" opacity=".7"/>
+    <path d="M1080 -80 C1260 150 1330 280 1260 470 S1160 770 1260 1120" fill="none" stroke="#709dc0" stroke-width="22" opacity=".32"/>
+    <circle cx="1450" cy="240" r="120" fill="#f8d08b" opacity=".36" filter="url(#blur)"/>
+  </g>
+  <g fill="#c7e0d0" opacity=".52"><circle cx="230" cy="140" r="3"/><circle cx="720" cy="190" r="2"/><circle cx="910" cy="94" r="3"/><circle cx="1710" cy="130" r="2"/></g>
+</svg>

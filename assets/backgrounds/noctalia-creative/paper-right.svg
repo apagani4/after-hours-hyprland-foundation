@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>After Hours Paper — right study</title>
+  <desc>Original companion light paper composition with blue ink and warm ochre.</desc>
+  <defs>
+    <linearGradient id="paper" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#e4e9e1"/><stop offset=".58" stop-color="#dae2e0"/><stop offset="1" stop-color="#eee4d5"/></linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="37"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .1"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="36"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#paper)"/>
+  <g filter="url(#grain)">
+    <path d="M-120 300 C190 110 390 120 620 300 S980 540 1220 330 S1580 70 2040 220" fill="none" stroke="#547f88" stroke-width="190" opacity=".34"/>
+    <path d="M-100 970 C190 720 380 730 620 870 S960 1090 1220 850 S1580 620 2050 760" fill="none" stroke="#213a43" stroke-width="122" opacity=".9"/>
+    <path d="M-100 930 C210 700 400 730 630 840 S970 1040 1240 810 S1590 580 2040 720" fill="none" stroke="#d7a05f" stroke-width="42" opacity=".8"/>
+    <circle cx="1510" cy="270" r="145" fill="#dd8d62" opacity=".18" filter="url(#blur)"/>
+  </g>
+  <g fill="none" stroke="#304e53" opacity=".43"><path d="M1450 150 C1570 62 1700 80 1810 174" stroke-width="3"/><path d="M1470 180 C1580 105 1680 112 1785 190" stroke-width="1"/></g>
+</svg>

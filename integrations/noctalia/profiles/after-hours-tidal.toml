@@ -1,0 +1,168 @@
+# Experimental composition B: a cooler, lower bar with a vertical application
+# rail. The structure changes materially from Atelier rather than recolouring it.
+
+[plugins]
+auto_update = "none"
+enabled = []
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Tidal"
+sync_color_scheme = false
+
+[shell]
+setup_wizard_enabled = false
+telemetry_enabled = false
+
+[theme.templates]
+enable_builtin_templates = false
+enable_community_templates = false
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+transition = ["wipe", "fade"]
+transition_duration = 1000
+transition_on_startup = true
+sync_transitions = true
+directory = ""
+directory_light = ""
+directory_dark = ""
+per_monitor_directories = false
+
+[notification]
+enable_daemon = false
+
+[bar]
+order = ["tidal"]
+
+[bar.tidal]
+layer = "top"
+position = "bottom"
+thickness = 40
+background_opacity = 0.94
+compositor_blur = true
+radius = 14
+margin_ends = 14
+margin_edge = 14
+padding = 14
+widget_spacing = 7
+font_scale = 1.02
+font_family = "Fira Sans"
+shadow = true
+reserve_space = true
+capsule = true
+capsule_fill = "surface_container"
+capsule_opacity = 0.74
+capsule_radius = 12.0
+capsule_border = "outline_variant"
+capsule_border_width = 1.0
+hover_highlight = true
+show_tooltip = true
+start = ["workspaces", "active-window"]
+center = ["clock"]
+end = ["media", "notifications", "volume", "control-center", "session"]
+
+[dock]
+enabled = true
+position = "left"
+icon_size = 54
+icon_shadow = true
+main_axis_padding = 18
+cross_axis_padding = 11
+item_spacing = 10
+background_opacity = 0.86
+compositor_blur = true
+radius = 20
+margin_edge = 16
+shadow = true
+show_running = true
+reserve_space = false
+layer = "overlay"
+active_scale = 1.06
+inactive_scale = 0.92
+magnification = false
+active_opacity = 1.0
+inactive_opacity = 0.84
+show_dots = true
+show_instance_count = true
+launcher_position = "start"
+active_monitor_only = false
+
+[desktop_widgets]
+enabled = true
+schema_version = 2
+widget_order = ["tidal_clock", "tidal_visualizer"]
+
+[desktop_widgets.grid]
+visible = false
+cell_size = 16
+major_interval = 4
+
+[desktop_widgets.widget.tidal_clock]
+type = "clock"
+cx = 1600
+cy = 510
+box_width = 0
+box_height = 0
+rotation = 0
+
+[desktop_widgets.widget.tidal_clock.settings]
+clock_style = "analog"
+background = false
+color = "primary"
+font_family = "Fira Sans"
+shadow = true
+circle = true
+show_seconds = false
+
+[desktop_widgets.widget.tidal_visualizer]
+type = "audio_visualizer"
+cx = 1320
+cy = 780
+box_width = 360
+box_height = 96
+rotation = 0
+
+[desktop_widgets.widget.tidal_visualizer.settings]
+background = false
+bands = 28
+mirrored = true
+centered = true
+show_wave = true
+show_when_idle = false
+color_1 = "secondary"
+color_2 = "primary"
+
+[control_center]
+width = 700
+sidebar = "compact"
+sidebar_section = "compact"
+show_shortcut_labels = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+[[control_center.shortcuts]]
+type = "bluetooth"
+[[control_center.shortcuts]]
+type = "notification"
+[[control_center.shortcuts]]
+type = "caffeine"
+[[control_center.shortcuts]]
+type = "session"
+
+[control_center.media]
+show_visualizer = true

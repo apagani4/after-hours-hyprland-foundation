@@ -5,6 +5,23 @@
 [plugins]
 # Keep the disposable study from updating or executing downloaded plugin code.
 auto_update = "none"
+enabled = []
+
+[shell]
+setup_wizard_enabled = false
+telemetry_enabled = false
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
 
 [bar.after-hours]
 thickness = 44

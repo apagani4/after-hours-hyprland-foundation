@@ -12,6 +12,8 @@ Usage: noctalia-preview.sh [--start|--config-only] [--profile PATH]
   --start          launch Noctalia and keep it attached to this command
   --config-only    prepare and validate the profile, then exit (default)
   --profile PATH   use a different TOML overlay instead of the study profile
+  --creative-set NAME
+                   use the real After Hours Atelier, Tidal or Paper study
   --help           show this help
 
 Set NOCTALIA_BIN to an approved Noctalia binary or extracted package path.
@@ -21,14 +23,24 @@ EOF
 repo_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 mode=config-only
 profile="$repo_dir/integrations/noctalia/profiles/after-hours-study.toml"
+creative_set=
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --start) mode=start; shift ;;
         --config-only) mode=config-only; shift ;;
         --profile)
-            [[ $# -eq 2 ]] || { usage >&2; exit 2; }
+            [[ $# -ge 2 ]] || { usage >&2; exit 2; }
             profile=$2
+            shift 2
+            ;;
+        --creative-set)
+            [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+            creative_set=$2
+            case "$creative_set" in
+                atelier|tidal|paper) profile="$repo_dir/integrations/noctalia/profiles/after-hours-$creative_set.toml" ;;
+                *) echo "Unknown creative set: $creative_set" >&2; exit 2 ;;
+            esac
             shift 2
             ;;
         --help|-h) usage; exit 0 ;;
@@ -75,11 +87,34 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$preview_root/config/noctalia/palettes"
-AFTER_HOURS_PREFERENCES="${AFTER_HOURS_PREFERENCES:-$repo_dir/config/personal/preferences.example.json}" \
-    "$repo_dir/scripts/noctalia-adapter.sh" --output "$preview_root/config/noctalia/10-after-hours.toml" >/dev/null
-cp "$repo_dir/integrations/noctalia/palettes/AfterHours.json" \
-    "$preview_root/config/noctalia/palettes/AfterHours.json"
+if [[ -n "$creative_set" ]]; then
+    # Creative studies use native Noctalia configuration as their sole seed.
+    # Keeping the adapter out avoids TOML array merges reintroducing an older
+    # bar alongside the selected composition.
+    printf '# Native Noctalia authority for this isolated creative study.\n' \
+        > "$preview_root/config/noctalia/10-after-hours.toml"
+else
+    AFTER_HOURS_PREFERENCES="${AFTER_HOURS_PREFERENCES:-$repo_dir/config/personal/preferences.example.json}" \
+        "$repo_dir/scripts/noctalia-adapter.sh" --output "$preview_root/config/noctalia/10-after-hours.toml" >/dev/null
+fi
+for palette in "$repo_dir"/integrations/noctalia/palettes/*.json; do
+    cp "$palette" "$preview_root/config/noctalia/palettes/$(basename -- "$palette")"
+done
 cp "$profile" "$preview_root/config/noctalia/90-after-hours-profile.toml"
+
+if [[ -n "$creative_set" ]]; then
+    creative_dir="$repo_dir/assets/backgrounds/noctalia-creative"
+    [[ -d "$creative_dir" ]] || { echo "Creative background directory not found" >&2; exit 1; }
+    cat > "$preview_root/config/noctalia/95-after-hours-creative-wallpaper.toml" <<EOF
+# Temporary absolute path injected only into this disposable preview.
+[wallpaper]
+enabled = true
+directory = "$creative_dir"
+directory_light = "$creative_dir"
+directory_dark = "$creative_dir"
+per_monitor_directories = false
+EOF
+fi
 
 export NOCTALIA_CONFIG_HOME="$preview_root/config"
 export NOCTALIA_STATE_HOME="$preview_root/state"
@@ -104,6 +139,28 @@ if [[ "$mode" == start ]]; then
         "$noctalia_bin" >"$preview_root/noctalia.log" 2>&1 &
         noctalia_pid=$!
         printf 'Started temporary Noctalia parent: %s\n' "$noctalia_pid"
+        if [[ -n "$creative_set" ]]; then
+            creative_dir="$repo_dir/assets/backgrounds/noctalia-creative"
+            left_path="$creative_dir/${creative_set}-left.svg"
+            right_path="$creative_dir/${creative_set}-right.svg"
+            [[ -r "$left_path" && -r "$right_path" ]] || {
+                echo "Creative set files are incomplete: $creative_set" >&2
+                exit 1
+            }
+            for _ in {1..20}; do
+                if NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg status >/dev/null 2>&1; then
+                    break
+                fi
+                sleep 0.25
+            done
+            mapfile -t monitors < <(hyprctl monitors -j | jq -r 'sort_by(.x)[] | .name')
+            [[ "${#monitors[@]}" -gt 0 ]] || { echo "No active monitors detected" >&2; exit 1; }
+            NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[0]}" "$left_path" >/dev/null
+            if [[ "${#monitors[@]}" -gt 1 ]]; then
+                NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[1]}" "$right_path" >/dev/null
+            fi
+            printf 'Applied %s creative wallpaper pair to detected outputs.\n' "$creative_set"
+        fi
         printf 'Press Ctrl-C to stop the temporary shell and restore your previous shell manually.\n'
         while kill -0 "$noctalia_pid" 2>/dev/null; do sleep 1; done
     else

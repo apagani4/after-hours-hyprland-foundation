@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "base": "Paper",
+  "dark": {
+    "primary": "#D58B5B",
+    "on_primary": "#23160F",
+    "secondary": "#9DB4C2",
+    "on_secondary": "#11202A",
+    "tertiary": "#C7B06D",
+    "on_tertiary": "#211C0D",
+    "error": "#D9786C",
+    "on_error": "#2A1311",
+    "surface": "#201E1A",
+    "on_surface": "#F4EBDD",
+    "surface_container": "#312E28",
+    "on_surface_variant": "#C7C0B5",
+    "outline_variant": "#635D54",
+    "shadow": "#0C0B09",
+    "hover": "#413D35",
+    "on_hover": "#FFF8EA",
+    "terminal": {
+      "background": "#201E1A", "foreground": "#F4EBDD", "cursor": "#D58B5B", "cursor_text": "#201E1A", "selection_bg": "#635D54", "selection_fg": "#FFF8EA",
+      "normal": {"black": "#201E1A", "red": "#B9655C", "green": "#8FAA8E", "yellow": "#D58B5B", "blue": "#8EA7B7", "magenta": "#AA8CA4", "cyan": "#7DAEA7", "white": "#D7D0C6"},
+      "bright": {"black": "#635D54", "red": "#D9786C", "green": "#B4CBAE", "yellow": "#E9B878", "blue": "#B4CADD", "magenta": "#C8AFC4", "cyan": "#A4D2C7", "white": "#FFF8EA"}
+    }
+  },
+  "light": {
+    "primary": "#8E4F2A",
+    "on_primary": "#FFF8F1",
+    "secondary": "#426A7C",
+    "on_secondary": "#F2FAFF",
+    "tertiary": "#806B2E",
+    "on_tertiary": "#FFF9E8",
+    "error": "#A4413A",
+    "on_error": "#FFF8F7",
+    "surface": "#F3EEE3",
+    "on_surface": "#28231E",
+    "surface_container": "#E5DDD0",
+    "on_surface_variant": "#655D54",
+    "outline_variant": "#978C7F",
+    "shadow": "#665B50",
+    "hover": "#D9CEC0",
+    "on_hover": "#28231E",
+    "terminal": {
+      "background": "#F3EEE3", "foreground": "#28231E", "cursor": "#8E4F2A", "cursor_text": "#FFF8F1", "selection_bg": "#C7BBAA", "selection_fg": "#28231E",
+      "normal": {"black": "#28231E", "red": "#A95147", "green": "#426A55", "yellow": "#8E4F2A", "blue": "#43657A", "magenta": "#76536E", "cyan": "#326C6C", "white": "#D8D0C6"},
+      "bright": {"black": "#978C7F", "red": "#A4413A", "green": "#2B765B", "yellow": "#A66B36", "blue": "#395B72", "magenta": "#704766", "cyan": "#2C6667", "white": "#28231E"}
+    }
+  }
+}
