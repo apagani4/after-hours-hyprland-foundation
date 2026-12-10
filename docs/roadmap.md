@@ -233,6 +233,23 @@
       Hyprland login.
 - [ ] Decide whether licensed icon/cursor resources justify a separate phase.
 
+## Noctalia foundation — runtime and live validation
+
+- [x] Recover and verify the official CachyOS Noctalia 5.6.0-2.1 package
+      without administrative installation.
+- [x] Persist the approved extracted runtime outside the repository and
+      validate its auxiliary resource tree at launch.
+- [x] Execute the isolated session with duplicate-instance prevention and
+      explicit restoration.
+- [x] Validate the local plugin manifest, real MPRIS states, artwork, compact
+      and expanded layouts, and the appearance picker surface.
+- [x] Validate a synthetic fullscreen transition and record the absence of
+      physical input tooling without claiming pointer acceptance.
+- [ ] Perform owner-presence pointer acceptance for the picker and a real
+      daily-player test.
+- [ ] Repeat controlled long-window memory measurements before daily-use or
+      gaming claims.
+
 ## Product & Experience Rethink — current direction
 
 - [x] Preserve a reversible starting tag at `b2a946c` before changing the

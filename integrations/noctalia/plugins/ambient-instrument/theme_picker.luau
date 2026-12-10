@@ -6,6 +6,6 @@ barWidget.render(ui.button({
   variant = "ghost",
   tooltip = "After Hours themes",
   onClick = function()
-    noctalia.togglePanel("after-hours/ambient-instrument:theme_picker")
+    noctalia.togglePanel("after-hours/ambient-instrument:theme_picker_panel")
   end,
 }))

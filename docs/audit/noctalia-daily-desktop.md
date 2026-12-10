@@ -1,105 +1,138 @@
-# Auditoría — Noctalia daily desktop
+# Auditoría — Noctalia live validation
 
 ## Alcance
 
 Esta intervención continúa sobre la base aislada de Noctalia 5.6 y no cambia
-el shell histórico ni el inicio de sesión. El objetivo fue reducir la fricción
-de prueba, añadir una interacción de apariencia pequeña y profundizar el
-widget MPRIS sin abrir un segundo sistema de preferencias.
+el shell histórico ni el inicio de sesión. El objetivo fue recuperar un
+runtime oficial persistente, ejecutar la sesión real, validar el selector y
+el widget MPRIS y medir el coste visible sin abrir un segundo sistema de
+preferencias.
 
 ## Cambios evaluables
 
-- `scripts/noctalia-session.sh` puede registrar una vez un runtime aprobado
-  (`runtime PATH`) en estado XDG privado. El runtime no se copia, descarga ni
-  instala. `start` y `restore` siguen siendo explícitos y en primer plano.
+- `scripts/noctalia-session.sh` registra un runtime aprobado (`runtime PATH`)
+  en estado XDG privado y comprueba versión, ejecutable y recursos auxiliares.
+  `start` y `restore` siguen siendo explícitos y en primer plano.
 - El overlay aislado activa el plugin local y le entrega la raíz de la
-  biblioteca artística fuera del repositorio runtime. No se incluyen rutas de
-  la máquina en archivos distribuibles.
+  biblioteca artística fuera del runtime. No se incluyen rutas de la máquina
+  en archivos distribuibles.
 - `ambient-instrument` ofrece `compact_mode` además de su composición
-  expandida, mantiene artwork local y usa únicamente el modelo MPRIS real de
-  Noctalia.
-- El plugin añade un control de barra y un panel `theme_picker`. El panel
-  aplica solo paleta, modo claro/oscuro y wallpaper por salida; Settings,
+  expandida, artwork local y el modelo MPRIS real de Noctalia. Se añadió un
+  publisher MPRIS local de prueba, sin red ni perfil de usuario, para cubrir
+  reproducción, pausa, cambio de pista, portada y estado vacío.
+- El plugin añade un control de barra y un panel `theme_picker_panel`. El
+  panel aplica solo paleta, modo claro/oscuro y wallpaper por salida; Settings,
   widgets, favoritos y disposición permanecen intactos.
-- Los cuatro perfiles incorporan el control de apariencia, y el preview
-  aislado carga el plugin local solo para los creative sets.
+- Se corrigió el conflicto real entre el widget `theme_picker` y el panel con
+  el mismo ID local. La carga posterior informa tres entradas sin el aviso de
+  duplicado.
 
-## Decisiones
+## Runtime recuperado
 
-Se eligió un panel/plugin pequeño frente a otro configurador y frente a
-modificar el runtime. Noctalia 5.6 documenta paneles declarativos, controles
-interactivos, `mediaPlayer()`, `outputs()`, `setWallpaper()` y ejecución de
-argumentos directos. El plugin usa la API nativa para wallpaper. Como el API
-de plugin no ofrece escritura genérica de configuración, la aplicación de
-paleta y modo usa el comando explícito `noctalia msg config-set` con valores
-de un catálogo fijo, sin entrada shell del usuario.
-
-El selector es una herramienta de apariencia, no un editor de layouts. La
-separación evita que dos autores escriban simultáneamente sobre Settings y
-conserva las preferencias del usuario.
+El paquete oficial CachyOS `5.6.0-2.1` `x86_64_v4` se descargó sin sudo, se
+comparó con el SHA-256 publicado, se verificó con la keyring de CachyOS y se
+extrajo conservando `usr/bin` y `usr/share`. El runtime vive en el área de
+datos XDG del usuario, no está en Git y no fue instalado mediante pacman.
+La referencia reproducible está en
+`docs/decisions/0031-noctalia-runtime-live-validation.md`.
 
 ## Validación realizada
 
-- `bash -n` sobre los launchers modificados.
-- `luac -p` sobre los tres scripts Luau del plugin.
-- Parseo TOML de todos los perfiles y del manifiesto del plugin con
-  `tomllib`.
-- Parseo JSON de traducciones.
-- `tests/validate.sh` pasó.
-- `git diff --check` pasó.
-- `status` del launcher muestra estado privado, runtime registrado y procesos
-  sin iniciar Noctalia.
-- Se comprobó que Hyprland 0.57.2 está activo, que no hay una instancia
-  Noctalia instalada/encontrada y que `playerctl -l` no ofrece un reproductor
-  disponible para esta intervención.
+- Registro persistente, `status`, inicio foreground, detección de instancia
+  duplicada y `restore` fueron ejecutados con el runtime extraído.
+- La carga real informó `after-hours/ambient-instrument` 0.2.0 con tres
+  entradas y hot-reload sin errores de Luau observables en el log.
+- Se abrió el selector real mediante IPC. Las previews locales cargaron en
+  Observatory y Paper; se comprobó la aplicación de Paper y la restauración
+  de Observatory usando los comandos de configuración y wallpaper que el
+  panel invoca, con valores fijos y argumentos directos, sin shell.
+- El fixture MPRIS local publicó metadata y portada mediante D-Bus. Se
+  capturaron reproducción, pausa, cambio de pista, modo compacto, modo
+  expandido, ausencia de reproductor y ocultación `hide_when_idle`.
+- Una ventana Firefox sintética alcanzó `fullscreen=2` en DP-1 y volvió a
+  `fullscreen=0`; la barra/dock no se dibujaron sobre el contenido fullscreen.
+- Dos terminales sintéticas alcanzaron simultáneamente `fullscreen=2`, una en
+  cada monitor, y después se cerraron mediante la acción normal del
+  compositor; ambas capturas muestran que las superficies de Noctalia no se
+  superponen.
+- Se usaron ventanas y contenido de demostración, sin cuentas, historial ni
+  datos privados. No se modificaron paquetes, PAM, Hyprland persistente,
+  GTK, Qt, GNOME, KDE, seguridad ni login.
 
-## Pruebas no declaradas como realizadas
+## Medición preliminar
 
-El runtime CachyOS 5.6.0-2.1 utilizado en la misión anterior ya no está en el
-host y `noctalia` no está instalado. Por tanto no se han declarado como
-realizadas en esta misión las siguientes pruebas: arranque real, carga del
-plugin 0.2.0, interacción por puntero del selector, edición de widgets,
-reproductor local cotidiano, fullscreen, segundo monitor o captura visual.
-Las capturas de la misión anterior siguen siendo evidencia de la versión
-anterior y no del selector nuevo.
+Con `CLK_TCK=100`, 16 CPUs lógicas y una ventana de 10 s, el proceso Noctalia
+único quedó aproximadamente en:
 
-No se instalaron dependencias ni se tocaron configuraciones administrativas,
-Hyprland persistente, GTK, Qt, GNOME, KDE, Firefox, seguridad, PAM o login.
+- Reposo, widget oculto: 4.3–4.4% de un núcleo lógico, 0.269–0.275% de la
+  capacidad total, RSS 277860–278968 KiB, PSS 152941–154050 KiB.
+- Reproductor MPRIS y widget visible: 9.4% de un núcleo lógico, 0.588% de la
+  capacidad total, RSS 369456 KiB, PSS 244530 KiB.
+
+Son muestras de esta sesión y no una comparación controlada con la shell
+histórica. El aumento coincide con la carga de artwork/texturas y debe
+investigarse antes de afirmar una mejora de gaming o de memoria.
+
+## Limitaciones
+
+No se validó autenticación, bloqueo, suspensión, cierre de sesión ni apagado.
+No se ejecutó ningún juego real, no se desconectó ningún monitor y no se
+realizó aceptación física de teclado o puntero. Las pruebas fullscreen y de
+multimonitor son IPC/ventanas sintéticas. La aplicación del selector se validó
+por su superficie real y por sus comandos subyacentes; el clic físico en
+`Use` sigue pendiente del propietario.
+
+La ausencia inicial del reproductor en la barra se resolvió mediante la
+preferencia nativa `widget.media.hide_when_no_media = true`; el estado vacío
+de `ambient-instrument` sigue siendo visible cuando `hide_when_idle` está
+desactivado y puede ocultarse desde la configuración del widget.
 
 ## Clasificación
 
-- Registro y recuperación del runtime: **Functional / Experimental**.
-- `ambient-instrument` compacto: **Functional / Experimental**; su estado
-  real con MPRIS fue probado en la misión anterior con una fuente sintética
-  local, no con un reproductor diario instalado.
-- Selector visual: **Experimental**; falta carga en Noctalia 5.6 y aceptación
-  física.
+- Registro, recursos y recuperación del runtime: **Functional / Experimental**.
+- `ambient-instrument` compacto y expandido: **Functional / Experimental**;
+  probado con un publicador MPRIS local controlado, no con un reproductor
+  cotidiano del propietario.
+- Selector visual: **Functional / Experimental**; superficie, previews y
+  persistencia fueron ejecutadas, pero la aceptación física permanece abierta.
 - Temas y composición: **Experimental / Functional**, no `Polished` ni
   `Accepted`.
 
-## Pendiente prioritario
+## Evidencias
 
-Con un runtime aprobado disponible, ejecutar:
+Las capturas completas y seguras están en:
+
+`/tmp/after-hours-previews/noctalia-live-validation/`
+
+Selección recomendada:
+
+1. `06-desktop-safe-demo-clean.png` — barra, dock y aplicaciones sintéticas.
+2. `16-theme-picker-observatory-restored.png` — selector real en contexto.
+3. `15-theme-picker-paper-applied.png` — cambio visual Paper con widget MPRIS.
+4. `19-ambient-mpris-restored.png` — composición musical expandida con datos
+   MPRIS controlados.
+
+`08-fullscreen-synthetic.png` y `09-fullscreen-recovered.png` documentan el
+recorrido fullscreen; el primero es deliberadamente una ventana sintética
+sin contenido privado. `21-fullscreen-both-dp1.png` y
+`22-fullscreen-both-dp3.png` documentan la prueba simultánea por monitor.
+
+## Reversión y siguiente prueba
 
 ```sh
-./scripts/noctalia-session.sh runtime /path/to/noctalia
 ./scripts/noctalia-session.sh start --theme observatory
-noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker
-```
-
-Comprobar el selector con puntero, aplicar una apariencia y verificar que
-widgets/favoritos quedan intactos; probar `compact_mode` con MPRIS real;
-capturar escritorio vacío, aplicaciones abiertas, selector y fullscreen por
-monitor; después pulsar Ctrl-C y confirmar la restauración.
-
-## Reversión
-
-Detener el proceso foreground con Ctrl-C o ejecutar:
-
-```sh
 ./scripts/noctalia-session.sh restore
 ```
 
-El estado nativo aislado puede respaldarse con `backup` y el plugin se puede
-desactivar retirando su entrada de la configuración aislada. No se habilitó
-ninguna unidad de login y no se hizo push.
+El primer comando se ejecuta en foreground y el segundo restaura el shell
+detectado antes de la sesión. Noctalia no se habilitó al login. La siguiente
+aceptación prioritaria es que el propietario pulse `Use` con el puntero,
+compruebe que widgets y favoritos permanecen intactos y confirme el uso con
+un reproductor diario. La shell histórica y Waybar siguen disponibles.
+
+## Estado
+
+La intervención consiguió recuperar el ciclo real de desarrollo y corrigió
+un fallo de carga que la validación estática no podía detectar. El runtime y
+las aportaciones son utilizables para una sesión experimental, pero no se
+declaran una sustitución diaria aceptada ni una mejora de gaming.

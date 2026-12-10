@@ -39,10 +39,19 @@ Noctalia at login:
 ./scripts/noctalia-session.sh start --theme observatory
 ```
 
-`runtime` validates 5.6.x once and remembers only that executable path in the
-private state directory. It does not copy, install or download a runtime. If
-the approved extracted runtime is removed, `status` reports the stale path and
-the next `start` fails safely until a new explicit path is registered.
+`runtime` validates 5.6.x and the adjacent Noctalia resource tree once, then
+remembers only that executable path in the private state directory. It does
+not copy, install or download a runtime. If the approved extracted runtime or
+its resources are removed, the next `start` fails safely until a new explicit
+path is registered.
+
+For the live validation on CachyOS, the approved source was the official
+Noctalia `5.6.0-2.1` `x86_64_v4` package. Its published SHA-256 was checked
+against the downloaded archive and its CachyOS signature was verified before
+extracting it as an unprivileged user. The extracted tree must retain both
+`usr/bin/noctalia` and `usr/share/noctalia`; the package is not committed to
+this repository. The exact recovery record is in
+`docs/decisions/0031-noctalia-runtime-live-validation.md`.
 
 The command runs in the foreground. Ctrl-C stops only the recorded Noctalia
 process, closes the temporary ownership window and restores the After Hours
@@ -63,7 +72,7 @@ palette, shell mode and wallpaper; it does not replace favorites, widgets or
 layout. Open it from the bar or with:
 
 ```sh
-noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker
+noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker_panel
 ```
 
 During this session Noctalia owns its notification daemon and its shell

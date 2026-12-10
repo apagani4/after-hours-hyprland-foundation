@@ -45,7 +45,7 @@ id = "theme_picker"
 entry = "theme_picker.luau"
 
 [[panel]]
-id = "theme_picker"
+id = "theme_picker_panel"
 entry = "theme_picker_panel.luau"
 width = 560
 height = "content"

@@ -59,8 +59,15 @@ local function validAsset(path)
   return path ~= "" and path ~= nil
 end
 
+local function tomlString(value)
+  local text = tostring(value):gsub("\\", "\\\\"):gsub('"', '\\"')
+  return '"' .. text .. '"'
+end
+
 local function applyConfig(theme, key, value, nextStep)
-  noctalia.runAsync({ "noctalia", "msg", "config-set", key, "'" .. value .. "'" }, function(result)
+  -- Values come from the fixed theme table and are passed as argv, never
+  -- interpolated into a shell command.
+  noctalia.runAsync({ "noctalia", "msg", "config-set", key, tomlString(value) }, function(result)
     if result.exitCode ~= 0 then
       noctalia.notifyError("Theme not applied", result.stderr ~= "" and result.stderr or ("Could not set " .. key))
       return
@@ -69,25 +76,51 @@ local function applyConfig(theme, key, value, nextStep)
   end)
 end
 
-local function applyWallpaper(theme)
+local function applyWallpapers(theme, done)
   local outputs = noctalia.outputs()
   table.sort(outputs, function(a, b) return a.x < b.x end)
+  if #outputs == 0 then
+    noctalia.notifyError("Theme not applied", "No active output was available for the wallpaper.")
+    return
+  end
+  local pending = #outputs
+  local failed = false
   for index, output in ipairs(outputs) do
     local filename = #outputs == 1 and theme.single or (index == 1 and theme.left or theme.right)
     local path = asset(filename)
-    if validAsset(path) then noctalia.setWallpaper(output.name, path) end
+    if not validAsset(path) then
+      failed = true
+      pending = pending - 1
+    else
+      -- Fixed repository-owned paths are passed as argv; no shell is involved.
+      noctalia.runAsync({ "noctalia", "msg", "wallpaper-set", output.name, path }, function(result)
+        if result.exitCode ~= 0 then failed = true end
+        pending = pending - 1
+        if pending == 0 then
+          if failed then
+            noctalia.notifyError("Theme not applied", "The wallpaper could not be applied; the existing palette was preserved.")
+          else
+            done()
+          end
+        end
+      end)
+    end
+  end
+  if pending == 0 and failed then
+    noctalia.notifyError("Theme not applied", "The wallpaper could not be resolved; the existing palette was preserved.")
   end
 end
 
 function applyTheme(index)
   local theme = themes[index]
   if theme == nil then return end
-  applyWallpaper(theme)
-  applyConfig(theme, "theme.mode", theme.mode, function()
-    applyConfig(theme, "theme.source", "custom", function()
-      applyConfig(theme, "theme.custom_palette", theme.palette, function()
-        noctalia.notify("Appearance changed", theme.label .. " is active. Layout and widgets were preserved.")
-        render()
+  applyWallpapers(theme, function()
+    applyConfig(theme, "theme.mode", theme.mode, function()
+      applyConfig(theme, "theme.source", "custom", function()
+        applyConfig(theme, "theme.custom_palette", theme.palette, function()
+          noctalia.notify("Appearance changed", theme.label .. " is active. Layout and widgets were preserved.")
+          render()
+        end)
       end)
     end)
   end)

@@ -134,6 +134,17 @@ EOF
             exit 3
             ;;
     esac
+    local runtime_prefix
+    runtime_prefix=$(CDPATH= cd -- "$(dirname -- "$runtime_path")/.." && pwd)
+    [[ -d "$runtime_prefix/share/noctalia/assets" ]] || {
+        echo "Noctalia resources are missing beside $runtime_path: $runtime_prefix/share/noctalia/assets" >&2
+        echo 'Register an extracted package root that preserves /usr/share/noctalia.' >&2
+        exit 3
+    }
+    [[ -r "$runtime_prefix/share/noctalia/assets/translations/en.json" ]] || {
+        echo "Noctalia resource validation failed: English translations are missing beside $runtime_path." >&2
+        exit 3
+    }
     printf '%s\n' "$version"
 }
 
