@@ -416,6 +416,32 @@ The Noctalia worktree is an experimental foundation, not a new default. It
 must not run beside SwayNC, the existing tray host or the After Hours
 Quickshell process.
 
+## Noctalia foundation consolidation — current
+
+- [x] Add a persistent, isolated launcher with runtime/version validation,
+      locking, backups, native-settings preservation and one-command recovery.
+- [x] Make ownership explicit for the temporary notification daemon,
+      wallpaper, SwayNC and the historical shell; restore only what was
+      detected before launch.
+- [x] Add the original, lazy `after-hours/ambient-instrument` desktop widget
+      using Noctalia's native MPRIS model and local artwork only.
+- [x] Place one widget instance per detected output without encoding monitor
+      names or geometry in the distributable configuration.
+- [x] Validate Paper and Atelier live with the extracted CachyOS 5.6 runtime,
+      including safe captures of the desktop, launcher, audio controls,
+      Settings and widget editor.
+- [x] Validate native export, seed-theme backup/switch and descriptor-lock
+      release during shell recovery.
+- [ ] Complete owner-led keyboard/pointer acceptance and a real MPRIS player
+      test; IPC openings are not human acceptance.
+- [ ] Review fullscreen/hotplug and broader service ownership before any
+      promotion beyond the experimental branch.
+- [ ] Define the long-term relationship between portable STUDIO profiles and
+      Noctalia-native Settings without introducing two active writers.
+
+This foundation is **Functional / Experimental**. It is not a new default and
+does not resolve the historical Qt/Quickshell build-runtime mismatch.
+
 ## Noctalia creative development — current
 
 - [x] Add three structurally different native Noctalia compositions: Atelier,

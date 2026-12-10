@@ -5,10 +5,11 @@ Hours. It does not replace the Quickshell shell, install Noctalia, or change
 the active session.
 
 The adapter treats the existing After Hours JSON preferences (schema 11) as
-the source of truth and renders a Noctalia `config.toml` plus a custom palette
-from that state. It is intentionally one-way: Noctalia's settings UI is not a
-second After Hours preference store. Until a migration is approved, the
-existing STUDIO remains authoritative for the portable project.
+an import source and renders a Noctalia `config.toml` plus a custom palette
+from that state. It is intentionally one-way. The portable project still
+uses STUDIO as its authority, while the isolated foundation session below
+uses Noctalia's native Settings as its sole live authority. The two writers
+must not be run against the same XDG tree.
 
 The graphical study uses `profiles/after-hours-study.toml` as a native
 Noctalia overlay. Inside the disposable preview, that TOML plus Noctalia's
@@ -23,6 +24,40 @@ wallpapers and palettes stored in the repository, but keep the native Noctalia
 Settings and widget editor authoritative inside the temporary XDG tree. The
 JSON adapter is intentionally skipped for `--creative-set`, so an older bar
 cannot be merged back into the selected composition.
+
+## Persistent isolated foundation session
+
+For a repeatable, reversible live test, use `scripts/noctalia-session.sh`.
+It accepts the already inspected Noctalia 5.6.x runtime, creates a persistent
+but isolated profile under the user's XDG state directory, and never enables
+Noctalia at login:
+
+```sh
+NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-session.sh start --theme paper
+```
+
+The command runs in the foreground. Ctrl-C stops only the recorded Noctalia
+process, closes the temporary ownership window and restores the After Hours
+shell/services detected before launch. The explicit recovery form is:
+
+```sh
+NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-session.sh restore
+```
+
+Useful operations are `status`, `backup`, `export --output FILE`, and
+`theme atelier|tidal|paper`. Theme switching backs up the isolated tree and
+replaces only the seed profile; native `settings.toml`, widget placement and
+other Settings changes remain separate. The session generates its small
+runtime overlay outside the repository, places the original local ambient
+widget per detected output, and applies the selected original wallpaper pair.
+
+During this session Noctalia owns its notification daemon and its shell
+surfaces. The historical Quickshell, Hyprpaper, SwayNC and Waybar processes
+are restored according to the ownership recorded before launch. This is a
+temporary ownership policy, not a login migration. The local
+`after-hours/ambient-instrument` plugin is original After Hours code; it is
+loaded only by this opt-in session and reads the native MPRIS model without a
+second media daemon.
 
 ## Why this base
 
@@ -97,11 +132,11 @@ names in a non-Plasma session. A future migration must stop the old shell,
 SwayNC and conflicting tray host together, start Noctalia once, and retain
 Waybar as recovery. This branch does not automate that migration.
 
-The generated profile leaves wallpaper ownership to the existing wallpaper
-path and disables Noctalia's notification daemon during the first review.
-That makes the configuration safe to validate without silently claiming
-session-wide services. A real Noctalia-only test must explicitly choose one
-notification daemon and one tray host before launch.
+The older preview command leaves wallpaper ownership to the existing path and
+disables Noctalia's notification daemon. The foundation session is different:
+it explicitly stops the previously detected After Hours owners and lets
+Noctalia own its notification service for the duration of the test. This
+separation prevents an apparently working but duplicated session stack.
 
 Noctalia 5.6 still initializes its local community-palette catalog even when
 plugin sources are disabled and automatic plugin updates are set to `none`.
@@ -127,7 +162,9 @@ The study profile enables desktop widgets only inside its isolated preview;
 the normal adapter keeps them opt-in until a monitor-independent layout model
 is approved.
 
-Status: `Experimental` / `Functional adapter`, not `Polished` or `Accepted`.
+Status: foundation launcher and local plugin are `Functional` / `Experimental`;
+the visual compositions remain `Experimental` and are not `Polished` or
+`Accepted`.
 
 The creative compositions are `Experimental` / `Functional` for review. Paper
 is the provisional visual lead because its light material, recognizable

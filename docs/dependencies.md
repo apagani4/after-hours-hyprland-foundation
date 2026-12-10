@@ -163,6 +163,29 @@ not all present, so the proposed local Quickshell rebuild was not started.
   application boundaries. The profile intentionally does not write global
   `settings.ini` or GSettings state.
 
+## Noctalia foundation consolidation
+
+- The approved test runtime is the extracted official CachyOS Noctalia
+  `5.6.0-2.1`; it was not installed and no package transaction was run.
+- `scripts/noctalia-session.sh` uses only shell tools already required by the
+  repository plus `jq`, which is already used by the background helper. It
+  validates the runtime version, creates an isolated XDG tree, and does not
+  enable a login unit.
+- The local `ambient-instrument` contribution is a Noctalia plugin using the
+  documented plugin API and native MPRIS model. It starts no media daemon and
+  does not fetch remote artwork.
+- During the opt-in test Noctalia owns notifications and its own bar, dock,
+  wallpaper and desktop-widget surfaces. The launcher stops the previously
+  detected After Hours Quickshell/Waybar, Hyprpaper and SwayNC owners and
+  restores them after exit. Noctalia and SwayNC are not intentionally run
+  together in this path.
+- Noctalia still initializes its local community palette catalog even with
+  plugin sources disabled and automatic updates disabled. No community plugin
+  was cloned or executed.
+- Native Noctalia Settings remains authoritative inside the isolated tree.
+  The existing JSON adapter is an explicit import path only; it is not run
+  concurrently with native Settings.
+
 ## Product & Experience Rethink
 
 - Noctalia, Dux/DankMaterialShell, AGS/Astal, Eww or another shell framework

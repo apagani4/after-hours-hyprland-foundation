@@ -15,3 +15,10 @@ Noctalia runtime as an external dependency.
 
 The palette and TOML adapter in this directory are original After Hours work.
 No upstream visual identity is presented as After Hours artwork.
+
+The local `plugins/ambient-instrument` directory is original After Hours Lua
+and metadata, licensed MIT as declared in its `plugin.toml`. It uses Noctalia's
+documented plugin API and native MPRIS model; it does not vendor Noctalia
+source, community plugins, fonts, icons or artwork. Its media artwork path is
+restricted to local `file://` resources and remote artwork is not fetched by
+the widget.

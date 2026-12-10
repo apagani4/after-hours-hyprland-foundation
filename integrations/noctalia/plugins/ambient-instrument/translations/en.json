@@ -1,0 +1,6 @@
+{
+  "settings.show_seconds.label": "Show seconds",
+  "settings.show_seconds.description": "Keep the clock readable without adding a moving second hand by default.",
+  "settings.show_media.label": "Show media when active",
+  "settings.show_media.description": "Use the real MPRIS player as the lower line of the composition."
+}

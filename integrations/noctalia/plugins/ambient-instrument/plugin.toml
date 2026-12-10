@@ -1,0 +1,27 @@
+id = "after-hours/ambient-instrument"
+name = "After Hours Ambient Instrument"
+version = "0.1.0"
+plugin_api = 51
+author = "After Hours"
+license = "MIT"
+icon = "vinyl"
+description = "A quiet desktop composition built from the real clock and active MPRIS player."
+tags = ["desktop", "media", "ambient"]
+
+[[desktop_widget]]
+id = "scene"
+entry = "scene.luau"
+
+  [[desktop_widget.setting]]
+  key = "show_seconds"
+  type = "bool"
+  label_key = "settings.show_seconds.label"
+  description_key = "settings.show_seconds.description"
+  default = false
+
+  [[desktop_widget.setting]]
+  key = "show_media"
+  type = "bool"
+  label_key = "settings.show_media.label"
+  description_key = "settings.show_media.description"
+  default = true
