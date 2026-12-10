@@ -21,3 +21,12 @@ SVG compositions with irregular displaced brush forms, transparent pigment
 layers, restrained grain and complementary left/right framing. The SVG files
 are editable sources and the PNG files are raster exports. No third-party
 images, fonts or traced artwork are used.
+
+## Noctalia creative study — Observatory
+
+`backgrounds/noctalia-creative/observatory-single.jpg`,
+`observatory-left.jpg` and `observatory-right.jpg` are local crops of NASA's
+2016 Black Marble Earth-at-night image. The source is public-domain U.S.
+government imagery; the crop and JPEG export are original project processing.
+The exact URL, attribution and modification notes are recorded in
+`observatory.SOURCES.md` beside the files.

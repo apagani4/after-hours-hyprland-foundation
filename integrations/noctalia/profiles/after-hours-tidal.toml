@@ -27,6 +27,14 @@ sync_color_scheme = false
 setup_wizard_enabled = false
 telemetry_enabled = false
 
+[shell.shadow]
+alpha = 0.26
+
+[shell.panel]
+transparency_mode = "soft"
+borders = true
+shadow = true
+
 [theme.templates]
 enable_builtin_templates = false
 enable_community_templates = false
@@ -72,7 +80,7 @@ capsule_border = "outline_variant"
 capsule_border_width = 1.0
 hover_highlight = true
 show_tooltip = true
-start = ["workspaces", "active-window"]
+start = ["workspaces", "active_window"]
 center = ["clock"]
 end = ["media", "notifications", "volume", "control-center", "session"]
 
@@ -166,3 +174,11 @@ type = "session"
 
 [control_center.media]
 show_visualizer = true
+
+[widget.media]
+artist_first = true
+peek = true
+peek_delay_ms = 120
+art_size = 22
+hide_when_no_media = true
+hide_when_idle = true

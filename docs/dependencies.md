@@ -186,6 +186,18 @@ not all present, so the proposed local Quickshell rebuild was not started.
   The existing JSON adapter is an explicit import path only; it is not run
   concurrently with native Settings.
 
+## Noctalia art and extensions
+
+- The Observatory study adds no runtime package. Its three JPEG wallpapers are
+  local crops of NASA's public-domain 2016 Black Marble image; provenance and
+  modifications are recorded beside the assets.
+- `ambient-instrument` remains an original local Noctalia plugin. It uses the
+  native MPRIS model and declarative widget API; it does not add a media daemon,
+  remote artwork downloader or audio analyzer.
+- GraphicsMagick was used only as an already-installed offline asset export
+  tool during this study. It is not a runtime dependency or an installation
+  requirement.
+
 ## Product & Experience Rethink
 
 - Noctalia, Dux/DankMaterialShell, AGS/Astal, Eww or another shell framework

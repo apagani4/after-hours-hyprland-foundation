@@ -4,6 +4,7 @@
 *.jpeg
 *.webp
 !assets/backgrounds/*.png
+!assets/backgrounds/noctalia-creative/*.jpg
 .env
 config/personal/local*
 config/hardware/*.lua

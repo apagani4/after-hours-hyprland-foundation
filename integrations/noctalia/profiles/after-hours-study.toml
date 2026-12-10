@@ -11,6 +11,14 @@ enabled = []
 setup_wizard_enabled = false
 telemetry_enabled = false
 
+[shell.shadow]
+alpha = 0.28
+
+[shell.panel]
+transparency_mode = "soft"
+borders = true
+shadow = true
+
 [[plugins.source]]
 name = "official"
 kind = "git"
@@ -156,3 +164,11 @@ background_padding = 16.0
 show_events = false
 show_week_numbers = false
 show_events_location = false
+
+[widget.media]
+artist_first = true
+peek = true
+peek_delay_ms = 120
+art_size = 22
+hide_when_no_media = true
+hide_when_idle = true

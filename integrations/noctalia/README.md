@@ -18,12 +18,14 @@ exploring the native Settings or widget editor. This prevents two writers from
 silently undoing each other.
 
 The current creative study extends this rule. `after-hours-atelier.toml`,
-`after-hours-tidal.toml` and `after-hours-paper.toml` are three real,
+`after-hours-tidal.toml`, `after-hours-paper.toml` and
+`after-hours-observatory.toml` are four real,
 structurally different Noctalia compositions. They use original procedural SVG
-wallpapers and palettes stored in the repository, but keep the native Noctalia
-Settings and widget editor authoritative inside the temporary XDG tree. The
-JSON adapter is intentionally skipped for `--creative-set`, so an older bar
-cannot be merged back into the selected composition.
+wallpapers, a public-domain photographic crop and palettes stored in the
+repository, but keep the native Noctalia Settings and widget editor
+authoritative inside the temporary XDG tree. The JSON adapter is intentionally
+skipped for creative profiles, so an older bar cannot be merged back into the
+selected composition.
 
 ## Persistent isolated foundation session
 
@@ -45,7 +47,7 @@ NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-session.sh restore
 ```
 
 Useful operations are `status`, `backup`, `export --output FILE`, and
-`theme atelier|tidal|paper`. Theme switching backs up the isolated tree and
+`theme atelier|tidal|paper|observatory`. Theme switching backs up the isolated tree and
 replaces only the seed profile; native `settings.toml`, widget placement and
 other Settings changes remain separate. The session generates its small
 runtime overlay outside the repository, places the original local ambient
@@ -108,7 +110,7 @@ NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-preview.sh \
   --creative-set paper --start
 ```
 
-Valid sets are `atelier`, `tidal` and `paper`. The command copies the
+Valid sets are `atelier`, `tidal`, `paper` and `observatory`. The command copies the
 repository palettes into a temporary profile, disables official and community
 plugin sources, applies the matching original wallpaper pair per detected
 output, and leaves no persistent Noctalia configuration behind. Stop it with

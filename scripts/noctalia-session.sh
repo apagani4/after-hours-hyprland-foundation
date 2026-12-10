@@ -19,7 +19,7 @@ Commands:
   export [--output PATH]   export merged Noctalia settings without credentials
 
 Options:
-  --theme NAME             atelier, tidal or paper (start defaults to paper)
+  --theme NAME             atelier, tidal, paper or observatory (start defaults to paper)
   --runtime PATH           approved Noctalia binary; also accepts NOCTALIA_BIN
   --fresh                  create the isolated profile if absent; never deletes an existing one
   --help                   show this help
@@ -69,7 +69,7 @@ while [[ $# -gt 0 ]]; do
             export_path=$2
             shift 2
             ;;
-        atelier|tidal|paper)
+        atelier|tidal|paper|observatory)
             [[ "$command_name" == theme ]] || { usage >&2; exit 2; }
             theme=$1
             shift
@@ -80,8 +80,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$theme" in
-    atelier|tidal|paper) ;;
-    *) echo "Unknown theme: $theme (use atelier, tidal or paper)." >&2; exit 2 ;;
+    atelier|tidal|paper|observatory) ;;
+    *) echo "Unknown theme: $theme (use atelier, tidal, paper or observatory)." >&2; exit 2 ;;
 esac
 
 mkdir_state() {
@@ -130,6 +130,10 @@ with_xdg() {
     export XDG_DATA_HOME="$data_home"
     export XDG_CACHE_HOME="$cache_home"
     export XDG_DATA_DIRS="$(dirname -- "$(dirname -- "$runtime_path")")/share:/usr/local/share:/usr/share"
+    # The local plugin invokes Noctalia's documented IPC CLI for transport
+    # controls. Make an explicitly supplied extracted runtime discoverable
+    # without changing the user's login environment or installing a wrapper.
+    export PATH="$(dirname -- "$runtime_path"):$PATH"
 }
 
 atomic_copy() {
@@ -337,7 +341,15 @@ apply_theme_wallpapers() {
     [[ "$monitor_count" -gt 0 ]] || return 1
     for index in $(seq 0 $((monitor_count - 1))); do
         name=$(jq -r ".[$index].name" <<<"$monitors_json")
-        if [[ "$monitor_count" -eq 1 || "$index" -eq 0 ]]; then
+        if [[ "$theme" == observatory ]]; then
+            if [[ "$monitor_count" -eq 1 ]]; then
+                path="$background_dir/observatory-single.jpg"
+            elif [[ "$index" -eq 0 ]]; then
+                path="$background_dir/observatory-left.jpg"
+            else
+                path="$background_dir/observatory-right.jpg"
+            fi
+        elif [[ "$monitor_count" -eq 1 || "$index" -eq 0 ]]; then
             path="$background_dir/${theme}-left.svg"
         else
             path="$background_dir/${theme}-right.svg"

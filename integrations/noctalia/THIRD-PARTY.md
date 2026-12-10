@@ -22,3 +22,9 @@ documented plugin API and native MPRIS model; it does not vendor Noctalia
 source, community plugins, fonts, icons or artwork. Its media artwork path is
 restricted to local `file://` resources and remote artwork is not fetched by
 the widget.
+
+The isolated Observatory composition uses three local crops of NASA's 2016
+Black Marble Earth-at-night image. The source is public-domain U.S. government
+imagery; the source URL, attribution and project modifications are recorded in
+`assets/backgrounds/noctalia-creative/observatory.SOURCES.md`. The JPEG crops
+are not a runtime dependency of the historical shell.

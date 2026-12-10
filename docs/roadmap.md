@@ -466,6 +466,26 @@ does not resolve the historical Qt/Quickshell build-runtime mismatch.
 The three compositions are **Functional / Experimental**. Paper is the
 provisional visual lead, not an accepted identity or a new default.
 
+## Noctalia art and extensions — current
+
+- [x] Add an isolated Observatory composition with a structurally different,
+      public-domain photographic background.
+- [x] Hide empty/idle bar media state instead of presenting a permanent
+      “Nothing Playing” affordance.
+- [x] Evolve `ambient-instrument` with real local MPRIS artwork, metadata,
+      progress, duration and transport controls.
+- [x] Keep plugin execution local, lazy and free of a second media daemon or
+      remote artwork downloader.
+- [x] Record source rights and asset modifications in sidecar documentation.
+- [x] Run and inspect the new profile on the real session, including a safe
+      synthetic MPRIS demonstration and shell restoration.
+- [ ] Complete owner-led keyboard/pointer, fullscreen and hotplug acceptance.
+- [ ] Decide whether the art direction is ready for a deeper Noctalia theme
+      adaptation; no visual identity is accepted by this phase.
+
+Observatory and the original media widget are **Functional / Experimental**;
+they are not a new default.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.

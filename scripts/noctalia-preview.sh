@@ -13,7 +13,8 @@ Usage: noctalia-preview.sh [--start|--config-only] [--profile PATH]
   --config-only    prepare and validate the profile, then exit (default)
   --profile PATH   use a different TOML overlay instead of the study profile
   --creative-set NAME
-                   use the real After Hours Atelier, Tidal or Paper study
+                   use the real After Hours Atelier, Tidal, Paper or
+                   Observatory study
   --help           show this help
 
 Set NOCTALIA_BIN to an approved Noctalia binary or extracted package path.
@@ -38,7 +39,7 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { usage >&2; exit 2; }
             creative_set=$2
             case "$creative_set" in
-                atelier|tidal|paper) profile="$repo_dir/integrations/noctalia/profiles/after-hours-$creative_set.toml" ;;
+                atelier|tidal|paper|observatory) profile="$repo_dir/integrations/noctalia/profiles/after-hours-$creative_set.toml" ;;
                 *) echo "Unknown creative set: $creative_set" >&2; exit 2 ;;
             esac
             shift 2
@@ -141,9 +142,16 @@ if [[ "$mode" == start ]]; then
         printf 'Started temporary Noctalia parent: %s\n' "$noctalia_pid"
         if [[ -n "$creative_set" ]]; then
             creative_dir="$repo_dir/assets/backgrounds/noctalia-creative"
-            left_path="$creative_dir/${creative_set}-left.svg"
-            right_path="$creative_dir/${creative_set}-right.svg"
-            [[ -r "$left_path" && -r "$right_path" ]] || {
+            if [[ "$creative_set" == observatory ]]; then
+                left_path="$creative_dir/observatory-left.jpg"
+                right_path="$creative_dir/observatory-right.jpg"
+                single_path="$creative_dir/observatory-single.jpg"
+            else
+                left_path="$creative_dir/${creative_set}-left.svg"
+                right_path="$creative_dir/${creative_set}-right.svg"
+                single_path="$left_path"
+            fi
+            [[ -r "$left_path" && -r "$right_path" && -r "$single_path" ]] || {
                 echo "Creative set files are incomplete: $creative_set" >&2
                 exit 1
             }
@@ -155,7 +163,11 @@ if [[ "$mode" == start ]]; then
             done
             mapfile -t monitors < <(hyprctl monitors -j | jq -r 'sort_by(.x)[] | .name')
             [[ "${#monitors[@]}" -gt 0 ]] || { echo "No active monitors detected" >&2; exit 1; }
-            NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[0]}" "$left_path" >/dev/null
+            if [[ "${#monitors[@]}" -eq 1 ]]; then
+                NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[0]}" "$single_path" >/dev/null
+            else
+                NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[0]}" "$left_path" >/dev/null
+            fi
             if [[ "${#monitors[@]}" -gt 1 ]]; then
                 NOCTALIA_CONFIG_HOME="$NOCTALIA_CONFIG_HOME" "$noctalia_bin" msg wallpaper-set "${monitors[1]}" "$right_path" >/dev/null
             fi

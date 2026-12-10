@@ -2,5 +2,7 @@
   "settings.show_seconds.label": "Show seconds",
   "settings.show_seconds.description": "Keep the clock readable without adding a moving second hand by default.",
   "settings.show_media.label": "Show media when active",
-  "settings.show_media.description": "Use the real MPRIS player as the lower line of the composition."
+  "settings.show_media.description": "Use the real MPRIS player as the lower line of the composition.",
+  "settings.hide_when_idle.label": "Hide when no music is active",
+  "settings.hide_when_idle.description": "Remove the whole widget when no MPRIS player is active; keep it visible for a quiet clock otherwise."
 }

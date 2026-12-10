@@ -25,3 +25,10 @@ entry = "scene.luau"
   label_key = "settings.show_media.label"
   description_key = "settings.show_media.description"
   default = true
+
+  [[desktop_widget.setting]]
+  key = "hide_when_idle"
+  type = "bool"
+  label_key = "settings.hide_when_idle.label"
+  description_key = "settings.hide_when_idle.description"
+  default = false

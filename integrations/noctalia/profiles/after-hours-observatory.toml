@@ -1,0 +1,184 @@
+# Experimental composition D: a photographic night atlas with restrained
+# controls. The wallpaper is public-domain NASA/NOAA data, cropped locally;
+# native Noctalia Settings remains authoritative after startup.
+
+[plugins]
+auto_update = "none"
+enabled = []
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Observatory"
+sync_color_scheme = false
+
+[shell]
+setup_wizard_enabled = false
+telemetry_enabled = false
+
+[shell.shadow]
+alpha = 0.24
+direction = "down"
+
+[shell.panel]
+transparency_mode = "soft"
+borders = true
+border_color = "outline_variant"
+border_width = 1.0
+shadow = true
+
+[theme.templates]
+enable_builtin_templates = false
+enable_community_templates = false
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+transition = ["fade"]
+transition_duration = 850
+transition_on_startup = true
+sync_transitions = true
+directory = ""
+directory_light = ""
+directory_dark = ""
+per_monitor_directories = false
+
+[notification]
+enable_daemon = false
+
+[bar]
+order = ["observatory"]
+
+[bar.observatory]
+layer = "auto"
+position = "top"
+thickness = 42
+background_opacity = 0.84
+compositor_blur = true
+radius = 15
+margin_ends = 18
+margin_edge = 12
+padding = 15
+widget_spacing = 8
+font_scale = 1.04
+font_family = "Fira Sans"
+shadow = true
+reserve_space = true
+capsule = false
+hover_highlight = true
+show_tooltip = true
+start = ["launcher", "workspaces", "active_window"]
+center = ["clock"]
+end = ["media", "tray", "notifications", "volume", "control-center", "session"]
+
+[dock]
+enabled = true
+position = "bottom"
+icon_size = 56
+icon_shadow = false
+main_axis_padding = 20
+cross_axis_padding = 10
+item_spacing = 9
+background_opacity = 0.80
+compositor_blur = true
+radius = 22
+margin_edge = 18
+shadow = false
+show_running = true
+reserve_space = false
+layer = "overlay"
+active_scale = 1.05
+inactive_scale = 0.94
+magnification = true
+magnification_scale = 1.14
+active_opacity = 1.0
+inactive_opacity = 0.84
+show_dots = true
+show_instance_count = false
+launcher_position = "none"
+active_monitor_only = false
+
+[desktop_widgets]
+enabled = true
+schema_version = 2
+widget_order = ["observatory_clock", "observatory_calendar"]
+
+[desktop_widgets.grid]
+visible = false
+cell_size = 16
+major_interval = 4
+
+[desktop_widgets.widget.observatory_clock]
+type = "clock"
+cx = 318.0
+cy = 238.0
+box_width = 0.0
+box_height = 0.0
+rotation = 0.0
+
+[desktop_widgets.widget.observatory_clock.settings]
+clock_style = "digital"
+format = "{:%H:%M}"
+background = false
+color = "on_surface"
+font_family = "Fira Sans"
+shadow = false
+
+[desktop_widgets.widget.observatory_calendar]
+type = "calendar"
+cx = 1580.0
+cy = 430.0
+box_width = 360.0
+box_height = 0.0
+rotation = 0.0
+
+[desktop_widgets.widget.observatory_calendar.settings]
+show_events = false
+show_week_numbers = false
+show_events_location = false
+background = true
+background_color = "surface_container"
+background_opacity = 0.70
+background_radius = 18.0
+background_padding = 16.0
+font_family = "Fira Sans"
+
+[control_center]
+width = 720
+sidebar = "compact"
+sidebar_section = "compact"
+show_shortcut_labels = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+[[control_center.shortcuts]]
+type = "bluetooth"
+[[control_center.shortcuts]]
+type = "notification"
+[[control_center.shortcuts]]
+type = "nightlight"
+[[control_center.shortcuts]]
+type = "session"
+
+[control_center.media]
+show_visualizer = false
+
+[widget.media]
+artist_first = true
+peek = true
+peek_delay_ms = 120
+art_size = 22
+hide_when_no_media = true
+hide_when_idle = true
