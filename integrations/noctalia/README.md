@@ -81,16 +81,27 @@ are restored according to the ownership recorded before launch. This is a
 temporary ownership policy, not a login migration. The local
 `after-hours/ambient-instrument` plugin is original After Hours code; it is
 loaded only by this opt-in session and reads the native MPRIS model without a
-second media daemon. Its compact/expanded layout and idle visibility are
-native widget settings. The theme picker is a deliberately narrow panel, not
-a second Settings application.
+second media daemon. Version 0.3.0 gives its compact and expanded layouts
+different compositions, uses a documented update interval, and hides idle
+media by default. Its compact/expanded layout and idle visibility are native
+widget settings. The theme picker is a deliberately narrow panel, not a
+second Settings application.
 
 The local bar entry must remain fully qualified as
 `after-hours/ambient-instrument:theme_picker` in native profiles. The plugin
 uses API 55 for its progress ring; the registered CachyOS 5.6 runtime is the
 validated target for this experimental branch. The panel applies only
 appearance and can be opened through the native IPC form shown above; it does
-not replace native widget placement or favorites.
+not replace native widget placement or favorites. The panel's repository-owned
+composition previews are explicitly synthetic previews of each direction, not
+screenshots or claims of a live layout.
+
+The current Observatory overlay removes repeated per-module capsules from the
+bar and uses a content-sized dock on the `top` layer. This keeps the dock
+available during normal tiled work while allowing a real fullscreen client to
+cover it on its own output; the other monitor keeps its own bar and dock. The
+setting is experimental and can be reverted through the isolated profile
+backup.
 
 ## Why this base
 

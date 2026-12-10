@@ -574,3 +574,31 @@ compatibility issue remains open.
 - [ ] Add optional gaming mode and per-monitor backgrounds.
 - [ ] Add accessibility settings and hardware adaptation UI.
 - [ ] Package, document and test on clean Arch and CachyOS installations.
+
+## Noctalia visual deepening — current
+
+- [x] Replace the repeated capsule treatment in Observatory and Paper with a
+      continuous, readable bar composition and verify the profile on the live
+      runtime.
+- [x] Refine the dock's proportions, icon scale and material while keeping
+      real application entries and per-output ownership.
+- [x] Redesign `ambient-instrument` compact and expanded layouts as distinct
+      compositions, using local original artwork and lower idle update cost.
+- [x] Expand STUDIO's appearance picker with repository-owned composition
+      previews, explicit appearance-only semantics and rollback messaging.
+- [x] Validate normal tiled windows, one-monitor fullscreen, simultaneous
+      fullscreen, the non-occupied monitor and exact temporary Hyprland
+      appearance restoration using synthetic demonstration windows.
+- [x] Repeat CPU/RSS/PSS samples with and without the local MPRIS fixture using
+      the actual CLK_TCK and logical CPU count.
+- [ ] Complete owner-presence pointer/keyboard acceptance and a daily local
+      MPRIS-player run; IPC and synthetic windows are not human acceptance.
+- [ ] Decide with the owner whether the visual direction is sufficiently
+      polished for promotion; it remains Functional / Experimental.
+- [ ] Resolve the historical Qt/Quickshell package alignment before any
+      production stability claim.
+
+The bar, dock, ambient widget and STUDIO changes are a reversible visual
+deepening of the Noctalia foundation. The composition previews are explicitly
+synthetic. No new default shell, login autostart or persistent compositor
+appearance change was introduced.

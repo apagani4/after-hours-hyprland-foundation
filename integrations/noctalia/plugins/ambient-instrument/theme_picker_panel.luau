@@ -22,6 +22,7 @@ local themes = {
     left = "observatory-left.jpg",
     right = "observatory-right.jpg",
     single = "observatory-single.jpg",
+    preview = "previews/observatory-composition.svg",
     swatches = { "#111A32", "#314B73", "#D7B56D" },
   },
   {
@@ -33,6 +34,7 @@ local themes = {
     left = "paper-left.svg",
     right = "paper-right.svg",
     single = "paper-left.svg",
+    preview = "previews/paper-composition.svg",
     swatches = { "#F6F0E7", "#8E6758", "#284B63" },
   },
   {
@@ -44,6 +46,7 @@ local themes = {
     left = "atelier-left.svg",
     right = "atelier-right.svg",
     single = "atelier-left.svg",
+    preview = "previews/atelier-composition.svg",
     swatches = { "#17151E", "#C47E5A", "#E6C07B" },
   },
   {
@@ -55,6 +58,7 @@ local themes = {
     left = "tidal-left.svg",
     right = "tidal-right.svg",
     single = "tidal-left.svg",
+    preview = "previews/tidal-composition.svg",
     swatches = { "#101A27", "#3C7A8F", "#B6D7D1" },
   },
 }
@@ -226,6 +230,15 @@ function openWidgetEditor()
 end
 
 function render()
+  local selectedTheme = themes[1]
+  for _, theme in ipairs(themes) do
+    if themeIsActive(theme) then selectedTheme = theme end
+  end
+
+  local hero = validAsset(asset(selectedTheme.preview))
+    and ui.image({ path = asset(selectedTheme.preview), width = 704, height = 184, radius = 18, fit = "cover" })
+    or ui.image({ path = asset(selectedTheme.single), width = 704, height = 184, radius = 18, fit = "cover" })
+
   local cards = {}
   for index, theme in ipairs(themes) do
     local preview = asset(theme.single)
@@ -241,7 +254,7 @@ function render()
       key = theme.id,
       gap = 8,
       padding = 12,
-      width = 248,
+      width = 336,
       fill = selected and "primary_container/0.70" or "surface_container/0.86",
       radius = 18,
       border = selected and "primary" or "outline_variant/0.45",
@@ -251,11 +264,14 @@ function render()
         ui.label({ text = selected and "ACTIVE" or "STYLE", fontSize = 9, fontWeight = "bold", color = selected and "on_primary_container" or "on_surface_variant" }),
         ui.row({ gap = 5 }, swatches),
       }),
-      visual,
+      ui.row({ gap = 9, align = "center" }, {
+        ui.label({ text = "WALLPAPER", fontSize = 8, fontWeight = "bold", color = "on_surface_variant" }),
+        visual,
+      }),
       ui.row({ align = "center", justify = "space_between" }, {
         ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
           ui.label({ text = theme.label, fontSize = 15, fontWeight = "bold", color = "on_surface" }),
-          ui.label({ text = theme.note, fontSize = 10, color = "on_surface_variant", maxWidth = 190, maxLines = 1 }),
+          ui.label({ text = theme.note, fontSize = 10, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
         }),
         ui.button({ text = applying and "…" or (selected and "Active" or "Use"), controlSize = "sm", variant = selected and "secondary" or "primary", enabled = not applying and not selected, tooltip = "Apply appearance only", onClick = function() applyTheme(index) end }),
       }),
@@ -269,24 +285,28 @@ function render()
     table.insert(rows, ui.row({ gap = 12, align = "start" }, row))
   end
 
-  panel.render(ui.column({ gap = 14, padding = 20, fill = "surface_container/0.97", radius = 24, border = "outline_variant/0.5", borderWidth = 1 }, {
+  panel.render(ui.column({ gap = 16, padding = 22, fill = "surface_container/0.97", radius = 26, border = "outline_variant/0.5", borderWidth = 1 }, {
     ui.row({ align = "center", justify = "space_between" }, {
       ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
-        ui.label({ text = "STUDIO / Appearance", fontSize = 20, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "Choose the atmosphere; keep your layout, widgets and favorites.", fontSize = 11, color = "on_surface_variant" }),
+        ui.label({ text = "STUDIO / Appearance", fontSize = 22, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = "Choose the atmosphere; keep your layout, widgets and favorites.", fontSize = 12, color = "on_surface_variant" }),
       }),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close", onClick = "closePicker" }),
     }),
-    ui.row({ gap = 8, align = "center", padding = 10, fill = "primary/0.10", radius = 14 }, {
-      ui.glyph({ name = "palette", size = 17, color = "primary" }),
-      ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
-        ui.label({ text = activePalette ~= "" and activePalette or "No custom appearance selected", fontSize = 12, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = activeMode ~= "" and ("Theme mode: " .. activeMode) or "Theme mode follows the saved configuration", fontSize = 10, color = "on_surface_variant" }),
+    ui.column({ gap = 8, padding = 10, fill = "surface/0.55", radius = 20, border = "outline_variant/0.35", borderWidth = 1 }, {
+      hero,
+      ui.row({ gap = 10, align = "center" }, {
+        ui.glyph({ name = "palette", size = 18, color = "primary" }),
+        ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
+          ui.label({ text = selectedTheme.label .. " · composition preview", fontSize = 13, fontWeight = "bold", color = "on_surface" }),
+          ui.label({ text = "Appearance changes only; widgets, layout and favorites remain yours.", fontSize = 10, color = "on_surface_variant" }),
+        }),
       }),
     }),
+    ui.label({ text = "Choose a direction", fontSize = 11, fontWeight = "bold", color = "on_surface_variant" }),
     ui.column({ gap = 12 }, rows),
     ui.row({ align = "center", justify = "space_between" }, {
-      ui.label({ text = statusText, fontSize = 10, color = applying and "primary" or "on_surface_variant", maxWidth = 300, maxLines = 2 }),
+      ui.label({ text = statusText, fontSize = 10, color = applying and "primary" or "on_surface_variant", maxWidth = 390, maxLines = 2 }),
       ui.row({ gap = 8 }, {
         ui.button({ text = "Edit widgets", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "openWidgetEditor" }),
         ui.button({ text = "Settings", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = function() noctalia.openSettings() end }),

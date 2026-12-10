@@ -10,13 +10,16 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.3\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
-rg -q 'ui\.ring' "$plugin_dir/scene.luau"
+rg -q 'ui\.progress' "$plugin_dir/scene.luau"
+rg -q 'setUpdateInterval' "$plugin_dir/scene.luau"
 rg -q 'setWantsSecondTicks\(showSeconds\)' "$plugin_dir/scene.luau"
 rg -q 'function onIpc\(event, payload\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'theme-mode-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'color-scheme-set' "$plugin_dir/theme_picker_panel.luau"
+rg -q 'preview = "previews/' "$plugin_dir/theme_picker_panel.luau"
 
 for profile in \
   "$repo_dir/integrations/noctalia/profiles/after-hours-atelier.toml" \
@@ -29,4 +32,19 @@ for profile in \
     exit 1
   fi
 done
+
+rg -q '^capsule = false$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
+rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
+rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"
+test -s "$repo_dir/assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
+for preview in observatory paper atelier tidal; do
+  test -s "$repo_dir/assets/backgrounds/noctalia-creative/previews/${preview}-composition.svg"
+done
+
+if command -v xmllint >/dev/null 2>&1; then
+  xmllint --noout "$repo_dir/assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
+  for preview in observatory paper atelier tidal; do
+    xmllint --noout "$repo_dir/assets/backgrounds/noctalia-creative/previews/${preview}-composition.svg"
+  done
+fi
 printf 'Repository hygiene checks passed.\n'

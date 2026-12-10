@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" role="img" aria-labelledby="title desc">
+  <title id="title">Night Transit cover art</title>
+  <desc id="desc">Original After Hours demonstration cover with a night train, warm signal and blue field.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1021"/>
+      <stop offset="0.55" stop-color="#1c3150"/>
+      <stop offset="1" stop-color="#d58b5b"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e7b86a" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#e7b86a"/>
+      <stop offset="1" stop-color="#d75b9e" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="900" height="900" fill="url(#sky)"/>
+  <circle cx="680" cy="175" r="92" fill="#f9db9b" opacity=".8" filter="url(#soft)"/>
+  <circle cx="680" cy="175" r="48" fill="#f9db9b" opacity=".9"/>
+  <path d="M-50 610 C160 500 260 590 420 480 S720 300 950 390" fill="none" stroke="#0a1021" stroke-width="118" opacity=".82"/>
+  <path d="M-80 652 C160 542 275 632 430 522 S735 346 980 438" fill="none" stroke="url(#rail)" stroke-width="12"/>
+  <path d="M-40 700 C165 615 290 680 462 565 S750 408 940 478" fill="none" stroke="#d7b56d" stroke-width="3" opacity=".9"/>
+  <g transform="translate(248 398) rotate(-8)">
+    <rect width="390" height="210" rx="18" fill="#11182a" stroke="#f9db9b" stroke-width="3"/>
+    <rect x="26" y="30" width="338" height="82" rx="10" fill="#223b5c"/>
+    <path d="M40 95h318" stroke="#e7b86a" stroke-width="5"/>
+    <circle cx="78" cy="71" r="14" fill="#f9db9b"/>
+    <circle cx="130" cy="71" r="14" fill="#f9db9b"/>
+    <circle cx="182" cy="71" r="14" fill="#f9db9b"/>
+    <circle cx="234" cy="71" r="14" fill="#f9db9b"/>
+    <circle cx="286" cy="71" r="14" fill="#f9db9b"/>
+    <path d="M34 140h250" stroke="#f3eee2" stroke-width="7" opacity=".9"/>
+    <path d="M34 169h170" stroke="#8da7d4" stroke-width="5"/>
+    <text x="318" y="169" fill="#d75b9e" font-family="sans-serif" font-size="20" text-anchor="end" letter-spacing="3">01</text>
+  </g>
+  <text x="52" y="820" fill="#f3eee2" font-family="sans-serif" font-size="35" font-weight="700" letter-spacing="8">NIGHT TRANSIT</text>
+  <text x="56" y="855" fill="#e7b86a" font-family="sans-serif" font-size="15" letter-spacing="4">AFTER HOURS DEMO / FIELD RECORD</text>
+</svg>
