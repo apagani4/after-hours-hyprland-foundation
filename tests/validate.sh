@@ -18,7 +18,11 @@ rg -q 'function onIpc\(event, payload\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'theme-mode-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'color-scheme-set' "$plugin_dir/theme_picker_panel.luau"
 
-for profile in "$repo_dir"/integrations/noctalia/profiles/after-hours-*.toml; do
+for profile in \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-atelier.toml" \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml" \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-paper.toml" \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"; do
   rg -q 'after-hours/ambient-instrument:theme_picker' "$profile"
   if rg -q '(^|[ ,])"theme_picker"([ ,]|$)' "$profile"; then
     printf 'Unqualified Noctalia plugin widget in %s.\n' "$profile" >&2
