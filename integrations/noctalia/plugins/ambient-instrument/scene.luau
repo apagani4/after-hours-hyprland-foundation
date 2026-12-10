@@ -50,11 +50,14 @@ function nextTrack()
 end
 
 function update()
-  desktopWidget.setWantsSecondTicks(true)
   local showSeconds = noctalia.getConfig("show_seconds") == true
   local showMedia = noctalia.getConfig("show_media") ~= false
   local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
   local compact = noctalia.getConfig("compact_mode") == true
+  -- Seconds are opt-in. A minute clock does not need a per-second render
+  -- tick, which keeps the hidden/idle desktop quiet without changing the
+  -- media update path.
+  desktopWidget.setWantsSecondTicks(showSeconds)
   local timePattern = showSeconds and "{:%H:%M:%S}" or "{:%H:%M}"
   local player = showMedia and noctalia.mediaPlayer() or nil
   local date = noctalia.formatTime("%A · %d %B")
@@ -80,8 +83,11 @@ function update()
     local state = player.status == "Playing" and "PLAYING" or player.status == "Paused" and "PAUSED" or "STOPPED"
     local detailChildren = {
       ui.row({ gap = 8, align = "center" }, {
-        ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
-        ui.label({ text = safe(player.identity), fontSize = 10, color = "on_surface_variant", maxWidth = 180 }),
+        ui.ring({ progress = progress, fill = "primary", track = "outline_variant/0.55", thickness = 3, width = compact and 24 or 30, height = compact and 24 or 30 }),
+        ui.column({ gap = 1, align = "start" }, {
+          ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
+          ui.label({ text = safe(player.identity), fontSize = 10, color = "on_surface_variant", maxWidth = 180, maxLines = 1 }),
+        }),
       }),
       ui.label({ text = title ~= "" and title or "Untitled", fontSize = compact and 15 or 18, fontWeight = "bold", color = "on_surface", maxWidth = compact and 250 or 310, maxLines = 1 }),
       ui.label({ text = subtitle, fontSize = compact and 11 or 12, color = "on_surface_variant", maxWidth = compact and 250 or 310, maxLines = 1 }),
@@ -122,7 +128,7 @@ function update()
   }, {
     ui.row({ align = "end", justify = "space_between" }, {
       ui.column({ gap = 1, align = "start" }, {
-        ui.label({ text = "AFTER HOURS / LISTENING", fontSize = 10, fontWeight = "bold", color = "primary" }),
+        ui.label({ text = "Listening", fontSize = 12, fontWeight = "bold", color = "primary" }),
         ui.label({ text = date, fontSize = 12, color = "on_surface_variant" }),
       }),
       ui.label({ text = noctalia.formatTime(timePattern), fontSize = compact and 30 or 42, fontWeight = "bold", color = "on_surface", shadow = false }),

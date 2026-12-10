@@ -85,6 +85,13 @@ second media daemon. Its compact/expanded layout and idle visibility are
 native widget settings. The theme picker is a deliberately narrow panel, not
 a second Settings application.
 
+The local bar entry must remain fully qualified as
+`after-hours/ambient-instrument:theme_picker` in native profiles. The plugin
+uses API 55 for its progress ring; the registered CachyOS 5.6 runtime is the
+validated target for this experimental branch. The panel applies only
+appearance and can be opened through the native IPC form shown above; it does
+not replace native widget placement or favorites.
+
 ## Why this base
 
 Noctalia is a native Wayland/OpenGL ES shell rather than a QtQuick shell. Its

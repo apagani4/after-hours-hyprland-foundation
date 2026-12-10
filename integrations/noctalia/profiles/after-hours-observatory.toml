@@ -64,24 +64,27 @@ order = ["observatory"]
 [bar.observatory]
 layer = "auto"
 position = "top"
-thickness = 42
-background_opacity = 0.84
+thickness = 44
+background_opacity = 0.0
 compositor_blur = true
-radius = 15
-margin_ends = 18
+radius = 18
+margin_ends = 16
 margin_edge = 12
 padding = 15
-widget_spacing = 8
+widget_spacing = 10
 font_scale = 1.04
 font_family = "Fira Sans"
-shadow = true
+shadow = false
 reserve_space = true
-capsule = false
+capsule = true
+capsule_fill = "surface_container"
+capsule_opacity = 0.78
+capsule_radius = 18
 hover_highlight = true
 show_tooltip = true
 start = ["launcher", "workspaces", "active_window"]
 center = ["clock"]
-end = ["media", "tray", "notifications", "volume", "control-center", "theme-picker", "session"]
+end = ["media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "session"]
 
 [dock]
 enabled = true

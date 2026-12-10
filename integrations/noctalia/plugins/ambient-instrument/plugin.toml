@@ -1,7 +1,7 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
 version = "0.2.0"
-plugin_api = 51
+plugin_api = 55
 author = "After Hours"
 license = "MIT"
 icon = "vinyl"
@@ -31,7 +31,7 @@ entry = "scene.luau"
   type = "bool"
   label_key = "settings.hide_when_idle.label"
   description_key = "settings.hide_when_idle.description"
-  default = false
+  default = true
 
   [[desktop_widget.setting]]
   key = "compact_mode"

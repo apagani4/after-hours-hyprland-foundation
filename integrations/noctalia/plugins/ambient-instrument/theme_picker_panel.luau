@@ -1,8 +1,17 @@
--- Original After Hours appearance picker for Noctalia 5.6.
--- It changes only palette, shell mode and wallpaper. Native Settings remains
--- responsible for layout, widgets, favorites and the rest of the shell.
+-- After Hours visual studio for Noctalia 5.6.
+--
+-- The panel owns only appearance: wallpaper, theme mode and custom palette.
+-- Layout, widgets, favorites and Settings remain native Noctalia state. Theme
+-- changes are applied wallpaper-first and rolled back if a later operation
+-- fails, so a half-applied appearance is not silently left behind.
 
 local root = noctalia.getConfig("asset_root") or ""
+local activeMode = noctalia.getSetting("theme.mode") or ""
+local activePalette = noctalia.getSetting("theme.custom_palette") or ""
+local activeSource = noctalia.getSetting("theme.source") or "custom"
+local applying = false
+local statusText = "Appearance only · layout and widgets stay yours"
+
 local themes = {
   {
     id = "observatory",
@@ -59,28 +68,97 @@ local function validAsset(path)
   return path ~= "" and path ~= nil
 end
 
-local function tomlString(value)
-  local text = tostring(value):gsub("\\", "\\\\"):gsub('"', '\\"')
-  return '"' .. text .. '"'
-end
-
-local function applyConfig(theme, key, value, nextStep)
-  -- Values come from the fixed theme table and are passed as argv, never
-  -- interpolated into a shell command.
-  noctalia.runAsync({ "noctalia", "msg", "config-set", key, tomlString(value) }, function(result)
+local function run(args, done)
+  noctalia.runAsync(args, function(result)
     if result.exitCode ~= 0 then
-      noctalia.notifyError("Theme not applied", result.stderr ~= "" and result.stderr or ("Could not set " .. key))
+      done(false, result.stderr ~= "" and result.stderr or "Noctalia rejected the appearance change.")
       return
     end
-    if nextStep ~= nil then nextStep() end
+    done(true, result.stdout or "")
+  end)
+end
+
+local function outputList()
+  local outputs = noctalia.outputs()
+  table.sort(outputs, function(a, b) return a.x < b.x end)
+  return outputs
+end
+
+local function snapshot()
+  local state = {
+    mode = activeMode,
+    source = activeSource,
+    palette = activePalette,
+    wallpapers = {},
+  }
+  for _, output in ipairs(outputList()) do
+    state.wallpapers[output.name] = noctalia.wallpaperPath(output.name)
+  end
+  return state
+end
+
+local function restoreWallpapers(state, names, index, done)
+  if index > #names then
+    done(true)
+    return
+  end
+  local name = names[index]
+  local path = state.wallpapers[name]
+  if path == nil or path == "" then
+    restoreWallpapers(state, names, index + 1, done)
+    return
+  end
+  run({ "noctalia", "msg", "wallpaper-set", name, path }, function(ok)
+    if not ok then
+      done(false)
+      return
+    end
+    restoreWallpapers(state, names, index + 1, done)
+  end)
+end
+
+local function restoreState(state, done)
+  local names = {}
+  for name in pairs(state.wallpapers) do table.insert(names, name) end
+  table.sort(names)
+  restoreWallpapers(state, names, 1, function(wallpapersOk)
+    if not wallpapersOk then
+      done(false)
+      return
+    end
+    local mode = state.mode
+    local source = state.source
+    local palette = state.palette
+    if mode == "" or source == "" or palette == "" then
+      done(true)
+      return
+    end
+    run({ "noctalia", "msg", "theme-mode-set", mode }, function(modeOk)
+      if not modeOk then done(false); return end
+      run({ "noctalia", "msg", "color-scheme-set", source, palette }, done)
+    end)
+  end)
+end
+
+local function failAndRollback(state, detail)
+  statusText = "Restoring the previous appearance…"
+  render()
+  restoreState(state, function(restored)
+    applying = false
+    if restored then
+      statusText = "Nothing was changed · the previous appearance was restored"
+    else
+      statusText = "Recovery was incomplete · open Settings to inspect the appearance"
+    end
+    noctalia.notifyError("Appearance not applied", detail .. (restored and " Previous appearance restored." or " Check Settings before trying again."))
+    render()
   end)
 end
 
 local function applyWallpapers(theme, done)
-  local outputs = noctalia.outputs()
-  table.sort(outputs, function(a, b) return a.x < b.x end)
+  local outputs = outputList()
   if #outputs == 0 then
-    noctalia.notifyError("Theme not applied", "No active output was available for the wallpaper.")
+    done(false, "No active output was available for the wallpaper.")
     return
   end
   local pending = #outputs
@@ -93,40 +171,57 @@ local function applyWallpapers(theme, done)
       pending = pending - 1
     else
       -- Fixed repository-owned paths are passed as argv; no shell is involved.
-      noctalia.runAsync({ "noctalia", "msg", "wallpaper-set", output.name, path }, function(result)
-        if result.exitCode ~= 0 then failed = true end
+      run({ "noctalia", "msg", "wallpaper-set", output.name, path }, function(ok)
+        if not ok then failed = true end
         pending = pending - 1
         if pending == 0 then
-          if failed then
-            noctalia.notifyError("Theme not applied", "The wallpaper could not be applied; the existing palette was preserved.")
-          else
-            done()
-          end
+          done(not failed, failed and "The wallpaper could not be applied." or nil)
         end
       end)
     end
   end
-  if pending == 0 and failed then
-    noctalia.notifyError("Theme not applied", "The wallpaper could not be resolved; the existing palette was preserved.")
-  end
+  if pending == 0 and failed then done(false, "The wallpaper could not be resolved.") end
+end
+
+local function themeIsActive(theme)
+  return activePalette == theme.palette and activeMode == theme.mode and activeSource == "custom"
 end
 
 function applyTheme(index)
+  if applying then return end
   local theme = themes[index]
-  if theme == nil then return end
-  applyWallpapers(theme, function()
-    applyConfig(theme, "theme.mode", theme.mode, function()
-      applyConfig(theme, "theme.source", "custom", function()
-        applyConfig(theme, "theme.custom_palette", theme.palette, function()
-          noctalia.notify("Appearance changed", theme.label .. " is active. Layout and widgets were preserved.")
-          render()
-        end)
+  if theme == nil or themeIsActive(theme) then return end
+  applying = true
+  statusText = "Applying wallpaper and palette…"
+  render()
+  local previous = snapshot()
+  applyWallpapers(theme, function(wallpapersOk, wallpaperError)
+    if not wallpapersOk then
+      failAndRollback(previous, wallpaperError or "The wallpaper could not be applied.")
+      return
+    end
+    run({ "noctalia", "msg", "theme-mode-set", theme.mode }, function(modeOk, modeError)
+      if not modeOk then failAndRollback(previous, modeError); return end
+      run({ "noctalia", "msg", "color-scheme-set", "custom", theme.palette }, function(paletteOk, paletteError)
+        if not paletteOk then failAndRollback(previous, paletteError); return end
+        activeMode = theme.mode
+        activePalette = theme.palette
+        activeSource = "custom"
+        applying = false
+        statusText = "Appearance applied · layout and widgets were preserved"
+        noctalia.notify("Appearance changed", theme.label .. " is active.")
+        render()
       end)
     end)
   end)
 end
 
 function closePicker()
+  panel.close()
+end
+
+function openWidgetEditor()
+  noctalia.runAsync({ "noctalia", "msg", "desktop-widgets-edit" })
   panel.close()
 end
 
@@ -141,23 +236,28 @@ function render()
     local visual = validAsset(preview)
       and ui.image({ path = preview, width = 220, height = 104, radius = 14, fit = "cover" })
       or ui.row({ gap = 6 }, swatches)
+    local selected = themeIsActive(theme)
     table.insert(cards, ui.column({
       key = theme.id,
       gap = 8,
       padding = 12,
       width = 248,
-      fill = "surface_container/0.86",
+      fill = selected and "primary_container/0.70" or "surface_container/0.86",
       radius = 18,
-      border = "outline_variant/0.45",
-      borderWidth = 1,
+      border = selected and "primary" or "outline_variant/0.45",
+      borderWidth = selected and 2 or 1,
     }, {
+      ui.row({ align = "center", justify = "space_between" }, {
+        ui.label({ text = selected and "ACTIVE" or "STYLE", fontSize = 9, fontWeight = "bold", color = selected and "on_primary_container" or "on_surface_variant" }),
+        ui.row({ gap = 5 }, swatches),
+      }),
       visual,
       ui.row({ align = "center", justify = "space_between" }, {
         ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
           ui.label({ text = theme.label, fontSize = 15, fontWeight = "bold", color = "on_surface" }),
           ui.label({ text = theme.note, fontSize = 10, color = "on_surface_variant", maxWidth = 190, maxLines = 1 }),
         }),
-        ui.button({ text = "Use", controlSize = "sm", variant = "primary", tooltip = "Apply appearance only", onClick = function() applyTheme(index) end }),
+        ui.button({ text = applying and "…" or (selected and "Active" or "Use"), controlSize = "sm", variant = selected and "secondary" or "primary", enabled = not applying and not selected, tooltip = "Apply appearance only", onClick = function() applyTheme(index) end }),
       }),
     }))
   end
@@ -169,22 +269,47 @@ function render()
     table.insert(rows, ui.row({ gap = 12, align = "start" }, row))
   end
 
-  panel.render(ui.column({ gap = 16, padding = 20, fill = "surface_container/0.96", radius = 24, border = "outline_variant/0.5", borderWidth = 1 }, {
+  panel.render(ui.column({ gap = 14, padding = 20, fill = "surface_container/0.97", radius = 24, border = "outline_variant/0.5", borderWidth = 1 }, {
     ui.row({ align = "center", justify = "space_between" }, {
       ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
-        ui.label({ text = "After Hours / Appearance", fontSize = 20, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "Choose a visual treatment without replacing your layout.", fontSize = 11, color = "on_surface_variant" }),
+        ui.label({ text = "STUDIO / Appearance", fontSize = 20, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = "Choose the atmosphere; keep your layout, widgets and favorites.", fontSize = 11, color = "on_surface_variant" }),
       }),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close", onClick = "closePicker" }),
     }),
+    ui.row({ gap = 8, align = "center", padding = 10, fill = "primary/0.10", radius = 14 }, {
+      ui.glyph({ name = "palette", size = 17, color = "primary" }),
+      ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
+        ui.label({ text = activePalette ~= "" and activePalette or "No custom appearance selected", fontSize = 12, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = activeMode ~= "" and ("Theme mode: " .. activeMode) or "Theme mode follows the saved configuration", fontSize = 10, color = "on_surface_variant" }),
+      }),
+    }),
     ui.column({ gap = 12 }, rows),
     ui.row({ align = "center", justify = "space_between" }, {
-      ui.label({ text = root == "" and "Preview art is not configured in this session." or "Wallpaper and palette only · Settings stays authoritative", fontSize = 10, color = "on_surface_variant", maxWidth = 430, maxLines = 2 }),
-      ui.button({ text = "Settings", controlSize = "sm", variant = "ghost", onClick = function() noctalia.openSettings() end }),
+      ui.label({ text = statusText, fontSize = 10, color = applying and "primary" or "on_surface_variant", maxWidth = 300, maxLines = 2 }),
+      ui.row({ gap = 8 }, {
+        ui.button({ text = "Edit widgets", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "openWidgetEditor" }),
+        ui.button({ text = "Settings", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = function() noctalia.openSettings() end }),
+      }),
     }),
   }))
 end
 
 function onOpen(context)
+  render()
+end
+
+function onIpc(event, payload)
+  -- The same bounded action is useful for deterministic integration tests and
+  -- keeps the button path and the diagnostic path on one implementation.
+  if event == "apply" then
+    applyTheme(tonumber(payload) or 0)
+  end
+end
+
+function onConfigChanged()
+  activeMode = noctalia.getSetting("theme.mode") or activeMode
+  activePalette = noctalia.getSetting("theme.custom_palette") or activePalette
+  activeSource = noctalia.getSetting("theme.source") or activeSource
   render()
 end

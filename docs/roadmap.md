@@ -519,6 +519,28 @@ provisional visual lead, not an accepted identity or a new default.
 Observatory and the original media widget are **Functional / Experimental**;
 they are not a new default.
 
+## Noctalia desktop experience — current
+
+- [x] Correct the persistent profile mismatch that could create a second bar
+      while switching the isolated seed theme.
+- [x] Use fully-qualified Noctalia plugin widget IDs in every profile and
+      verify the real runtime no longer reports the palette widget as unknown.
+- [x] Refine Observatory's floating bar, idle media visibility and readable
+      MPRIS composition without changing the historical shell.
+- [x] Make the appearance picker bounded, preview-led and rollback-aware while
+      keeping native Noctalia Settings authoritative for layout and widgets.
+- [x] Exercise the real panel, Paper/Observatory application, MPRIS fixture,
+      tiled demonstration windows and simultaneous synthetic fullscreen.
+- [x] Add an idle-friendly second-tick policy and repository checks for the
+      plugin/runtime contract.
+- [ ] Complete physical pointer/keyboard acceptance with the owner.
+- [ ] Validate with a daily local MPRIS player and decide the final fullscreen
+      dock policy before any daily-use promotion.
+
+This remains **Functional / Experimental**. The visual direction is not
+accepted, Noctalia is not enabled at login, and the historical Qt/Quickshell
+compatibility issue remains open.
+
 ## Foundation — current
 
 - [x] Audit the running compositor, session manager, portals, audio and GPU.
