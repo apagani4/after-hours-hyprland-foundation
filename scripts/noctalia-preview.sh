@@ -115,6 +115,20 @@ directory_light = "$creative_dir"
 directory_dark = "$creative_dir"
 per_monitor_directories = false
 EOF
+    cat > "$preview_root/config/noctalia/96-after-hours-local-plugin.toml" <<EOF
+# Temporary local original plugin for the creative preview.
+[plugins]
+enabled = ["after-hours/ambient-instrument"]
+
+[[plugins.source]]
+name = "after-hours-local"
+kind = "path"
+location = "$repo_dir/integrations/noctalia/plugins"
+enabled = true
+
+[plugin_settings."after-hours/ambient-instrument"]
+asset_root = "$creative_dir"
+EOF
 fi
 
 export NOCTALIA_CONFIG_HOME="$preview_root/config"

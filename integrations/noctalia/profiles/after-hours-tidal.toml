@@ -82,7 +82,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["workspaces", "active_window"]
 center = ["clock"]
-end = ["media", "notifications", "volume", "control-center", "session"]
+end = ["media", "notifications", "volume", "control-center", "theme-picker", "session"]
 
 [dock]
 enabled = true

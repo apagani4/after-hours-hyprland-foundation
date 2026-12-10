@@ -1,6 +1,6 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 51
 author = "After Hours"
 license = "MIT"
@@ -32,3 +32,33 @@ entry = "scene.luau"
   label_key = "settings.hide_when_idle.label"
   description_key = "settings.hide_when_idle.description"
   default = false
+
+  [[desktop_widget.setting]]
+  key = "compact_mode"
+  type = "bool"
+  label_key = "settings.compact_mode.label"
+  description_key = "settings.compact_mode.description"
+  default = false
+
+[[widget]]
+id = "theme_picker"
+entry = "theme_picker.luau"
+
+[[panel]]
+id = "theme_picker"
+entry = "theme_picker_panel.luau"
+width = 560
+height = "content"
+max_height = 660
+placement = "floating"
+position = "top_right"
+open_near_click = true
+dismiss_on_outside_click = true
+keyboard_focus = "on_demand"
+
+  [[panel.setting]]
+  key = "asset_root"
+  type = "string"
+  label_key = "settings.asset_root.label"
+  description_key = "settings.asset_root.description"
+  default = ""

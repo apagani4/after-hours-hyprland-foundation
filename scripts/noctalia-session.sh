@@ -14,6 +14,7 @@ Commands:
   stop                     stop only the recorded temporary Noctalia process
   restore                  stop Noctalia and restore the shell/services detected before start
   status                   show runtime, ownership and process state
+  runtime PATH             validate and remember an approved runtime path
   theme NAME               switch the seed theme, preserving native Settings state
   backup                   make a timestamped backup of the isolated profile
   export [--output PATH]   export merged Noctalia settings without credentials
@@ -28,6 +29,12 @@ The session is not enabled at login. It uses a persistent XDG state directory
 outside the repository and keeps native Noctalia Settings as the higher-priority
 user state. Press Ctrl-C during start to stop Noctalia and restore the previous
 shell.
+
+After registering an approved extracted runtime once, subsequent starts need
+only the theme option:
+
+  $0 runtime /path/to/noctalia
+  $0 start --theme observatory
 EOF
 }
 
@@ -43,6 +50,7 @@ pid_file="$state_root/noctalia.pid"
 log_file="$state_root/noctalia.log"
 profile_file="$config_root/90-after-hours-profile.toml"
 overlay_file="$config_root/95-after-hours-foundation.toml"
+runtime_file="$state_root/runtime.path"
 lock_file="$state_root/session.lock"
 export_path=
 
@@ -50,6 +58,12 @@ runtime_path=${NOCTALIA_BIN:-}
 theme=paper
 command_name=${1:-status}
 shift || true
+
+if [[ "$command_name" == runtime ]]; then
+    [[ $# -eq 1 ]] || { usage >&2; exit 2; }
+    runtime_path=$1
+    set --
+fi
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -95,6 +109,9 @@ acquire_lock() {
 }
 
 resolve_runtime() {
+    if [[ -z "$runtime_path" && -f "$runtime_file" ]]; then
+        runtime_path=$(sed -n '1p' "$runtime_file")
+    fi
     if [[ -z "$runtime_path" ]]; then
         runtime_path=$(command -v noctalia || true)
     fi
@@ -191,6 +208,8 @@ generate_overlay() {
         printf 'enabled = ["after-hours/ambient-instrument"]\n\n'
         printf '[[plugins.source]]\n'
         printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
+        printf '[plugin_settings."after-hours/ambient-instrument"]\n'
+        printf 'asset_root = %s\n\n' "$(toml_quote "$repo_dir/assets/backgrounds/noctalia-creative")"
         printf '[notification]\n'
         printf 'enable_daemon = true\n\n'
         printf '[desktop_widgets]\n'
@@ -369,12 +388,22 @@ restore_all() {
 
 status_cmd() {
     printf 'State root: %s\n' "$state_root"
+    if [[ -f "$runtime_file" ]]; then printf 'Registered runtime: %s\n' "$(sed -n '1p' "$runtime_file")"; else printf 'Registered runtime: none\n'; fi
     if [[ -f "$profile_file" ]]; then printf 'Seed profile: %s\n' "$(sed -n 's/^custom_palette = "\([^"]*\)"/\1/p' "$profile_file" | head -n1)"; else printf 'Seed profile: absent\n'; fi
     if [[ -f "$pid_file" ]]; then printf 'Recorded Noctalia PID: %s\n' "$(cat "$pid_file")"; else printf 'Recorded Noctalia PID: none\n'; fi
     pgrep -a -x noctalia || true
     pgrep -a -x qs || true
     pgrep -a -x swaync || true
     pgrep -a -x hyprpaper || true
+}
+
+runtime_cmd() {
+    acquire_lock
+    resolve_runtime >/dev/null
+    mkdir_state
+    atomic_copy <(printf '%s\n' "$runtime_path") "$runtime_file"
+    chmod 600 "$runtime_file"
+    printf 'Registered Noctalia %s at %s\n' "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)" "$runtime_path"
 }
 
 start_cmd() {
@@ -438,6 +467,7 @@ case "$command_name" in
     stop) stop_noctalia ;;
     restore) restore_all ;;
     status) status_cmd ;;
+    runtime) runtime_cmd ;;
     theme) theme_cmd ;;
     backup) mkdir_state; backup_profile ;;
     export) export_cmd ;;

@@ -483,6 +483,22 @@ provisional visual lead, not an accepted identity or a new default.
 - [ ] Decide whether the art direction is ready for a deeper Noctalia theme
       adaptation; no visual identity is accepted by this phase.
 
+## Noctalia daily desktop — current
+
+- [x] Add one-time registration of an explicitly approved Noctalia 5.6
+      runtime, with private state and stale-path failure.
+- [x] Add a narrow in-session appearance picker that preserves native layout,
+      favorites and widgets.
+- [x] Add compact/expanded modes to `ambient-instrument` without a second
+      media service or remote artwork fetcher.
+- [ ] Re-run the isolated session with the approved runtime and exercise the
+      picker with pointer input.
+- [ ] Exercise the compact widget against an installed local MPRIS player.
+- [ ] Validate fullscreen, second-monitor interaction and recovery in a real
+      Noctalia session.
+- [ ] Decide whether the appearance picker should remain plugin-owned or be
+      folded into a future portable After Hours profile layer.
+
 Observatory and the original media widget are **Functional / Experimental**;
 they are not a new default.
 

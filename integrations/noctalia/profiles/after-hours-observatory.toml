@@ -81,7 +81,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["launcher", "workspaces", "active_window"]
 center = ["clock"]
-end = ["media", "tray", "notifications", "volume", "control-center", "session"]
+end = ["media", "tray", "notifications", "volume", "control-center", "theme-picker", "session"]
 
 [dock]
 enabled = true

@@ -35,15 +35,21 @@ but isolated profile under the user's XDG state directory, and never enables
 Noctalia at login:
 
 ```sh
-NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-session.sh start --theme paper
+./scripts/noctalia-session.sh runtime /path/to/noctalia
+./scripts/noctalia-session.sh start --theme observatory
 ```
+
+`runtime` validates 5.6.x once and remembers only that executable path in the
+private state directory. It does not copy, install or download a runtime. If
+the approved extracted runtime is removed, `status` reports the stale path and
+the next `start` fails safely until a new explicit path is registered.
 
 The command runs in the foreground. Ctrl-C stops only the recorded Noctalia
 process, closes the temporary ownership window and restores the After Hours
 shell/services detected before launch. The explicit recovery form is:
 
 ```sh
-NOCTALIA_BIN=/path/to/noctalia ./scripts/noctalia-session.sh restore
+./scripts/noctalia-session.sh restore
 ```
 
 Useful operations are `status`, `backup`, `export --output FILE`, and
@@ -51,7 +57,14 @@ Useful operations are `status`, `backup`, `export --output FILE`, and
 replaces only the seed profile; native `settings.toml`, widget placement and
 other Settings changes remain separate. The session generates its small
 runtime overlay outside the repository, places the original local ambient
-widget per detected output, and applies the selected original wallpaper pair.
+widget per detected output, applies the selected original wallpaper pair and
+enables the local theme picker bar control. The picker changes only the active
+palette, shell mode and wallpaper; it does not replace favorites, widgets or
+layout. Open it from the bar or with:
+
+```sh
+noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker
+```
 
 During this session Noctalia owns its notification daemon and its shell
 surfaces. The historical Quickshell, Hyprpaper, SwayNC and Waybar processes
@@ -59,7 +72,9 @@ are restored according to the ownership recorded before launch. This is a
 temporary ownership policy, not a login migration. The local
 `after-hours/ambient-instrument` plugin is original After Hours code; it is
 loaded only by this opt-in session and reads the native MPRIS model without a
-second media daemon.
+second media daemon. Its compact/expanded layout and idle visibility are
+native widget settings. The theme picker is a deliberately narrow panel, not
+a second Settings application.
 
 ## Why this base
 

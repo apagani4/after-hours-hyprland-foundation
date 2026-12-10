@@ -54,6 +54,7 @@ function update()
   local showSeconds = noctalia.getConfig("show_seconds") == true
   local showMedia = noctalia.getConfig("show_media") ~= false
   local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
+  local compact = noctalia.getConfig("compact_mode") == true
   local timePattern = showSeconds and "{:%H:%M:%S}" or "{:%H:%M}"
   local player = showMedia and noctalia.mediaPlayer() or nil
   local date = noctalia.formatTime("%A · %d %B")
@@ -71,7 +72,8 @@ function update()
     local album = safe(player.album)
     local subtitle = artists ~= "" and artists or safe(player.identity)
     local image = mediaImage(player)
-    local artwork = image ~= nil and ui.image({ path = image, width = 86, height = 86, radius = 14, fit = "cover" }) or ui.box({ width = 86, height = 86, radius = 14, fill = "primary/0.22", border = "outline_variant/0.5", borderWidth = 1 })
+    local artSize = compact and 58 or 86
+    local artwork = image ~= nil and ui.image({ path = image, width = artSize, height = artSize, radius = compact and 12 or 14, fit = "cover" }) or ui.box({ width = artSize, height = artSize, radius = compact and 12 or 14, fill = "primary/0.22", border = "outline_variant/0.5", borderWidth = 1 })
     local position = player.positionMs or 0
     local length = player.lengthMs or 0
     local progress = length > 0 and math.min(1, math.max(0, position / length)) or 0
@@ -81,19 +83,19 @@ function update()
         ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
         ui.label({ text = safe(player.identity), fontSize = 10, color = "on_surface_variant", maxWidth = 180 }),
       }),
-      ui.label({ text = title ~= "" and title or "Untitled", fontSize = 18, fontWeight = "bold", color = "on_surface", maxWidth = 310, maxLines = 1 }),
-      ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 310, maxLines = 1 }),
-      ui.label({ text = album, fontSize = 11, color = "on_surface_variant", maxWidth = 310, maxLines = 1, visible = album ~= "" }),
-      ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", radius = 3, width = 310, height = 5 }),
-      ui.row({ gap = 8, align = "center", justify = "space_between", width = 310 }, {
+      ui.label({ text = title ~= "" and title or "Untitled", fontSize = compact and 15 or 18, fontWeight = "bold", color = "on_surface", maxWidth = compact and 250 or 310, maxLines = 1 }),
+      ui.label({ text = subtitle, fontSize = compact and 11 or 12, color = "on_surface_variant", maxWidth = compact and 250 or 310, maxLines = 1 }),
+      ui.label({ text = album, fontSize = 11, color = "on_surface_variant", maxWidth = 310, maxLines = 1, visible = not compact and album ~= "" }),
+      ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", radius = 3, width = compact and 250 or 310, height = compact and 4 or 5 }),
+      ui.row({ gap = 8, align = "center", justify = "space_between", width = compact and 250 or 310 }, {
         ui.label({ text = duration(position), fontSize = 10, color = "on_surface_variant" }),
         ui.label({ text = duration(length), fontSize = 10, color = "on_surface_variant" }),
       }),
     }
-    table.insert(mediaChildren, ui.row({ gap = 16, align = "center" }, {
+    table.insert(mediaChildren, ui.row({ gap = compact and 10 or 16, align = "center" }, {
       artwork,
       ui.column({ gap = 5, align = "start", flexGrow = 1 }, detailChildren),
-      ui.column({ gap = 5, align = "center" }, {
+      ui.row({ gap = 3, align = "center" }, {
         ui.button({ glyph = "player-skip-back", controlSize = "sm", variant = "ghost", tooltip = "Previous track", onClick = "previousTrack" }),
         ui.button({ glyph = player.status == "Playing" and "player-pause" or "player-play", controlSize = "sm", variant = "primary", tooltip = "Play or pause", onClick = "togglePlayback" }),
         ui.button({ glyph = "player-skip-forward", controlSize = "sm", variant = "ghost", tooltip = "Next track", onClick = "nextTrack" }),
@@ -110,11 +112,11 @@ function update()
   end
 
   desktopWidget.render(ui.column({
-    gap = 12,
-    padding = 20,
-    minWidth = 560,
+    gap = compact and 8 or 12,
+    padding = compact and 14 or 20,
+    minWidth = compact and 430 or 560,
     fill = "surface_container/0.82",
-    radius = 26,
+    radius = compact and 20 or 26,
     border = "outline_variant/0.45",
     borderWidth = 1,
   }, {
@@ -123,7 +125,7 @@ function update()
         ui.label({ text = "AFTER HOURS / LISTENING", fontSize = 10, fontWeight = "bold", color = "primary" }),
         ui.label({ text = date, fontSize = 12, color = "on_surface_variant" }),
       }),
-      ui.label({ text = noctalia.formatTime(timePattern), fontSize = 42, fontWeight = "bold", color = "on_surface", shadow = false }),
+      ui.label({ text = noctalia.formatTime(timePattern), fontSize = compact and 30 or 42, fontWeight = "bold", color = "on_surface", shadow = false }),
     }),
     ui.separator({ thickness = 1, color = "outline_variant/0.35", spacing = 2 }),
     ui.column({ gap = 6, align = "start" }, mediaChildren),
