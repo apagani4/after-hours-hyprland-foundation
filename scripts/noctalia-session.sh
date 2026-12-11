@@ -342,7 +342,11 @@ generate_overlay() {
             printf 'output = %s\n' "$(toml_quote "$name")"
             printf 'cx = %s\ncy = %s\nbox_width = 680\nbox_height = 250\nrotation = 0\n\n' "$x" "$y"
             printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
-            printf 'show_seconds = false\nshow_media = true\n\n'
+            # Observatory gives media a dedicated attached ribbon. Keeping the
+            # ambient scene quiet by default avoids duplicating the same track
+            # in two simultaneous surfaces; native Settings can opt media back
+            # into the desktop scene when that composition is desired.
+            printf 'show_seconds = false\nshow_media = false\n\n'
         done
     } > "${overlay_file}.tmp.$$"
     chmod 600 "${overlay_file}.tmp.$$"

@@ -87,7 +87,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["group:scene"]
 center = ["group:time"]
-end = ["group:ambient", "group:system", "session"]
+end = ["group:ambient", "group:media", "group:system", "session"]
 
 [[bar.observatory.capsule_group]]
 id = "scene"
@@ -114,7 +114,7 @@ widget_spacing = 8
 
 [[bar.observatory.capsule_group]]
 id = "ambient"
-members = ["media", "tray", "notifications"]
+members = ["tray", "notifications"]
 fill = "surface_container"
 foreground = "on_surface"
 padding = 9
@@ -127,12 +127,22 @@ accordion_delay_ms = 80
 accordion_duration = 180
 
 [[bar.observatory.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+panel_context = "default"
+padding = 9
+opacity = 0.86
+radius = 18
+widget_spacing = 10
+
+[[bar.observatory.capsule_group]]
 id = "system"
 members = ["volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
 fill = "surface_container"
 foreground = "on_surface"
-panel = "control-center"
-panel_context = "home"
 padding = 9
 opacity = 0.86
 radius = 18

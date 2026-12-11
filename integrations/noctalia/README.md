@@ -107,6 +107,17 @@ the last detected output and gives the original ambient widget a compact
 horizontal or expanded editorial layout depending on its native widget
 setting. These are native desktop widgets, not a second dashboard layer.
 
+In the experimental patched runtime, Observatory gives the media group its own
+primary action. It opens the original `media_ribbon` panel from
+`after-hours/ambient-instrument` using Noctalia's attached-panel lifecycle. The
+bar group and panel therefore share an anchor and reveal policy; the panel
+contains real MPRIS metadata and transport actions rather than a simulated
+control surface. This journey requires patch 0002 and is classified
+Functional / Experimental until pointer and keyboard acceptance is performed.
+The generated Observatory scene keeps its ambient media rendering disabled by
+default to avoid showing the same track twice; this remains a native Settings
+choice rather than a hard restriction.
+
 Its content-sized dock uses the `top` layer, which keeps it available during
 normal tiled work while allowing a real fullscreen client to cover it on its
 own output; the other monitor keeps its own bar and dock. The optional
