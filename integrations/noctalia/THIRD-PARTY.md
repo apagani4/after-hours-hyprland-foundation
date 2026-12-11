@@ -31,3 +31,20 @@ Black Marble Earth-at-night image. The source is public-domain U.S. government
 imagery; the source URL, attribution and project modifications are recorded in
 `assets/backgrounds/noctalia-creative/observatory.SOURCES.md`. The JPEG crops
 are not a runtime dependency of the historical shell.
+
+## Runtime development provenance
+
+The runtime-development experiment did not vendor Noctalia or its build tree.
+It used a clean checkout of upstream tag `v5.6.0` at commit `a5444b9` and the
+tracked patch under `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`.
+Meson 1.12.1, Ninja 1.13.2 and CMake 4.5.1 were installed into a user-owned
+isolated tool environment. nlohmann-json was taken from the official v3.12.0
+line at checked-out commit `55f93686c01528224f448c19128836e7df245f72`; stb was
+taken from the official upstream commit
+`31c1ad37456438565541f4919958214b6e762fb4` matching the package metadata.
+Those sources and build outputs remained outside the repository and no system
+package database was modified.
+
+The patch is a development artifact, not a redistribution of Noctalia. Any
+future distribution of a derived runtime must retain Noctalia's MIT notice,
+identify the exact upstream revision and disclose the After Hours changes.

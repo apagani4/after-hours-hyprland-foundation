@@ -1,0 +1,88 @@
+# Noctalia v5.6 runtime development
+
+This procedure builds a fixed upstream reference and a small After Hours
+patch without installing system packages or replacing the authorized CachyOS
+runtime.
+
+## Inputs
+
+- Upstream: `https://github.com/noctalia-dev/noctalia`
+- Revision: tag `v5.6.0`, commit `a5444b9a2c2bc7c1aed5c59298a268e45de14055`
+- Patch: `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`
+- Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
+
+Build trees and source checkouts belong outside this repository. The current
+machine keeps the patched source and build under
+`$XDG_STATE_HOME/after-hours/runtime-development/noctalia-v5.6.0/`.
+
+## Isolated tools
+
+The tested tool versions are Meson 1.12.1, Ninja 1.13.2 and CMake 4.5.1 in a
+user-owned environment. nlohmann-json and stb are built or staged into
+temporary user prefixes; no `sudo`, pacman install or system database update
+is part of this procedure.
+
+## Reference and patched builds
+
+Use variables for the source, build and dependency prefixes; do not put those
+paths in distributable configuration:
+
+```sh
+python -m venv "$XDG_STATE_HOME/after-hours/build-tools/noctalia-v5.6"
+"$XDG_STATE_HOME/after-hours/build-tools/noctalia-v5.6/bin/pip" install \
+  'meson==1.12.1' 'ninja==1.13.2' 'cmake==4.5.1'
+
+git clone --branch v5.6.0 --depth 1 \
+  https://github.com/noctalia-dev/noctalia "$AH_SOURCE"
+git -C "$AH_SOURCE" checkout --detach \
+  a5444b9a2c2bc7c1aed5c59298a268e45de14055
+
+"$TOOLROOT/bin/meson" setup "$AH_BUILD" "$AH_SOURCE" \
+  --buildtype=release -Dtests=disabled -Djemalloc=auto \
+  -Dnative_optimizations=false -Dprefix="$AH_BUILD/install"
+PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_BUILD" -j2
+
+git clone --no-local "$AH_SOURCE" "$AH_PATCHED_SOURCE"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch"
+"$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
+  --buildtype=release -Dtests=disabled -Djemalloc=auto \
+  -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"
+PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_PATCHED_BUILD" -j4
+```
+
+The tested build reached 861/861 targets in both cases. Tests were enabled
+only in the patched tree and the focused capsule persistence, lane override
+and reconciliation tests passed.
+
+## Isolated execution
+
+The session launcher already accepts a runtime override and keeps the normal
+registration untouched. The runtime root must expose `bin/noctalia` and
+`share/noctalia/assets`; point `NOCTALIA_APP_ASSETS_DIR` and
+`NOCTALIA_LIBRARY_ASSETS_DIR` at the corresponding checked-out source assets:
+
+```sh
+NOCTALIA_APP_ASSETS_DIR="$AH_PATCHED_SOURCE/assets" \
+NOCTALIA_LIBRARY_ASSETS_DIR="$AH_PATCHED_SOURCE/lib/assets" \
+./scripts/noctalia-session.sh start \
+  --runtime "$AH_RUNTIME_ROOT/bin/noctalia" --theme observatory
+```
+
+Stop with Ctrl-C or use the recorded session operation, then verify:
+
+```sh
+./scripts/noctalia-session.sh restore
+./scripts/noctalia-session.sh status
+```
+
+The official registered binary remains the fallback. Never enable the patched
+runtime at login or run it beside another Noctalia instance.
+
+## Patch contract
+
+`capsule_thickness` is optional and constrained to the existing `0.1–1.0`
+range. Missing values use the global bar setting. The patch changes group run
+geometry and group hover/accordion geometry; the bar surface, exclusive zone,
+ordinary widgets and tray retain their existing global contract. Settings does
+not yet edit the new field, so this remains an advanced experimental override.

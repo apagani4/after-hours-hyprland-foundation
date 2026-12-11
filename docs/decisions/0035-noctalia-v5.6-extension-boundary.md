@@ -2,8 +2,9 @@
 
 ## Estado
 
-Functional / Experimental. The source investigation is complete, but no
-derived runtime or source patch has been built or executed.
+Functional / Experimental. The source investigation and the first isolated
+runtime modification are complete. The modified runtime is not the default and
+the owner has not accepted the visual direction.
 
 ## Contexto
 
@@ -15,10 +16,11 @@ official Noctalia `v5.6.0` source tag (`a5444b9`).
 ## Decisión
 
 Keep Noctalia's native configuration and the original After Hours plugin as
-the current live path. Treat per-group capsule thickness as the first
-candidate for a localized upstream patch, but defer compilation until an
-authorized build environment is available. Do not fork the runtime and do not
-replace the registered binary in this mission.
+the current live path. Implement per-group capsule thickness as a small,
+separately applied patch against upstream `a5444b9`, build it with an isolated
+user-owned toolchain, and execute it only through the reversible experimental
+session. Do not fork the runtime wholesale and do not replace the registered
+official binary.
 
 ## Justificación
 
@@ -41,14 +43,21 @@ accordion clipping and monitor overrides.
 - A second plugin-only bar: duplicates ownership and cannot change native
   capsule geometry.
 - A full Noctalia fork: disproportionate maintenance and packaging cost.
-- Installing Meson/Ninja or replacing the package: outside the scoped
-  authorization and unnecessary before the patch is reviewed.
+- Replacing the official package: unnecessary and unsafe for this experiment;
+  the patched executable is selected only with `--runtime`.
 
 ## Reversal
 
-No runtime binary, live shell startup, system package, compositor security
-setting or historical shell configuration was changed. The only tracked
-changes are documentation, evidence policy and audit metadata. Removing the
-local documentation commit restores the repository state; the isolated
-Noctalia state remains outside the repository and the historical shell is
-available through `main/d2a7b37` and Waybar.
+The official registered runtime, historical shell and system packages were not
+changed. The temporary experiment changed only the isolated Noctalia profile,
+which was backed up and restored byte-for-byte, and used synthetic windows on
+workspaces that were returned to 6 and 1. Removing the patch and its
+development documentation restores the repository state; the official runtime
+and Waybar remain recovery paths.
+
+Validation performed: reference build 861/861; patched build 861/861;
+`capsule_group_style_persist_test`, `capsule_group_lane_override_test` and
+`capsule_group_reconcile_test` passed; patched `config validate` and export
+preserved `0.62`, `0.44`, `0.52` and `0.76`; one-output and simultaneous
+synthetic fullscreen returned to `fullscreen=0`; SwayNC was restored after the
+session.

@@ -638,9 +638,13 @@ appearance change was introduced.
 - [x] Map the exact Noctalia v5.6 bar, dock, plugin, desktop-transform and
       panel implementations against upstream tag `v5.6.0` / `a5444b9`.
 - [x] Identify the global bar capsule cross-size as a concrete extension
-      boundary and prepare a review-only localized patch draft.
-- [ ] Build and validate the draft patch in an explicitly authorized
-      Noctalia development environment; Meson/Ninja are intentionally not
-      installed in the current session.
+      boundary and map the responsible v5.6 implementation.
+- [x] Build a clean upstream reference and a separately patched runtime in an
+      isolated user-owned Meson/Ninja environment.
+- [x] Apply and execute the per-group `capsule_thickness` patch in an isolated
+      session; validate schema round-trip, focused tests, two-output layout,
+      synthetic fullscreen and exact shell recovery.
+- [ ] Compare the complete CachyOS package patch set with upstream and add
+      native Settings support before considering a derived runtime.
 - [ ] Complete physical pointer/keyboard acceptance and owner review;
       current captures and fullscreen checks remain Functional / Experimental.

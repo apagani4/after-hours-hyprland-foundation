@@ -8,8 +8,17 @@ was cloned read-only from the official repository at tag `v5.6.0`, commit
 `a5444b9`. The package identifies its runtime as `v5.6.0-dirty`, so the tag is
 the nearest reproducible upstream reference, not a byte-identity claim.
 
-No source was copied into the repository and no downloaded source or binary
-was executed. The local checkout was used only for inspection.
+No Noctalia source, binary or build tree is copied into the repository. A
+clean upstream reference and a separate patched checkout were built outside
+the repository. The patched binary was executed only through the temporary
+isolated After Hours session; the authorized CachyOS binary remained the
+registered recovery runtime.
+
+The reference build used Meson 1.12.1 and Ninja 1.13.2 from the isolated user
+tool environment, with official nlohmann-json v3.12.0 and the package's stb
+commit. It built 861/861 targets with `tests=disabled`. The patched checkout
+used the same options and dependencies and also built 861/861 targets; its
+focused capsule tests were then enabled and passed.
 
 ## Relevant implementation map
 
@@ -68,24 +77,39 @@ therefore live in a panel, desktop widget or another focus-capable surface.
 ## Decision for this mission
 
 Retain native configuration and the existing After Hours plugin for the live
-runtime. Prepare a source-level patch specification only; do not replace the
-authorized binary or claim the patch is validated. The patch is deliberately
-deferred because the workspace has no `meson` or `ninja`, and installing build
-dependencies was outside the authorization. A future build must use the exact
-upstream reference above, compare the CachyOS package patches, and validate
-bar geometry, reserve space, hover targets, tray layout and fullscreen before
-any runtime adoption.
+runtime. Keep the localized patch as a separately applied, reproducible
+experimental variant; do not replace or re-register the authorized CachyOS
+binary. The patch is intentionally not promoted to a default because native
+Settings does not yet expose the new group field and the package's complete
+source/patch provenance is not available from the local package cache.
+
+The focused implementation is validated as **Functional / Experimental**:
+schema validation, persistence round-trip, build, launch, two-output layout,
+synthetic one-output and simultaneous fullscreen, and exact session recovery
+all passed. It is not Polished or Accepted. A production derivative still
+needs upstream/package-source alignment, Settings integration, broader
+orientation and scale coverage, and owner-led pointer/keyboard review.
 
 The immediate product state therefore remains **Functional / Experimental**,
-not Polished or Accepted. The regenerated captures show the current runtime;
-they do not show the unbuilt patch.
+not Polished or Accepted. The persistent runtime-development captures include
+both the official reference and the executed patched variant; they do not
+constitute owner acceptance.
 
 ## Reproducible build boundary
 
 The package metadata lists Meson, Ninja/build tooling, `nlohmann-json`, `stb`,
 `wayland-protocols` and the runtime development libraries among its build
-requirements. `meson` and `ninja` are not currently installed. No build,
-binary replacement or partial system update was attempted.
+requirements. Meson, Ninja and CMake were provided in a user-owned isolated
+Python environment; nlohmann-json and stb were obtained from their official
+repositories into temporary prefixes. No sudo, system package installation,
+partial update, downgrade or binary replacement was performed.
+
+The package metadata identifies CachyOS `5.6.0-2.1`, while its binary reports
+`v5.6.0-dirty`. The upstream reference is therefore a source/build baseline,
+not a claim of byte identity with the package. The package's declared build
+environment and the upstream reference agree on the relevant major toolchain,
+but no package source patch archive was available locally to prove exact
+equivalence.
 
 References:
 

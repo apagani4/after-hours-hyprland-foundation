@@ -1,0 +1,153 @@
+diff --git a/src/config/config_overrides.cpp b/src/config/config_overrides.cpp
+index 0c9435b..765043c 100644
+--- a/src/config/config_overrides.cpp
++++ b/src/config/config_overrides.cpp
+@@ -572,6 +572,9 @@ namespace {
+                 row.insert_or_assign("foreground", colorSpecToConfigString(*item.foreground));
+               }
+               row.insert_or_assign("padding", static_cast<double>(item.padding));
++              if (item.capsuleThickness.has_value()) {
++                row.insert_or_assign("capsule_thickness", static_cast<double>(*item.capsuleThickness));
++              }
+               if (item.radius.has_value()) {
+                 row.insert_or_assign("radius", static_cast<double>(*item.radius));
+               }
+diff --git a/src/config/config_types.cpp b/src/config/config_types.cpp
+index 556a1e9..3853b7e 100644
+--- a/src/config/config_types.cpp
++++ b/src/config/config_types.cpp
+@@ -501,6 +501,7 @@ WidgetBarCapsuleSpec capsuleSpecFromGroup(const BarConfig& bar, const BarCapsule
+   spec.borderWidth = group.borderWidth;
+   spec.foreground = group.foreground;
+   spec.padding = group.padding;
++  spec.capsuleThickness = group.capsuleThickness;
+   // "Auto" radius (no explicit group radius) inherits the bar's capsule radius; unset at both levels = pill.
+   if (group.radius.has_value()) {
+     spec.radius = group.radius;
+diff --git a/src/config/config_types.h b/src/config/config_types.h
+index 0c97f04..75d86d2 100644
+--- a/src/config/config_types.h
++++ b/src/config/config_types.h
+@@ -45,6 +45,7 @@ struct BarCapsuleGroupStyle {
+   float borderWidth = Style::borderWidth;
+   std::optional<ColorSpec> foreground;
+   float padding = Style::barCapsulePadding;
++  std::optional<float> capsuleThickness;
+   std::optional<float> radius;
+   float opacity = 1.0F;
+   // Collapse the group to its first member; hovering the capsule reveals the rest inline.
+@@ -425,6 +426,8 @@ struct WidgetBarCapsuleSpec {
+   std::optional<ColorSpec> foreground;
+   // Inner padding in logical pixels before content-scale (see `capsule_padding` / bar default).
+   float padding = Style::barCapsulePadding;
++  // Optional cross-axis size fraction for a grouped capsule; unset inherits the bar default.
++  std::optional<float> capsuleThickness;
+   // Corner radius in logical pixels before content-scale; unset means automatic pill radius.
+   std::optional<float> radius;
+   // Capsule background opacity multiplier (0.0–1.0).
+diff --git a/src/config/schema/config_schema_bar.cpp b/src/config/schema/config_schema_bar.cpp
+index 96ad950..5670b91 100644
+--- a/src/config/schema/config_schema_bar.cpp
++++ b/src/config/schema/config_schema_bar.cpp
+@@ -88,6 +88,7 @@ namespace noctalia::config::schema {
+           field(&BarCapsuleGroupStyle::borderWidth, "border_width", kBarCapsuleBorderWidthRange),
+           optionalColorField(&BarCapsuleGroupStyle::foreground, "foreground"),
+           field(&BarCapsuleGroupStyle::padding, "padding", kBarCapsulePaddingRange),
++          optionalFloatField(&BarCapsuleGroupStyle::capsuleThickness, "capsule_thickness", kBarCapsuleThicknessRange),
+           optionalFloatField(&BarCapsuleGroupStyle::radius, "radius", kBarCapsuleRadiusRangeF),
+           field(&BarCapsuleGroupStyle::opacity, "opacity", kBarOpacityRange),
+           field(&BarCapsuleGroupStyle::accordion, "accordion"),
+diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
+index 931446a..ebb8d66 100644
+--- a/src/shell/bar/bar.cpp
++++ b/src/shell/bar/bar.cpp
+@@ -955,9 +955,16 @@ namespace {
+   ) {
+     const float slotCross = isVertical ? barAreaW : barAreaH;
+ 
+-    // Capsule cross-size is a fraction of the bar thickness (capsule_thickness), the same for every capsule
+-    // regardless of per-widget content scale. The max() guard keeps a thin bar from yielding a 0px capsule.
++    // Capsule cross-size is a fraction of the bar thickness (capsule_thickness). The global value remains the
++    // fallback for ordinary widgets and groups without an override. The max() guard keeps a thin bar from
++    // yielding a 0px capsule; clamping here also protects manually constructed specs from invalid geometry.
+     const float capsuleCross = std::max(1.0F, std::round(slotCross * instance.barConfig.capsuleThickness));
++    const auto capsuleCrossForSpec = [slotCross, globalThickness = instance.barConfig.capsuleThickness](
++                                          const WidgetBarCapsuleSpec& spec
++                                      ) {
++      const float thickness = std::clamp(spec.capsuleThickness.value_or(globalThickness), 0.1F, 1.0F);
++      return std::max(1.0F, std::round(slotCross * thickness));
++    };
+ 
+     auto layoutWidgets = [&](std::vector<std::unique_ptr<Widget>>& widgets) {
+       for (auto& widget : widgets) {
+@@ -973,7 +980,8 @@ namespace {
+     layoutWidgets(instance.centerWidgets);
+     layoutWidgets(instance.endWidgets);
+ 
+-    auto finalizeCapsules = [isVertical, capsuleCross, widgetHoverPadding = instance.barConfig.widgetCapsulePadding,
++    auto finalizeCapsules = [isVertical, capsuleCross, capsuleCrossForSpec,
++                             widgetHoverPadding = instance.barConfig.widgetCapsulePadding,
+                              &renderer](std::vector<BarCapsuleRun>& runs) {
+       for (auto& run : runs) {
+         Node* shell = run.shell;
+@@ -1030,6 +1038,7 @@ namespace {
+           }
+           continue;
+         }
++        const float runCapsuleCross = capsuleCrossForSpec(run.spec);
+         const float pad = run.spec.padding * scale;
+         const float padMain = pad;
+         const float fullMain = isVertical ? ih : iw;
+@@ -1071,7 +1080,7 @@ namespace {
+         // per-widget padding, so an icon-only widget reads as a near-circular pill at the default padding
+         // and widens as padding increases.
+         const float shellMain = revealMain + 2.0F * padMain;
+-        const float shellCross = capsuleCross;
++        const float shellCross = runCapsuleCross;
+         const float shellW = isVertical ? shellCross : shellMain;
+         const float shellH = isVertical ? shellMain : shellCross;
+         // Start-direction accordions pin the content's end edge, so the always-visible last member
+@@ -1368,6 +1377,7 @@ namespace {
+           }
+ 
+           const auto laidOut = capsuleMemberSlices(run, isVertical, instance.barConfig.widgetCapsulePadding);
++          const float runCapsuleCross = capsuleCrossForSpec(run.spec);
+           for (const auto& member : laidOut) {
+             Widget* widget = run.widgets[member.widgetIndex];
+             Box* box = widget->barHoverBox();
+@@ -1380,11 +1390,11 @@ namespace {
+             const float mainStart = shellMainStart + member.sliceStart;
+             const float mainEnd = shellMainStart + member.sliceEnd;
+             const float mainExtent = std::max(0.0F, mainEnd - mainStart);
+-            const float hoverW = isVertical ? capsuleCross : mainExtent;
+-            const float hoverH = isVertical ? mainExtent : capsuleCross;
++            const float hoverW = isVertical ? runCapsuleCross : mainExtent;
++            const float hoverH = isVertical ? mainExtent : runCapsuleCross;
+             box->setPosition(
+-                isVertical ? rootX + (member.width - capsuleCross) * 0.5F : mainStart,
+-                isVertical ? mainStart : rootY + (member.height - capsuleCross) * 0.5F
++                isVertical ? rootX + (member.width - runCapsuleCross) * 0.5F : mainStart,
++                isVertical ? mainStart : rootY + (member.height - runCapsuleCross) * 0.5F
+             );
+             box->setSize(hoverW, hoverH);
+             box->setRadius(
+diff --git a/tests/capsule_group_style_persist_test.cpp b/tests/capsule_group_style_persist_test.cpp
+index 877e8be..878ce90 100644
+--- a/tests/capsule_group_style_persist_test.cpp
++++ b/tests/capsule_group_style_persist_test.cpp
+@@ -47,6 +47,7 @@ start = [ "clock", "weather" ]
+   group.borderWidth = 4.5F;
+   group.foreground = colorSpecFromConfigString("#556677");
+   group.padding = 12.0F;
++  group.capsuleThickness = 0.62F;
+   group.radius = 9.0F;
+   group.opacity = 0.5F;
+   group.accordion = true;
+@@ -79,6 +80,7 @@ start = [ "clock", "weather" ]
+   const auto it = std::ranges::find(groups, "g1", &BarCapsuleGroupStyle::id);
+   TEST_CHECK(it != groups.end());
+   TEST_CHECK(it->borderWidth == group.borderWidth);
++  TEST_CHECK(it->capsuleThickness == group.capsuleThickness);
+   TEST_CHECK(*it == group);
+   return 0;
+ }
