@@ -115,6 +115,20 @@ rounding and restrained shadow, records the exact current Hyprland values, and
 restores them on exit or `restore`. The composition is Functional /
 Experimental, not Polished or Accepted.
 
+The runtime-development branch also contains an opt-in native patch for a
+group-level contextual panel action. With patch 0002 applied after patch 0001,
+an Observatory capsule group may declare:
+
+```toml
+panel = "control-center"
+panel_context = "home"
+```
+
+The primary click of each group member then uses the existing anchored panel
+route. This is an experimental source capability, not supported by the
+official CachyOS binary or by Noctalia Settings 5.6. The official runtime and
+the unpatched shell remain the recovery path.
+
 ## Why this base
 
 Noctalia is a native Wayland/OpenGL ES shell rather than a QtQuick shell. Its

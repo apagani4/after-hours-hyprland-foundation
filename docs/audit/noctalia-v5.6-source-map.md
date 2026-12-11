@@ -36,6 +36,7 @@ focused capsule tests were then enabled and passed.
 | Dock geometry | `src/shell/dock/dock_geometry.cpp` | Computes full-output surface geometry, visual bleed and reserve-space behavior. |
 | Dock lifecycle | `src/shell/dock/dock_instance.cpp` | Controls smart/slide auto-hide, input regions, blur removal while hidden, animation and icon magnification. |
 | Panel focus | `src/shell/panel/panel_manager.cpp` | Owns keyboard focus modes and attached/floating panel lifecycle. |
+| Group contextual action | `src/shell/bar/widget.cpp`, `Widget::installGestureHandlers` | Patch 0002 gives a capsule group one explicit primary panel action while reusing the bar callback and `PanelManager`. |
 
 ## Concrete limitation selected for investigation
 
@@ -94,6 +95,20 @@ The immediate product state therefore remains **Functional / Experimental**,
 not Polished or Accepted. The persistent runtime-development captures include
 both the official reference and the executed patched variant; they do not
 constitute owner acceptance.
+
+## Second boundary: group-level contextual panels
+
+The next inspected limitation was gesture ownership. `Widget::installGestureHandlers`
+resolves built-in and configured primary actions per widget, while the bar
+already has a callback that opens an anchored panel. Patch 0002 adds optional
+`panel` and `panel_context` to `BarCapsuleGroupStyle`, propagates them to each
+member's `WidgetBarCapsuleSpec`, and makes an explicit group declaration own
+the primary click. The implementation uses the existing `PanelManager` path;
+it does not add a full-screen overlay or duplicate focus policy.
+
+This is a demonstrated compiled capability, not a claim that every visual
+interaction is accepted. Settings does not expose the new fields and physical
+pointer/keyboard activation remains pending.
 
 ## Reproducible build boundary
 

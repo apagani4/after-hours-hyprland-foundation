@@ -9,6 +9,7 @@ runtime.
 - Upstream: `https://github.com/noctalia-dev/noctalia`
 - Revision: tag `v5.6.0`, commit `a5444b9a2c2bc7c1aed5c59298a268e45de14055`
 - Patch: `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`
+- Patch: `patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch` (after 0001)
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -45,15 +46,19 @@ PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_BUILD" -j2
 git clone --no-local "$AH_SOURCE" "$AH_PATCHED_SOURCE"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch"
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"
 PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_PATCHED_BUILD" -j4
 ```
 
-The tested build reached 861/861 targets in both cases. Tests were enabled
-only in the patched tree and the focused capsule persistence, lane override
-and reconciliation tests passed.
+The reference build reached 861/861 targets. The current two-patch checkout
+reached 865/865 targets with tests enabled; the additional targets are the
+focused test executables. `capsule_group_style_persist_test`,
+`config_widget_test`, `capsule_group_lane_override_test` and
+`capsule_group_reconcile_test` passed directly.
 
 ## Isolated execution
 
@@ -86,3 +91,9 @@ range. Missing values use the global bar setting. The patch changes group run
 geometry and group hover/accordion geometry; the bar surface, exclusive zone,
 ordinary widgets and tray retain their existing global contract. Settings does
 not yet edit the new field, so this remains an advanced experimental override.
+
+Patch 0002 adds optional `panel` and `panel_context` to a capsule group. The
+group's explicit primary click uses the existing anchored panel callback and
+takes precedence over a member's built-in primary action. Secondary, scroll
+and other gestures remain widget-owned. It does not create another layer or
+replace `PanelManager`.

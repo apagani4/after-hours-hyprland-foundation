@@ -1,0 +1,157 @@
+diff --git a/src/config/config_overrides.cpp b/src/config/config_overrides.cpp
+index 765043c..303a2cc 100644
+--- a/src/config/config_overrides.cpp
++++ b/src/config/config_overrides.cpp
+@@ -575,6 +575,12 @@ namespace {
+               if (item.capsuleThickness.has_value()) {
+                 row.insert_or_assign("capsule_thickness", static_cast<double>(*item.capsuleThickness));
+               }
++              if (item.panel.has_value()) {
++                row.insert_or_assign("panel", *item.panel);
++              }
++              if (item.panelContext.has_value()) {
++                row.insert_or_assign("panel_context", *item.panelContext);
++              }
+               if (item.radius.has_value()) {
+                 row.insert_or_assign("radius", static_cast<double>(*item.radius));
+               }
+diff --git a/src/config/config_types.cpp b/src/config/config_types.cpp
+index 3853b7e..b6089bd 100644
+--- a/src/config/config_types.cpp
++++ b/src/config/config_types.cpp
+@@ -502,6 +502,8 @@ WidgetBarCapsuleSpec capsuleSpecFromGroup(const BarConfig& bar, const BarCapsule
+   spec.foreground = group.foreground;
+   spec.padding = group.padding;
+   spec.capsuleThickness = group.capsuleThickness;
++  spec.panel = group.panel;
++  spec.panelContext = group.panelContext;
+   // "Auto" radius (no explicit group radius) inherits the bar's capsule radius; unset at both levels = pill.
+   if (group.radius.has_value()) {
+     spec.radius = group.radius;
+diff --git a/src/config/config_types.h b/src/config/config_types.h
+index 75d86d2..2233e40 100644
+--- a/src/config/config_types.h
++++ b/src/config/config_types.h
+@@ -46,6 +46,11 @@ struct BarCapsuleGroupStyle {
+   std::optional<ColorSpec> foreground;
+   float padding = Style::barCapsulePadding;
+   std::optional<float> capsuleThickness;
++  // Optional group-level panel toggle. When set, a primary click on a member
++  // opens this panel anchored to the bar group, taking precedence over the
++  // member's built-in primary-click action.
++  std::optional<std::string> panel;
++  std::optional<std::string> panelContext;
+   std::optional<float> radius;
+   float opacity = 1.0F;
+   // Collapse the group to its first member; hovering the capsule reveals the rest inline.
+@@ -428,6 +433,9 @@ struct WidgetBarCapsuleSpec {
+   float padding = Style::barCapsulePadding;
+   // Optional cross-axis size fraction for a grouped capsule; unset inherits the bar default.
+   std::optional<float> capsuleThickness;
++  // Group-level panel toggle propagated to every member of the group.
++  std::optional<std::string> panel;
++  std::optional<std::string> panelContext;
+   // Corner radius in logical pixels before content-scale; unset means automatic pill radius.
+   std::optional<float> radius;
+   // Capsule background opacity multiplier (0.0–1.0).
+diff --git a/src/config/schema/config_schema_bar.cpp b/src/config/schema/config_schema_bar.cpp
+index 5670b91..8a97c7d 100644
+--- a/src/config/schema/config_schema_bar.cpp
++++ b/src/config/schema/config_schema_bar.cpp
+@@ -89,6 +89,8 @@ namespace noctalia::config::schema {
+           optionalColorField(&BarCapsuleGroupStyle::foreground, "foreground"),
+           field(&BarCapsuleGroupStyle::padding, "padding", kBarCapsulePaddingRange),
+           optionalFloatField(&BarCapsuleGroupStyle::capsuleThickness, "capsule_thickness", kBarCapsuleThicknessRange),
++          optionalTrimmedStringField(&BarCapsuleGroupStyle::panel, "panel"),
++          optionalTrimmedStringField(&BarCapsuleGroupStyle::panelContext, "panel_context"),
+           optionalFloatField(&BarCapsuleGroupStyle::radius, "radius", kBarCapsuleRadiusRangeF),
+           field(&BarCapsuleGroupStyle::opacity, "opacity", kBarOpacityRange),
+           field(&BarCapsuleGroupStyle::accordion, "accordion"),
+diff --git a/src/shell/bar/widget.cpp b/src/shell/bar/widget.cpp
+index b26cc03..d474124 100644
+--- a/src/shell/bar/widget.cpp
++++ b/src/shell/bar/widget.cpp
+@@ -108,7 +108,8 @@ void Widget::syncOuterHitTestVisible() noexcept {
+ 
+ void Widget::updateGestureAreaEnabled() noexcept {
+   if (m_gestureArea != nullptr) {
+-    m_gestureArea->setEnabled(!m_nonInteractive && !m_gestureBindings.empty());
++    const bool groupPanel = m_barCapsuleSpec.panel.has_value() && !m_barCapsuleSpec.panel->empty();
++    m_gestureArea->setEnabled(!m_nonInteractive && (!m_gestureBindings.empty() || groupPanel));
+   }
+ }
+ 
+@@ -397,6 +398,7 @@ void Widget::installGestureHandlers() {
+   }
+ 
+   const auto bound = m_gestureBindings.boundGestures();
++  const bool groupPanel = m_barCapsuleSpec.panel.has_value() && !m_barCapsuleSpec.panel->empty();
+ 
+   std::uint32_t mask = 0;
+   std::uint32_t scrollMask = 0;
+@@ -411,6 +413,14 @@ void Widget::installGestureHandlers() {
+       scrollMask |= InputArea::scrollDirectionMask(*direction);
+     }
+   }
++  // A capsule-group panel is an explicit group-level affordance. It owns the
++  // primary-click slot for every member; scroll, secondary and custom actions
++  // remain available through the normal widget binding resolution.
++  if (groupPanel) {
++    for (const auto button : noctalia::bar::buttonsForGesture(noctalia::bar::Gesture::Left)) {
++      mask |= InputArea::buttonMask(button);
++    }
++  }
+   m_gestureArea->setAcceptedButtons(mask);
+   updateGestureAreaEnabled();
+ 
+@@ -448,6 +458,11 @@ void Widget::installGestureHandlers() {
+   if (mask != 0) {
+     m_gestureArea->setOnClick([this](const InputArea::PointerData& data) {
+       if (const auto gesture = noctalia::bar::gestureForButton(data.button)) {
++        if (*gesture == noctalia::bar::Gesture::Left && m_barCapsuleSpec.panel.has_value()
++            && !m_barCapsuleSpec.panel->empty()) {
++          requestPanelToggle(*m_barCapsuleSpec.panel, m_barCapsuleSpec.panelContext.value_or(std::string{}));
++          return;
++        }
+         dispatchGesture(*gesture);
+       }
+     });
+diff --git a/tests/capsule_group_style_persist_test.cpp b/tests/capsule_group_style_persist_test.cpp
+index 878ce90..351f9eb 100644
+--- a/tests/capsule_group_style_persist_test.cpp
++++ b/tests/capsule_group_style_persist_test.cpp
+@@ -48,6 +48,8 @@ start = [ "clock", "weather" ]
+   group.foreground = colorSpecFromConfigString("#556677");
+   group.padding = 12.0F;
+   group.capsuleThickness = 0.62F;
++  group.panel = "control-center";
++  group.panelContext = "home";
+   group.radius = 9.0F;
+   group.opacity = 0.5F;
+   group.accordion = true;
+@@ -81,6 +83,8 @@ start = [ "clock", "weather" ]
+   TEST_CHECK(it != groups.end());
+   TEST_CHECK(it->borderWidth == group.borderWidth);
+   TEST_CHECK(it->capsuleThickness == group.capsuleThickness);
++  TEST_CHECK(it->panel == group.panel);
++  TEST_CHECK(it->panelContext == group.panelContext);
+   TEST_CHECK(*it == group);
+   return 0;
+ }
+diff --git a/tests/config_widget_test.cpp b/tests/config_widget_test.cpp
+index 9c3150a..d1fe251 100644
+--- a/tests/config_widget_test.cpp
++++ b/tests/config_widget_test.cpp
+@@ -117,8 +117,12 @@ int main() {
+   group.borderSpecified = true;
+   group.border = colorSpecFromRole(ColorRole::OutlineVariant);
+   group.borderWidth = 2.5F;
++  group.panel = "control-center";
++  group.panelContext = "home";
+   const WidgetBarCapsuleSpec groupSpec = capsuleSpecFromGroup(bar, group);
+   TEST_CHECK(groupSpec.borderWidth == 2.5F);
++  TEST_CHECK(groupSpec.panel == group.panel);
++  TEST_CHECK(groupSpec.panelContext == group.panelContext);
+ 
+   return 0;
+ }
