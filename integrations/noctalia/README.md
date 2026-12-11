@@ -37,6 +37,9 @@ Noctalia at login:
 ```sh
 ./scripts/noctalia-session.sh runtime /path/to/noctalia
 ./scripts/noctalia-session.sh start --theme observatory
+
+# Optional flagship window treatment; restored exactly on Ctrl-C/restore.
+./scripts/noctalia-session.sh start --theme observatory --window-treatment
 ```
 
 `runtime` validates 5.6.x and the adjacent Noctalia resource tree once, then
@@ -96,12 +99,21 @@ not replace native widget placement or favorites. The panel's repository-owned
 composition previews are explicitly synthetic previews of each direction, not
 screenshots or claims of a live layout.
 
-The current Observatory overlay removes repeated per-module capsules from the
-bar and uses a content-sized dock on the `top` layer. This keeps the dock
-available during normal tiled work while allowing a real fullscreen client to
-cover it on its own output; the other monitor keeps its own bar and dock. The
-setting is experimental and can be reverted through the isolated profile
-backup.
+The current Observatory overlay is the provisional flagship composition. It
+keeps a small scene group (launcher and real workspaces), a centered clock and
+contextual system/media groups instead of duplicating a global active-window
+title on every output. The generated overlay places one readable calendar on
+the last detected output and gives the original ambient widget a compact
+horizontal or expanded editorial layout depending on its native widget
+setting. These are native desktop widgets, not a second dashboard layer.
+
+Its content-sized dock uses the `top` layer, which keeps it available during
+normal tiled work while allowing a real fullscreen client to cover it on its
+own output; the other monitor keeps its own bar and dock. The optional
+`--window-treatment` switch applies a temporary solid active border, softer
+rounding and restrained shadow, records the exact current Hyprland values, and
+restores them on exit or `restore`. The composition is Functional /
+Experimental, not Polished or Accepted.
 
 ## Why this base
 

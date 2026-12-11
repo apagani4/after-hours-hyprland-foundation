@@ -602,3 +602,27 @@ The bar, dock, ambient widget and STUDIO changes are a reversible visual
 deepening of the Noctalia foundation. The composition previews are explicitly
 synthetic. No new default shell, login autostart or persistent compositor
 appearance change was introduced.
+
+## Noctalia flagship composition — current
+
+- [x] Select Observatory provisionally as the strongest complete composition
+      and refine its empty, tiled-window and multimedia states on the live
+      5.6 runtime.
+- [x] Remove the global active-window title from the per-monitor group after
+      observing its duplicated title in a two-output capture.
+- [x] Add one readable generated calendar and retain the real ambient widget
+      as the only media scene; avoid duplicating a clock or the dock's
+      application identities on the desktop.
+- [x] Apply an optional, reversible Hyprland window treatment and restore
+      border gradients, rounding and shadows exactly after the test session.
+- [x] Exercise STUDIO, MPRIS track/pause transitions, tiled synthetic windows,
+      one-monitor fullscreen and simultaneous fullscreen without claiming
+      physical pointer/keyboard acceptance.
+- [x] Measure the live Noctalia process with and without visible media using
+      real `CLK_TCK` and logical CPU count.
+- [ ] Complete owner-presence pointer/keyboard acceptance and test with a
+      daily local player; synthetic MPRIS remains a fixture.
+- [ ] Decide with the owner whether Observatory is polished enough for public
+      presentation. It remains a reversible Functional / Experimental lead.
+- [ ] Resolve the historical Qt/Quickshell package alignment before any
+      production stability claim.

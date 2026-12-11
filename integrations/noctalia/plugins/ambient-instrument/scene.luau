@@ -103,19 +103,21 @@ function update()
   local state = player.status == "Playing" and "PLAYING" or player.status == "Paused" and "PAUSED" or "STOPPED"
   local artSize = compact and 74 or 156
   local artwork = image ~= nil
-    and ui.image({ path = image, width = artSize, height = artSize, radius = compact and 12 or 10, fit = "cover", border = "outline_variant/0.55", borderWidth = 1 })
-    or ui.box({ width = artSize, height = artSize, radius = compact and 12 or 10, fill = "primary/0.18", border = "outline_variant/0.55", borderWidth = 1 })
+    and ui.image({ path = image, width = artSize, height = artSize, radius = compact and 10 or 18, fit = "cover", border = "primary/0.42", borderWidth = 1 })
+    or ui.box({ width = artSize, height = artSize, radius = compact and 10 or 18, fill = "primary/0.16", border = "primary/0.42", borderWidth = 1 })
 
   if compact then
-    desktopWidget.render(ui.row({ gap = 12, padding = 12, fill = "surface_container/0.86", radius = 18, border = "outline_variant/0.46", borderWidth = 1 }, {
+    -- Compact is a single horizontal instrument: the cover is the only
+    -- framed image and the controls share the same visual baseline.
+    desktopWidget.render(ui.row({ gap = 14, padding = 12, fill = "surface_container/0.78", radius = 22, border = "outline_variant/0.40", borderWidth = 1 }, {
       artwork,
       ui.column({ gap = 4, align = "start", flexGrow = 1, minWidth = 220 }, {
         ui.row({ gap = 7, align = "center", justify = "space_between" }, {
-          ui.label({ text = "NOW PLAYING", fontSize = 9, fontWeight = "bold", color = "primary" }),
-          ui.label({ text = duration(position) .. " / " .. duration(length), fontSize = 9, color = "on_surface_variant" }),
+          ui.label({ text = "NOW PLAYING", fontSize = 10, fontWeight = "bold", color = "primary" }),
+          ui.label({ text = duration(position) .. " / " .. duration(length), fontSize = 10, color = "on_surface_variant" }),
         }),
-        ui.label({ text = title ~= "" and title or "Untitled", fontSize = 16, fontWeight = "bold", color = "on_surface", maxWidth = 250, maxLines = 1 }),
-        ui.label({ text = subtitle, fontSize = 11, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
+        ui.label({ text = title ~= "" and title or "Untitled", fontSize = 17, fontWeight = "bold", color = "on_surface", maxWidth = 250, maxLines = 1 }),
+        ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
         ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", marker = progress, markerColor = "tertiary", radius = 3, width = 250, height = 4 }),
       }),
       controls(player, true),
@@ -126,20 +128,19 @@ function update()
   -- Expanded mode is deliberately not a larger copy of compact mode: the
   -- cover is a primary plane, while the record information is editorial and
   -- the controls sit on the same baseline as the progress marker.
-  desktopWidget.render(ui.row({ gap = 18, padding = 18, fill = "surface/0.88", radius = 24, border = "outline_variant/0.52", borderWidth = 1 }, {
+  desktopWidget.render(ui.row({ gap = 20, padding = 18, fill = "surface/0.76", radius = 28, border = "primary/0.34", borderWidth = 1 }, {
     artwork,
-    ui.column({ gap = 8, align = "start", flexGrow = 1, minWidth = 340 }, {
+    ui.column({ gap = 9, align = "start", flexGrow = 1, minWidth = 360 }, {
       ui.row({ gap = 8, align = "center", justify = "space_between" }, {
         ui.column({ gap = 2, align = "start" }, {
-          ui.label({ text = "FIELD RECORD", fontSize = 10, fontWeight = "bold", color = "primary" }),
+          ui.label({ text = "FIELD RECORD / MPRIS", fontSize = 10, fontWeight = "bold", color = "primary" }),
           ui.label({ text = date, fontSize = 11, color = "on_surface_variant" }),
         }),
-        ui.label({ text = noctalia.formatTime(timePattern), fontSize = 30, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = noctalia.formatTime(timePattern), fontSize = 32, fontWeight = "bold", color = "on_surface" }),
       }),
-      ui.separator({ thickness = 1, color = "outline_variant/0.38", spacing = 2 }),
-      ui.label({ text = title ~= "" and title or "Untitled", fontSize = 26, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
-      ui.label({ text = subtitle, fontSize = 13, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),
-      ui.label({ text = album, fontSize = 11, color = "primary", maxWidth = 390, maxLines = 1, visible = album ~= "" }),
+      ui.label({ text = title ~= "" and title or "Untitled", fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
+      ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),
+      ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 390, maxLines = 1, visible = album ~= "" }),
       ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", marker = progress, markerColor = "tertiary", radius = 3, width = 390, height = 5 }),
       ui.row({ gap = 10, align = "center", justify = "space_between", width = 390 }, {
         ui.label({ text = duration(position), fontSize = 10, color = "on_surface_variant" }),

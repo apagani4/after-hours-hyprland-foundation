@@ -33,7 +33,14 @@ for profile in \
   fi
 done
 
-rg -q '^capsule = false$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
+rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
+rg -q '^members = \["launcher", "workspaces"\]$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
+rg -q 'flagship_calendar' "$repo_dir/scripts/noctalia-session.sh"
+if rg -q 'flagship_clock' "$repo_dir/scripts/noctalia-session.sh"; then
+  printf 'Obsolete flagship clock generator remains in the session helper.\n' >&2
+  exit 1
+fi
+rg -q -- '--window-treatment' "$repo_dir/scripts/noctalia-session.sh"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"
 test -s "$repo_dir/assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"

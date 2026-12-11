@@ -21,6 +21,7 @@ Commands:
 
 Options:
   --theme NAME             atelier, tidal, paper or observatory (start defaults to paper)
+  --window-treatment       apply the reversible flagship window appearance during start
   --runtime PATH           approved Noctalia binary; also accepts NOCTALIA_BIN
   --fresh                  create the isolated profile if absent; never deletes an existing one
   --help                   show this help
@@ -52,7 +53,9 @@ profile_file="$config_root/90-after-hours-profile.toml"
 overlay_file="$config_root/95-after-hours-foundation.toml"
 runtime_file="$state_root/runtime.path"
 lock_file="$state_root/session.lock"
+window_record_file="$state_root/window-treatment.env"
 export_path=
+window_treatment=0
 
 runtime_path=${NOCTALIA_BIN:-}
 theme=paper
@@ -71,6 +74,10 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { usage >&2; exit 2; }
             theme=$2
             shift 2
+            ;;
+        --window-treatment)
+            window_treatment=1
+            shift
             ;;
         --runtime)
             [[ $# -ge 2 ]] || { usage >&2; exit 2; }
@@ -179,6 +186,91 @@ toml_quote() {
     printf '"%s"' "$value"
 }
 
+hypr_gradient_lua() {
+    local value=$1 first second third rgb second_rgb
+    read -r first second third <<< "$value"
+    [[ "$first" =~ ^[0-9a-fA-F]{8}$ ]] || return 1
+    rgb="${first:2:6}${first:0:2}"
+    if [[ "$third" =~ ^-?[0-9]+deg$ && "$second" =~ ^[0-9a-fA-F]{8}$ ]]; then
+        second_rgb="${second:2:6}${second:0:2}"
+        printf '{ colors = { "rgba(%s)", "rgba(%s)" }, angle = %s }' "$rgb" "$second_rgb" "${third%deg}"
+        return 0
+    fi
+    printf '"rgba(%s)"' "$rgb"
+}
+
+record_window_treatment() {
+    local border active inactive rounding shadow_enabled shadow_range shadow_power
+    border=$(hyprctl getoption general:border_size -j | jq -er '.int') || return 1
+    active=$(hyprctl getoption general:col.active_border -j | jq -er '.gradient') || return 1
+    inactive=$(hyprctl getoption general:col.inactive_border -j | jq -er '.gradient') || return 1
+    rounding=$(hyprctl getoption decoration:rounding -j | jq -er '.int') || return 1
+    shadow_enabled=$(hyprctl getoption decoration:shadow:enabled -j | jq -er '.bool') || return 1
+    shadow_range=$(hyprctl getoption decoration:shadow:range -j | jq -er '.int') || return 1
+    shadow_power=$(hyprctl getoption decoration:shadow:render_power -j | jq -er '.int') || return 1
+    {
+        printf 'border_size=%s\n' "$border"
+        printf 'active_border=%s\n' "$active"
+        printf 'inactive_border=%s\n' "$inactive"
+        printf 'rounding=%s\n' "$rounding"
+        printf 'shadow_enabled=%s\n' "$shadow_enabled"
+        printf 'shadow_range=%s\n' "$shadow_range"
+        printf 'shadow_power=%s\n' "$shadow_power"
+    } > "${window_record_file}.tmp.$$"
+    chmod 600 "${window_record_file}.tmp.$$"
+    mv -f -- "${window_record_file}.tmp.$$" "$window_record_file"
+}
+
+apply_window_treatment() {
+    local lua
+    if [[ -e "$window_record_file" ]]; then
+        # A terminated session may leave only the recovery record behind.
+        # Restore it before recording a fresh baseline; never stack temporary
+        # treatments on top of one another.
+        restore_window_treatment || return 1
+    fi
+    record_window_treatment || {
+        echo 'Could not record the current Hyprland window appearance.' >&2
+        return 1
+    }
+    lua='hl.config({ general = { border_size = 1, col = { active_border = "rgba(e7b86aff)", inactive_border = "rgba(41445e99)" } }, decoration = { rounding = 14, shadow = { enabled = true, range = 10, render_power = 2 } } })'
+    if ! hyprctl eval "$lua" >/dev/null; then
+        restore_window_treatment || true
+        return 1
+    fi
+    printf 'Applied temporary flagship window treatment; it will be restored on exit.\n'
+}
+
+restore_window_treatment() {
+    local border active inactive rounding shadow_enabled shadow_range shadow_power key value lua
+    [[ -f "$window_record_file" ]] || return 0
+    border= active= inactive= rounding= shadow_enabled= shadow_range= shadow_power=
+    while IFS='=' read -r key value; do
+        case "$key" in
+            border_size) border=$value ;;
+            active_border) active=$value ;;
+            inactive_border) inactive=$value ;;
+            rounding) rounding=$value ;;
+            shadow_enabled) shadow_enabled=$value ;;
+            shadow_range) shadow_range=$value ;;
+            shadow_power) shadow_power=$value ;;
+        esac
+    done < "$window_record_file"
+    [[ "$border" =~ ^[0-9]+$ && "$rounding" =~ ^[0-9]+$ && "$shadow_range" =~ ^[0-9]+$ && "$shadow_power" =~ ^[0-9]+$ ]] || return 1
+    [[ "$shadow_enabled" == true || "$shadow_enabled" == false ]] || return 1
+    local active_lua inactive_lua
+    active_lua=$(hypr_gradient_lua "$active") || return 1
+    inactive_lua=$(hypr_gradient_lua "$inactive") || return 1
+    lua="hl.config({ general = { border_size = $border, col = { active_border = $active_lua, inactive_border = $inactive_lua } }, decoration = { rounding = $rounding, shadow = { enabled = $shadow_enabled, range = $shadow_range, render_power = $shadow_power } } })"
+    if hyprctl eval "$lua" >/dev/null; then
+        rm -f -- "$window_record_file"
+        printf 'Restored the previous Hyprland window treatment.\n'
+        return 0
+    fi
+    echo 'Could not restore the previous Hyprland window treatment.' >&2
+    return 1
+}
+
 backup_profile() {
     mkdir_state
     local stamp destination
@@ -206,7 +298,7 @@ ensure_seed() {
 
 generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
-    local monitors_json monitor_count index name x y
+    local monitors_json monitor_count index name x y calendar_output calendar_width
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq is required to place the local widget." >&2; exit 1; }
     monitors_json=$(hyprctl monitors -j 2>/dev/null || printf '[]')
@@ -231,7 +323,13 @@ generate_overlay() {
             [[ "$index" -gt 0 ]] && printf ', '
             printf '"after_hours_scene_%s"' "$index"
         done
-        printf ']\n\n'
+        printf ', "flagship_calendar"]\n\n'
+        calendar_output=$(jq -r '.[-1].name' <<<"$monitors_json")
+        calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
+        printf '[desktop_widgets.widget.flagship_calendar]\n'
+        printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 420\nbox_width = 320\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 190))"
+        printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
+        printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.62\nbackground_radius = 18.0\nbackground_padding = 16.0\nfont_family = "Fira Sans"\n\n'
         for index in $(seq 0 $((monitor_count - 1))); do
             name=$(jq -r ".[$index].name" <<<"$monitors_json")
             # cx/cy are output-local in the desktop-widget state. Keeping the
@@ -242,7 +340,7 @@ generate_overlay() {
             printf '[desktop_widgets.widget.after_hours_scene_%s]\n' "$index"
             printf 'type = "after-hours/ambient-instrument:scene"\n'
             printf 'output = %s\n' "$(toml_quote "$name")"
-            printf 'cx = %s\ncy = %s\nbox_width = 520\nbox_height = 210\nrotation = 0\n\n' "$x" "$y"
+            printf 'cx = %s\ncy = %s\nbox_width = 680\nbox_height = 250\nrotation = 0\n\n' "$x" "$y"
             printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
             printf 'show_seconds = false\nshow_media = true\n\n'
         done
@@ -351,6 +449,7 @@ cleanup_session() {
     trap - EXIT INT TERM
     stop_noctalia
     read_record
+    restore_window_treatment || true
     restore_owned_shell
 }
 
@@ -392,6 +491,7 @@ apply_theme_wallpapers() {
 restore_all() {
     read_record
     stop_noctalia
+    restore_window_treatment || true
     restore_owned_shell
     rmdir "$state_root" 2>/dev/null || true
     printf 'Previous shell ownership restored where it was detected.\n'
@@ -430,6 +530,13 @@ start_cmd() {
     record_process_ownership
     trap cleanup_session EXIT INT TERM
     stop_owned_shell
+    if [[ "$window_treatment" == 1 ]]; then
+        apply_window_treatment || {
+            echo 'The flagship window treatment could not be applied; aborting the visual session.' >&2
+            cleanup_session
+            exit 1
+        }
+    fi
     printf 'Starting Noctalia %s with native settings under the isolated profile.\n' "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)"
     "$runtime_path" >"$log_file" 2>&1 &
     local pid=$!
