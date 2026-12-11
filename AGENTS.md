@@ -90,6 +90,20 @@ personal machine state separate from portable configuration.
 Never commit generated logs, screenshots, runtime sockets, secrets, or local
 host snapshots. Local commits are allowed; remote publication is not.
 
+## Persistent visual evidence
+
+- Mission evidence must be stored outside `/tmp`, preferably under
+  `$XDG_STATE_HOME/after-hours/previews/` or, when that variable is unset,
+  `$HOME/.local/state/after-hours/previews/`.
+- Organize evidence by intervention and local commit, and keep a `latest`
+  reference to the most recent review when the filesystem supports it.
+- Do not add screenshots to Git automatically. Use synthetic or authorized
+  content, inspect for private data, and preserve earlier evidence unless
+  there is a documented reason to remove it.
+- Reports must identify the exact commit, runtime and configuration used for
+  regenerated evidence; regenerated captures must not be presented as the
+  original images from an earlier session.
+
 ## Mission reports
 
 - At the end of every mission, write the complete report to `informe.txt` in

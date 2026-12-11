@@ -7,8 +7,11 @@ Noctalia runtime as an external dependency.
 - Project: [Noctalia](https://github.com/noctalia-dev/noctalia)
 - License: MIT
 - License text: [upstream LICENSE](https://github.com/noctalia-dev/noctalia/blob/main/LICENSE)
-- Runtime basis inspected: CachyOS package `5.6.0-2.1` (MIT), with upstream
-  source inspected at the current `main` revision during this mission.
+- Runtime basis inspected: CachyOS package `5.6.0-2.1` (MIT), architecture
+  `x86_64_v4`. The corresponding upstream source was inspected read-only at
+  the exact `v5.6.0` tag, commit `a5444b9`; the package reports a
+  `v5.6.0-dirty` runtime build, so the tag is a source reference rather than
+  a claim that the package is byte-identical to upstream.
 - Required attribution when redistributing Noctalia itself: retain the
   upstream copyright and MIT permission notice. This adapter does not
   redistribute that binary or its assets.

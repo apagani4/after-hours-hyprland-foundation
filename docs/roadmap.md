@@ -626,3 +626,21 @@ appearance change was introduced.
       presentation. It remains a reversible Functional / Experimental lead.
 - [ ] Resolve the historical Qt/Quickshell package alignment before any
       production stability claim.
+
+## Runtime exploration and persistent evidence — current
+
+- [x] Move regenerated visual evidence out of `/tmp` into persistent XDG
+      state, organized by intervention and exact shell configuration commit,
+      with a `latest` reference.
+- [x] Verify the registered CachyOS Noctalia runtime after reboot, start an
+      isolated Observatory session, exercise the real selector/plugin panels,
+      and restore the historical shell without leaving test processes.
+- [x] Map the exact Noctalia v5.6 bar, dock, plugin, desktop-transform and
+      panel implementations against upstream tag `v5.6.0` / `a5444b9`.
+- [x] Identify the global bar capsule cross-size as a concrete extension
+      boundary and prepare a review-only localized patch draft.
+- [ ] Build and validate the draft patch in an explicitly authorized
+      Noctalia development environment; Meson/Ninja are intentionally not
+      installed in the current session.
+- [ ] Complete physical pointer/keyboard acceptance and owner review;
+      current captures and fullscreen checks remain Functional / Experimental.
