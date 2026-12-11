@@ -62,7 +62,11 @@ end
 
 function update()
   local showSeconds = noctalia.getConfig("show_seconds") == true
-  local showMedia = noctalia.getConfig("show_media") ~= false
+  local sessionMode = noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE")
+  -- The private-alpha everyday preset deliberately gives ownership of media
+  -- to the attached Media Ribbon. This is a session policy, not a Settings
+  -- override, so user preferences remain intact when the session stops.
+  local showMedia = sessionMode ~= "everyday" and noctalia.getConfig("show_media") ~= false
   local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
   local compact = noctalia.getConfig("compact_mode") == true
   local player = showMedia and noctalia.mediaPlayer() or nil
@@ -71,6 +75,20 @@ function update()
   -- a desktop widget hot. MPRIS change events still cause a fresh render.
   noctalia.setUpdateInterval(player == nil and 5000 or 1000)
   desktopWidget.setWantsSecondTicks(showSeconds)
+
+  if player == nil and not showMedia then
+    -- Everyday mode uses this widget as an ambient clock. Media belongs to
+    -- the attached Media Ribbon, so the desktop does not repeat the same
+    -- track or leave an empty "No music playing" card in the composition.
+    local timePattern = showSeconds and "{:%H:%M:%S}" or "{:%H:%M}"
+    local date = noctalia.formatTime("%A · %d %B")
+    desktopWidget.setVisible(true)
+    desktopWidget.render(ui.column({ gap = 4, padding = 18, align = "start" }, {
+      ui.label({ text = noctalia.formatTime(timePattern), fontSize = 64, fontWeight = "bold", color = "on_surface" }),
+      ui.label({ text = date, fontSize = 12, color = "on_surface_variant" }),
+    }))
+    return
+  end
 
   if player == nil and hideWhenIdle then
     desktopWidget.setVisible(false)

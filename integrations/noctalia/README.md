@@ -36,17 +36,20 @@ Noctalia at login:
 
 ```sh
 ./scripts/noctalia-session.sh runtime /path/to/noctalia
-./scripts/noctalia-session.sh start --theme observatory
+./scripts/noctalia-session.sh runtime-experimental /path/to/patched/noctalia
+./scripts/noctalia-session.sh private-alpha --theme observatory
 
 # Optional flagship window treatment; restored exactly on Ctrl-C/restore.
 ./scripts/noctalia-session.sh start --theme observatory --window-treatment
 ```
 
 `runtime` validates 5.6.x and the adjacent Noctalia resource tree once, then
-remembers only that executable path in the private state directory. It does
-not copy, install or download a runtime. If the approved extracted runtime or
-its resources are removed, the next `start` fails safely until a new explicit
-path is registered.
+remembers only that executable path in the private state directory. The
+separate `runtime-experimental` registration is used by `private-alpha` and
+never replaces the official runtime record. It also resolves the isolated
+source assets required by a user-built patched binary. Neither command copies,
+installs or downloads a runtime. If the approved runtime or its resources are
+removed, the next start fails safely until a new explicit path is registered.
 
 For the live validation on CachyOS, the approved source was the official
 Noctalia `5.6.0-2.1` `x86_64_v4` package. Its published SHA-256 was checked
@@ -63,6 +66,33 @@ shell/services detected before launch. The explicit recovery form is:
 ```sh
 ./scripts/noctalia-session.sh restore
 ```
+
+The `private-alpha` entry point is the short daily-use path. It selects the
+registered `0001+0002` runtime, Observatory, the reversible window treatment
+and the `everyday` behaviour preset. Presets are session behaviour, not a
+second preference system:
+
+```sh
+./scripts/noctalia-session.sh private-alpha --mode everyday
+./scripts/noctalia-session.sh private-alpha --mode ambient
+./scripts/noctalia-session.sh private-alpha --mode gaming
+```
+
+`everyday` reserves the dock's real exclusive zone so tiled windows are not
+covered, keeps the desktop clock visible and routes media to the attached
+Media Ribbon. `ambient` is intended for an idle desktop. `gaming` disables
+desktop widgets and enables Noctalia's native smart auto-hide on each
+bar/dock surface; it is not a gaming benchmark or a claim about a real game.
+Native Settings remains authoritative for layout and personal choices outside
+these explicit session-behaviour overrides.
+
+The everyday policy is passed to the original plugin only for the lifetime of
+the experimental process. It prevents the desktop scene from repeating the
+same MPRIS track that is already owned by Media Ribbon; it does not rewrite
+the user's widget settings. The first alpha start also seeds the dock once
+from installed desktop entries (terminal, file manager and browser), omitting
+roles that are unavailable on the host. Native Settings can replace those
+favorites afterwards.
 
 Useful operations are `status`, `backup`, `export --output FILE`, and
 `theme atelier|tidal|paper|observatory`. Theme switching backs up the isolated tree and
@@ -114,9 +144,11 @@ bar group and panel therefore share an anchor and reveal policy; the panel
 contains real MPRIS metadata and transport actions rather than a simulated
 control surface. This journey requires patch 0002 and is classified
 Functional / Experimental until pointer and keyboard acceptance is performed.
-The generated Observatory scene keeps its ambient media rendering disabled by
-default to avoid showing the same track twice; this remains a native Settings
-choice rather than a hard restriction.
+The everyday/ambient session policy keeps the desktop scene's media rendering
+disabled so the same track is not shown twice; the attached ribbon remains the
+single media surface. The desktop scene itself stays useful as an ambient
+clock. This is a reversible session policy, while the placement and personal
+widget settings remain in native Settings.
 
 Its content-sized dock uses the `top` layer, which keeps it available during
 normal tiled work while allowing a real fullscreen client to cover it on its

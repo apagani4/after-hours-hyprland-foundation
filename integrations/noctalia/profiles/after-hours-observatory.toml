@@ -168,7 +168,10 @@ radius = 24
 margin_edge = 18
 shadow = false
 show_running = true
-reserve_space = false
+auto_hide = false
+smart_auto_hide = false
+auto_hide_reveal_delay_ms = 220
+reserve_space = true
 layer = "top"
 active_scale = 1.12
 inactive_scale = 0.94
@@ -180,6 +183,16 @@ show_dots = true
 show_instance_count = false
 launcher_position = "none"
 active_monitor_only = false
+
+[shell.launcher]
+default_view = "recent"
+show_settings_button = true
+show_session_button = true
+show_icons = true
+show_app_actions = true
+show_navigation_labels = true
+track_usage = true
+sort_by_usage = true
 
 [control_center]
 width = 720

@@ -44,6 +44,12 @@ if rg -q 'flagship_clock' "$repo_dir/scripts/noctalia-session.sh"; then
   exit 1
 fi
 rg -q -- '--window-treatment' "$repo_dir/scripts/noctalia-session.sh"
+rg -q '^  private-alpha ' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'runtime-experimental' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'AFTER_HOURS_NOCTALIA_MODE' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'desktop-widgets-hide' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'sessionMode ~= "everyday"' "$plugin_dir/scene.luau"
+rg -q '^reserve_space = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"
 test -s "$repo_dir/assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"

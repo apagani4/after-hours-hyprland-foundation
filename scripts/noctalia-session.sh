@@ -10,11 +10,16 @@ usage() {
 Usage: noctalia-session.sh <command> [options]
 
 Commands:
-  start [--theme NAME]     start the isolated Noctalia session in the foreground
+  start [--theme NAME] [--mode MODE] [--experimental]
+                           start the isolated Noctalia session in the foreground
+  private-alpha [--theme NAME] [--mode MODE]
+                           start the registered patched runtime with daily defaults
   stop                     stop only the recorded temporary Noctalia process
   restore                  stop Noctalia and restore the shell/services detected before start
   status                   show runtime, ownership and process state
-  runtime PATH             validate and remember an approved runtime path
+  runtime PATH             validate and remember the official runtime path
+  runtime-experimental PATH
+                           validate and remember the patched runtime path
   theme NAME               switch the seed theme, preserving native Settings state
   backup                   make a timestamped backup of the isolated profile
   export [--output PATH]   export merged Noctalia settings without credentials
@@ -22,6 +27,8 @@ Commands:
 Options:
   --theme NAME             atelier, tidal, paper or observatory (start defaults to paper)
   --window-treatment       apply the reversible flagship window appearance during start
+  --mode MODE              ambient, everyday or gaming (default: everyday)
+  --experimental           use the separately registered patched runtime
   --runtime PATH           approved Noctalia binary; also accepts NOCTALIA_BIN
   --fresh                  create the isolated profile if absent; never deletes an existing one
   --help                   show this help
@@ -35,7 +42,8 @@ After registering an approved extracted runtime once, subsequent starts need
 only the theme option:
 
   $0 runtime /path/to/noctalia
-  $0 start --theme observatory
+  $0 runtime-experimental /path/to/patched/noctalia
+  $0 private-alpha --theme observatory
 EOF
 }
 
@@ -52,19 +60,27 @@ log_file="$state_root/noctalia.log"
 profile_file="$config_root/90-after-hours-profile.toml"
 overlay_file="$config_root/95-after-hours-foundation.toml"
 runtime_file="$state_root/runtime.path"
+experimental_runtime_file="$state_root/runtime.experimental.path"
 lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.env"
+favorites_seed_file="$state_root/dock-defaults-seeded"
 export_path=
 window_treatment=0
+runtime_assets_dir=
+runtime_library_assets_dir=
 
 runtime_path=${NOCTALIA_BIN:-}
 theme=paper
+theme_explicit=0
+behavior_mode=everyday
+runtime_variant=official
 command_name=${1:-status}
 shift || true
 
-if [[ "$command_name" == runtime ]]; then
+if [[ "$command_name" == runtime || "$command_name" == runtime-experimental ]]; then
     [[ $# -eq 1 ]] || { usage >&2; exit 2; }
     runtime_path=$1
+    [[ "$command_name" == runtime-experimental ]] && runtime_variant=experimental
     set --
 fi
 
@@ -73,10 +89,24 @@ while [[ $# -gt 0 ]]; do
         --theme)
             [[ $# -ge 2 ]] || { usage >&2; exit 2; }
             theme=$2
+            theme_explicit=1
             shift 2
             ;;
         --window-treatment)
             window_treatment=1
+            shift
+            ;;
+        --mode)
+            [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+            behavior_mode=$2
+            shift 2
+            ;;
+        --experimental)
+            runtime_variant=experimental
+            shift
+            ;;
+        --official)
+            runtime_variant=official
             shift
             ;;
         --runtime)
@@ -93,6 +123,7 @@ while [[ $# -gt 0 ]]; do
         atelier|tidal|paper|observatory)
             [[ "$command_name" == theme ]] || { usage >&2; exit 2; }
             theme=$1
+            theme_explicit=1
             shift
             ;;
         --help|-h) usage; exit 0 ;;
@@ -103,6 +134,11 @@ done
 case "$theme" in
     atelier|tidal|paper|observatory) ;;
     *) echo "Unknown theme: $theme (use atelier, tidal, paper or observatory)." >&2; exit 2 ;;
+esac
+
+case "$behavior_mode" in
+    ambient|everyday|gaming) ;;
+    *) echo "Unknown mode: $behavior_mode (use ambient, everyday or gaming)." >&2; exit 2 ;;
 esac
 
 mkdir_state() {
@@ -116,10 +152,19 @@ acquire_lock() {
 }
 
 resolve_runtime() {
-    if [[ -z "$runtime_path" && -f "$runtime_file" ]]; then
-        runtime_path=$(sed -n '1p' "$runtime_file")
+    local selected_runtime_file="$runtime_file"
+    if [[ "$runtime_variant" == experimental ]]; then
+        selected_runtime_file="$experimental_runtime_file"
+    fi
+    if [[ -z "$runtime_path" && -f "$selected_runtime_file" ]]; then
+        runtime_path=$(sed -n '1p' "$selected_runtime_file")
     fi
     if [[ -z "$runtime_path" ]]; then
+        [[ "$runtime_variant" == official ]] || {
+            echo 'No registered experimental Noctalia runtime was found.' >&2
+            echo "Register it once with: $0 runtime-experimental /path/to/noctalia" >&2
+            exit 3
+        }
         runtime_path=$(command -v noctalia || true)
     fi
     [[ -n "$runtime_path" && -x "$runtime_path" ]] || {
@@ -141,14 +186,27 @@ EOF
             exit 3
             ;;
     esac
-    local runtime_prefix
+    local runtime_prefix runtime_dev_root source_assets source_library
     runtime_prefix=$(CDPATH= cd -- "$(dirname -- "$runtime_path")/.." && pwd)
-    [[ -d "$runtime_prefix/share/noctalia/assets" ]] || {
-        echo "Noctalia resources are missing beside $runtime_path: $runtime_prefix/share/noctalia/assets" >&2
-        echo 'Register an extracted package root that preserves /usr/share/noctalia.' >&2
-        exit 3
-    }
-    [[ -r "$runtime_prefix/share/noctalia/assets/translations/en.json" ]] || {
+    runtime_assets_dir="$runtime_prefix/share/noctalia/assets"
+    runtime_library_assets_dir="$runtime_prefix/share/noctalia/lib/assets"
+    if [[ ! -d "$runtime_assets_dir" ]]; then
+        runtime_dev_root=${AFTER_HOURS_NOCTALIA_RUNTIME_DEV_ROOT:-$state_root/../runtime-development/noctalia-v5.6.0}
+        source_assets="$runtime_dev_root/source/patched/assets"
+        source_library="$runtime_dev_root/source/patched/lib/assets"
+        [[ -d "$source_assets" ]] || {
+            echo "Noctalia resources are missing beside $runtime_path and no isolated source assets were found." >&2
+            echo 'Register an extracted package root or a reproducible patched build with its source assets.' >&2
+            exit 3
+        }
+        runtime_assets_dir=$(CDPATH= cd -- "$source_assets" && pwd)
+        if [[ -d "$source_library" ]]; then
+            runtime_library_assets_dir=$(CDPATH= cd -- "$source_library" && pwd)
+        else
+            runtime_library_assets_dir=
+        fi
+    fi
+    [[ -r "$runtime_assets_dir/translations/en.json" ]] || {
         echo "Noctalia resource validation failed: English translations are missing beside $runtime_path." >&2
         exit 3
     }
@@ -156,6 +214,9 @@ EOF
 }
 
 with_xdg() {
+    local runtime_prefix runtime_data_dir
+    runtime_prefix=$(CDPATH= cd -- "$(dirname -- "$runtime_path")/.." && pwd)
+    runtime_data_dir="$runtime_prefix/share"
     export NOCTALIA_CONFIG_HOME="$config_root/.."
     export NOCTALIA_STATE_HOME="$state_home"
     export NOCTALIA_DATA_HOME="$data_home"
@@ -164,7 +225,18 @@ with_xdg() {
     export XDG_STATE_HOME="$state_home"
     export XDG_DATA_HOME="$data_home"
     export XDG_CACHE_HOME="$cache_home"
-    export XDG_DATA_DIRS="$(dirname -- "$(dirname -- "$runtime_path")")/share:/usr/local/share:/usr/share"
+    if [[ -d "$runtime_data_dir" ]]; then
+        export XDG_DATA_DIRS="$runtime_data_dir:/usr/local/share:/usr/share"
+    else
+        export XDG_DATA_DIRS="/usr/local/share:/usr/share"
+    fi
+    export NOCTALIA_APP_ASSETS_DIR="$runtime_assets_dir"
+    export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
+    if [[ -n "$runtime_library_assets_dir" ]]; then
+        export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
+    else
+        unset NOCTALIA_LIBRARY_ASSETS_DIR
+    fi
     # The local plugin invokes Noctalia's documented IPC CLI for transport
     # controls. Make an explicitly supplied extracted runtime discoverable
     # without changing the user's login environment or installing a wrapper.
@@ -200,7 +272,7 @@ hypr_gradient_lua() {
 }
 
 record_window_treatment() {
-    local border active inactive rounding shadow_enabled shadow_range shadow_power
+    local border active inactive rounding shadow_enabled shadow_range shadow_power gaps_in gaps_out
     border=$(hyprctl getoption general:border_size -j | jq -er '.int') || return 1
     active=$(hyprctl getoption general:col.active_border -j | jq -er '.gradient') || return 1
     inactive=$(hyprctl getoption general:col.inactive_border -j | jq -er '.gradient') || return 1
@@ -208,6 +280,8 @@ record_window_treatment() {
     shadow_enabled=$(hyprctl getoption decoration:shadow:enabled -j | jq -er '.bool') || return 1
     shadow_range=$(hyprctl getoption decoration:shadow:range -j | jq -er '.int') || return 1
     shadow_power=$(hyprctl getoption decoration:shadow:render_power -j | jq -er '.int') || return 1
+    gaps_in=$(hyprctl getoption general:gaps_in -j | jq -er '.css' | awk '{print $1}') || return 1
+    gaps_out=$(hyprctl getoption general:gaps_out -j | jq -er '.css' | awk '{print $1}') || return 1
     {
         printf 'border_size=%s\n' "$border"
         printf 'active_border=%s\n' "$active"
@@ -216,6 +290,8 @@ record_window_treatment() {
         printf 'shadow_enabled=%s\n' "$shadow_enabled"
         printf 'shadow_range=%s\n' "$shadow_range"
         printf 'shadow_power=%s\n' "$shadow_power"
+        printf 'gaps_in=%s\n' "$gaps_in"
+        printf 'gaps_out=%s\n' "$gaps_out"
     } > "${window_record_file}.tmp.$$"
     chmod 600 "${window_record_file}.tmp.$$"
     mv -f -- "${window_record_file}.tmp.$$" "$window_record_file"
@@ -233,7 +309,7 @@ apply_window_treatment() {
         echo 'Could not record the current Hyprland window appearance.' >&2
         return 1
     }
-    lua='hl.config({ general = { border_size = 1, col = { active_border = "rgba(e7b86aff)", inactive_border = "rgba(41445e99)" } }, decoration = { rounding = 14, shadow = { enabled = true, range = 10, render_power = 2 } } })'
+    lua='hl.config({ general = { border_size = 1, gaps_in = 8, gaps_out = 16, col = { active_border = "rgba(e7b86aff)", inactive_border = "rgba(41445e99)" } }, decoration = { rounding = 14, shadow = { enabled = true, range = 10, render_power = 2 } } })'
     if ! hyprctl eval "$lua" >/dev/null; then
         restore_window_treatment || true
         return 1
@@ -242,9 +318,9 @@ apply_window_treatment() {
 }
 
 restore_window_treatment() {
-    local border active inactive rounding shadow_enabled shadow_range shadow_power key value lua
+    local border active inactive rounding shadow_enabled shadow_range shadow_power gaps_in gaps_out key value lua
     [[ -f "$window_record_file" ]] || return 0
-    border= active= inactive= rounding= shadow_enabled= shadow_range= shadow_power=
+    border= active= inactive= rounding= shadow_enabled= shadow_range= shadow_power= gaps_in= gaps_out=
     while IFS='=' read -r key value; do
         case "$key" in
             border_size) border=$value ;;
@@ -254,14 +330,16 @@ restore_window_treatment() {
             shadow_enabled) shadow_enabled=$value ;;
             shadow_range) shadow_range=$value ;;
             shadow_power) shadow_power=$value ;;
+            gaps_in) gaps_in=$value ;;
+            gaps_out) gaps_out=$value ;;
         esac
     done < "$window_record_file"
-    [[ "$border" =~ ^[0-9]+$ && "$rounding" =~ ^[0-9]+$ && "$shadow_range" =~ ^[0-9]+$ && "$shadow_power" =~ ^[0-9]+$ ]] || return 1
+    [[ "$border" =~ ^[0-9]+$ && "$rounding" =~ ^[0-9]+$ && "$shadow_range" =~ ^[0-9]+$ && "$shadow_power" =~ ^[0-9]+$ && "$gaps_in" =~ ^[0-9]+$ && "$gaps_out" =~ ^[0-9]+$ ]] || return 1
     [[ "$shadow_enabled" == true || "$shadow_enabled" == false ]] || return 1
     local active_lua inactive_lua
     active_lua=$(hypr_gradient_lua "$active") || return 1
     inactive_lua=$(hypr_gradient_lua "$inactive") || return 1
-    lua="hl.config({ general = { border_size = $border, col = { active_border = $active_lua, inactive_border = $inactive_lua } }, decoration = { rounding = $rounding, shadow = { enabled = $shadow_enabled, range = $shadow_range, render_power = $shadow_power } } })"
+    lua="hl.config({ general = { border_size = $border, gaps_in = $gaps_in, gaps_out = $gaps_out, col = { active_border = $active_lua, inactive_border = $inactive_lua } }, decoration = { rounding = $rounding, shadow = { enabled = $shadow_enabled, range = $shadow_range, render_power = $shadow_power } } })"
     if hyprctl eval "$lua" >/dev/null; then
         rm -f -- "$window_record_file"
         printf 'Restored the previous Hyprland window treatment.\n'
@@ -294,16 +372,80 @@ ensure_seed() {
     for palette in "$repo_dir"/integrations/noctalia/palettes/*.json; do
         atomic_copy "$palette" "$config_root/palettes/$(basename -- "$palette")"
     done
+    seed_favorites_in_profile
+}
+
+desktop_id_available() {
+    local id=$1 data_dir
+    local -a data_dirs=()
+    [[ -n "${XDG_DATA_HOME:-}" ]] && data_dirs+=("$XDG_DATA_HOME")
+    IFS=: read -r -a data_dirs_from_env <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    data_dirs+=("${data_dirs_from_env[@]}")
+    for data_dir in "${data_dirs[@]}"; do
+        [[ -f "$data_dir/applications/$id.desktop" ]] && return 0
+    done
+    return 1
+}
+
+default_favorite_ids() {
+    local id
+    # Keep the first installed item from each everyday role. The list is
+    # resolved from desktop entries, so a missing browser or file manager does
+    # not become a dead placeholder in the portable configuration.
+    for id in kitty org.kde.konsole; do
+        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
+    done
+    for id in org.kde.dolphin org.gnome.Nautilus thunar pcmanfm; do
+        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
+    done
+    for id in firefox brave-browser chromium org.chromium.Chromium; do
+        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
+    done
+}
+
+toml_string_array() {
+    local first=1 id
+    printf '['
+    for id in "$@"; do
+        [[ "$first" -eq 1 ]] || printf ', '
+        printf '%s' "$(toml_quote "$id")"
+        first=0
+    done
+    printf ']'
+}
+
+seed_favorites_in_profile() {
+    [[ -f "$favorites_seed_file" ]] && return 0
+    [[ -f "$profile_file" ]] || return 0
+    local -a favorite_ids=()
+    mapfile -t favorite_ids < <(default_favorite_ids)
+    [[ "${#favorite_ids[@]}" -gt 0 ]] || return 0
+    local favorite_array tmp
+    favorite_array=$(toml_string_array "${favorite_ids[@]}")
+    tmp="${profile_file}.tmp.$$"
+    awk -v pins="$favorite_array" '
+        !inserted && /^\[control_center\]/ {
+            print "pinned = " pins
+            print ""
+            inserted = 1
+        }
+        { print }
+    ' "$profile_file" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f -- "$tmp" "$profile_file"
+    touch "$favorites_seed_file"
 }
 
 generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width
+    local seed_widgets=0
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq is required to place the local widget." >&2; exit 1; }
     monitors_json=$(hyprctl monitors -j 2>/dev/null || printf '[]')
     monitor_count=$(jq 'length' <<<"$monitors_json")
     [[ "$monitor_count" -gt 0 ]] || { echo "No active monitors detected." >&2; exit 1; }
+    [[ -f "$state_home/noctalia/settings.toml" ]] || seed_widgets=1
 
     {
         printf '# Generated outside the repository for this experimental session.\n'
@@ -316,38 +458,60 @@ generate_overlay() {
         printf '[notification]\n'
         printf 'enable_daemon = true\n\n'
         printf '[desktop_widgets]\n'
-        printf 'enabled = true\n'
-        printf 'schema_version = 2\n'
-        printf 'widget_order = ['
-        for index in $(seq 0 $((monitor_count - 1))); do
-            [[ "$index" -gt 0 ]] && printf ', '
-            printf '"after_hours_scene_%s"' "$index"
-        done
-        printf ', "flagship_calendar"]\n\n'
-        calendar_output=$(jq -r '.[-1].name' <<<"$monitors_json")
-        calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
-        printf '[desktop_widgets.widget.flagship_calendar]\n'
-        printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 420\nbox_width = 320\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 190))"
-        printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
-        printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.62\nbackground_radius = 18.0\nbackground_padding = 16.0\nfont_family = "Fira Sans"\n\n'
-        for index in $(seq 0 $((monitor_count - 1))); do
-            name=$(jq -r ".[$index].name" <<<"$monitors_json")
-            # cx/cy are output-local in the desktop-widget state. Keeping the
-            # placement relative to each output makes reconnects and one-screen
-            # sessions portable; the connector is local runtime state only.
-            x=$(jq -r ".[$index].width / 2" <<<"$monitors_json")
-            y=$(jq -r ".[$index].y + (.[$index].height * 0.31)" <<<"$monitors_json")
-            printf '[desktop_widgets.widget.after_hours_scene_%s]\n' "$index"
-            printf 'type = "after-hours/ambient-instrument:scene"\n'
-            printf 'output = %s\n' "$(toml_quote "$name")"
-            printf 'cx = %s\ncy = %s\nbox_width = 680\nbox_height = 250\nrotation = 0\n\n' "$x" "$y"
-            printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
-            # Observatory gives media a dedicated attached ribbon. Keeping the
-            # ambient scene quiet by default avoids duplicating the same track
-            # in two simultaneous surfaces; native Settings can opt media back
-            # into the desktop scene when that composition is desired.
-            printf 'show_seconds = false\nshow_media = false\n\n'
-        done
+        printf 'enabled = %s\n' "$([[ "$behavior_mode" == gaming ]] && printf false || printf true)"
+        if [[ "$seed_widgets" -eq 1 ]]; then
+            printf 'schema_version = 2\n'
+            printf 'widget_order = ['
+            for index in $(seq 0 $((monitor_count - 1))); do
+                [[ "$index" -gt 0 ]] && printf ', '
+                printf '"after_hours_scene_%s"' "$index"
+            done
+            printf ', "flagship_calendar"]\n\n'
+            calendar_output=$(jq -r '.[-1].name' <<<"$monitors_json")
+            calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
+            printf '[desktop_widgets.widget.flagship_calendar]\n'
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 420\nbox_width = 320\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 190))"
+            printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
+            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.62\nbackground_radius = 18.0\nbackground_padding = 16.0\nfont_family = "Fira Sans"\n\n'
+            for index in $(seq 0 $((monitor_count - 1))); do
+                name=$(jq -r ".[$index].name" <<<"$monitors_json")
+                # cx/cy are output-local in the desktop-widget state. Keeping the
+                # placement relative to each output makes reconnects and one-screen
+                # sessions portable; the connector is local runtime state only.
+                x=$(jq -r ".[$index].width / 2" <<<"$monitors_json")
+                y=$(jq -r ".[$index].y + (.[$index].height * 0.31)" <<<"$monitors_json")
+                printf '[desktop_widgets.widget.after_hours_scene_%s]\n' "$index"
+                printf 'type = "after-hours/ambient-instrument:scene"\n'
+                printf 'output = %s\n' "$(toml_quote "$name")"
+                printf 'cx = %s\ncy = %s\nbox_width = 680\nbox_height = 250\nrotation = 0\n\n' "$x" "$y"
+                printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
+                printf 'show_seconds = false\nshow_media = false\nhide_when_idle = false\n\n'
+            done
+        fi
+        # Media belongs to the attached ribbon in the everyday composition.
+        # These small per-widget overrides are behaviour policy, not layout;
+        # positions, custom widgets and user Settings remain untouched.
+        if [[ "$behavior_mode" != gaming && "$seed_widgets" -eq 0 ]]; then
+            for index in $(seq 0 $((monitor_count - 1))); do
+                printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
+                printf 'show_media = false\nhide_when_idle = false\n\n'
+            done
+        fi
+        printf '[dock]\n'
+        if [[ "$behavior_mode" == gaming ]]; then
+            printf 'reserve_space = false\nsmart_auto_hide = true\nauto_hide = false\nlayer = "top"\n\n'
+        else
+            # Daily mode keeps a real exclusive zone so tiled windows never sit
+            # underneath the dock. Floating and auto-hide remain user-selectable
+            # through native Settings when desired.
+            printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\nlayer = "top"\n\n'
+        fi
+        printf '[bar.observatory]\n'
+        if [[ "$behavior_mode" == gaming ]]; then
+            printf 'reserve_space = false\nsmart_auto_hide = true\nauto_hide = false\nauto_hide_reserve_space = false\n\n'
+        else
+            printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\n\n'
+        fi
     } > "${overlay_file}.tmp.$$"
     chmod 600 "${overlay_file}.tmp.$$"
     mv -f -- "${overlay_file}.tmp.$$" "$overlay_file"
@@ -504,6 +668,7 @@ restore_all() {
 status_cmd() {
     printf 'State root: %s\n' "$state_root"
     if [[ -f "$runtime_file" ]]; then printf 'Registered runtime: %s\n' "$(sed -n '1p' "$runtime_file")"; else printf 'Registered runtime: none\n'; fi
+    if [[ -f "$experimental_runtime_file" ]]; then printf 'Registered experimental runtime: %s\n' "$(sed -n '1p' "$experimental_runtime_file")"; else printf 'Registered experimental runtime: none\n'; fi
     if [[ -f "$profile_file" ]]; then printf 'Seed profile: %s\n' "$(sed -n 's/^custom_palette = "\([^"]*\)"/\1/p' "$profile_file" | head -n1)"; else printf 'Seed profile: absent\n'; fi
     if [[ -f "$pid_file" ]]; then printf 'Recorded Noctalia PID: %s\n' "$(cat "$pid_file")"; else printf 'Recorded Noctalia PID: none\n'; fi
     pgrep -a -x noctalia || true
@@ -512,13 +677,18 @@ status_cmd() {
     pgrep -a -x hyprpaper || true
 }
 
-runtime_cmd() {
+register_runtime_cmd() {
     acquire_lock
     resolve_runtime >/dev/null
     mkdir_state
-    atomic_copy <(printf '%s\n' "$runtime_path") "$runtime_file"
-    chmod 600 "$runtime_file"
-    printf 'Registered Noctalia %s at %s\n' "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)" "$runtime_path"
+    local destination="$runtime_file" label=official
+    if [[ "$runtime_variant" == experimental ]]; then
+        destination="$experimental_runtime_file"
+        label=experimental
+    fi
+    atomic_copy <(printf '%s\n' "$runtime_path") "$destination"
+    chmod 600 "$destination"
+    printf 'Registered %s Noctalia %s at %s\n' "$label" "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)" "$runtime_path"
 }
 
 start_cmd() {
@@ -541,12 +711,19 @@ start_cmd() {
             exit 1
         }
     fi
-    printf 'Starting Noctalia %s with native settings under the isolated profile.\n' "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)"
+    printf 'Starting Noctalia %s (%s runtime, %s mode) with native settings under the isolated profile.\n' \
+        "$($runtime_path --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)" "$runtime_variant" "$behavior_mode"
     "$runtime_path" >"$log_file" 2>&1 &
     local pid=$!
     printf '%s\n' "$pid" > "$pid_file"
     if wait_for_noctalia; then
         apply_theme_wallpapers || echo 'Warning: could not apply the selected background pair.' >&2
+        if [[ "$behavior_mode" == gaming ]]; then
+            # Runtime-only visibility policy: native Settings remains intact
+            # and the saved widget state returns when this session exits.
+            "$runtime_path" msg desktop-widgets-hide >/dev/null ||
+                echo 'Warning: could not hide desktop widgets for gaming mode.' >&2
+        fi
     else
         echo 'Noctalia did not answer its IPC readiness check.' >&2
     fi
@@ -586,10 +763,16 @@ export_cmd() {
 
 case "$command_name" in
     start) start_cmd ;;
+    private-alpha)
+        runtime_variant=experimental
+        window_treatment=1
+        [[ "$theme_explicit" -eq 1 ]] || theme=observatory
+        start_cmd
+        ;;
     stop) stop_noctalia ;;
     restore) restore_all ;;
     status) status_cmd ;;
-    runtime) runtime_cmd ;;
+    runtime|runtime-experimental) register_runtime_cmd ;;
     theme) theme_cmd ;;
     backup) mkdir_state; backup_profile ;;
     export) export_cmd ;;

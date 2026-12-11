@@ -648,3 +648,25 @@ appearance change was introduced.
       native Settings support before considering a derived runtime.
 - [ ] Complete physical pointer/keyboard acceptance and owner review;
       current captures and fullscreen checks remain Functional / Experimental.
+
+## Private alpha and everyday session — current
+
+- [x] Add a single opt-in `private-alpha` command that resolves the registered
+      patched runtime and its persistent assets without login autostart.
+- [x] Keep official and experimental runtime registrations separate and
+      preserve native Settings as the authority for user layout changes.
+- [x] Seed portable everyday favorites from installed desktop entries only,
+      omitting unavailable applications and avoiding host-specific commands.
+- [x] Make everyday dock/bar zones non-overlapping with tiled windows and keep
+      gaming smart auto-hide as a separate behaviour policy.
+- [x] Remove duplicate media from the everyday desktop scene through a
+      temporary session policy while keeping user widget settings unchanged.
+- [x] Exercise launcher, Settings, widget editor, control center, Media Ribbon,
+      tiled windows, fullscreen and recovery on the live patched runtime.
+- [x] Preserve regenerated evidence under persistent XDG state for the alpha;
+      screenshots identify the current configuration and are not historical
+      replacements.
+- [ ] Complete owner-presence pointer/keyboard acceptance and a daily local
+      player run; the current alpha remains Functional / Experimental.
+- [ ] Decide with the owner whether Observatory and the everyday behaviour are
+      polished enough for broader private use; no login promotion is allowed.
