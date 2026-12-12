@@ -138,6 +138,11 @@ host snapshots. Local commits are allowed; remote publication is not.
 - Recheck geometry and target identity after every layout change. Do not reuse
   coordinates across layouts. Stop immediately on any mismatch in identity,
   session state or expected geometry.
+- For Hyprland 0.57 nested reviews, use `scripts/nested-review.sh` (or an
+  equivalent harness) with a short disposable `/tmp/ah-review.XXXXXX` runtime,
+  an absolute parent Wayland socket, `start-hyprland`, and a private D-Bus
+  session. Treat an absent child command socket as a harness limitation and do
+  not work around it by symlinking or mutating the personal compositor.
 - Capture only isolated synthetic or explicitly authorized content. Do not
   manipulate personal browser profiles or attempt automatic window recovery.
 

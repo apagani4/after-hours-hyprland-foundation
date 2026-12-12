@@ -25,12 +25,16 @@ existing `after-hours/ambient-instrument` plugin. The panel groups real actions
 by task:
 
 - Open: launcher, terminal, files and browser.
-- Move and focus: previous/next workspace and close the focused window.
+- Move and focus: previous/next workspace, native window switcher and close the
+  focused window.
 - Tune the session: audio, notifications, clipboard, Settings and STUDIO.
 - Keyboard: the current Hyprland assignments used by the experimental profile.
 
 Actions use Noctalia's native panels or fixed, reviewed argument vectors. The
-Settings route uses Noctalia's general `settings-open` IPC command rather than
+workspace and window-switcher routes use Noctalia's native IPC; close remains a
+fixed reviewed `hyprctl` route because v5.6 exposes no equivalent close command
+through the public message surface. The Settings route uses Noctalia's general
+`settings-open` IPC command rather than
 the plugin-only `openSettings()` helper. The panel never evaluates
 user-provided command text, never writes preferences and never competes with
 Settings. It reports a small amount of live state so that the route map is

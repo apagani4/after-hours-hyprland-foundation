@@ -58,15 +58,19 @@ function openStudio()
 end
 
 function nextWorkspace()
-  closeAndRun("Next workspace", { "hyprctl", "dispatch", "workspace", "e+1" })
+  closeAndRun("Next workspace", { "noctalia", "msg", "workspace-switch", "next" })
 end
 
 function previousWorkspace()
-  closeAndRun("Previous workspace", { "hyprctl", "dispatch", "workspace", "e-1" })
+  closeAndRun("Previous workspace", { "noctalia", "msg", "workspace-switch", "previous" })
 end
 
 function closeFocusedWindow()
   closeAndRun("Close window", { "hyprctl", "dispatch", "killactive" })
+end
+
+function openWindowSwitcher()
+  closeAndRun("Window switcher", { "noctalia", "msg", "window-switcher" })
 end
 
 function render()
@@ -81,13 +85,16 @@ function render()
   end
 
   local function action(text, glyph, callback, variant)
-    return ui.button({
+    local options = {
       text = text,
-      glyph = glyph,
       onClick = callback,
       variant = variant or "ghost",
       controlSize = "md",
-    })
+    }
+    -- Only pass glyphs that are part of Noctalia's known theme set. A missing
+    -- glyph renders as a warning marker and makes the guide look unfinished.
+    if glyph ~= nil then options.glyph = glyph end
+    return ui.button(options)
   end
 
   local function shortcut(key, title, detail)
@@ -98,42 +105,49 @@ function render()
     })
   end
 
-  panel.render(ui.column({ height = 532, gap = 12, padding = 22, align = "stretch" }, {
+  panel.render(ui.column({ height = 470, gap = 10, padding = 18, align = "stretch" }, {
     ui.row({ gap = 14, align = "center" }, {
       ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
-        ui.label({ text = "Field guide", fontSize = 29, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = "Field guide", fontSize = 25, fontWeight = "bold", color = "on_surface" }),
         ui.label({ text = "Start here · everyday actions stay visible", fontSize = 12, color = "on_surface_variant" }),
       }),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close field guide", onClick = function() panel.close() end }),
     }),
-    ui.box({ fill = "surface_container/0.48", radius = 10, padding = 12 }, {
+    ui.column({ fill = "surface_container/0.48", radius = 10, padding = 10, gap = 2, align = "start" }, {
       ui.label({
-        text = string.format("%s · %s bar · %s dock · %s theme · clipboard %s", compositor, bar, dock, theme, clipboard),
-        fontSize = 11, color = "on_surface_variant", maxWidth = 600, maxLines = 2,
+        text = string.format("%s · %s bar · %s dock", compositor, bar, dock),
+        fontSize = 11, color = "on_surface", maxWidth = 600, maxLines = 1,
+      }),
+      ui.label({
+        text = string.format("%s theme · clipboard %s", theme, clipboard),
+        fontSize = 11, color = "on_surface_variant", maxWidth = 600, maxLines = 1,
       }),
     }),
-    ui.scroll({ height = 334, align = "stretch", key = "field-guide" }, {
+    ui.scroll({ height = 286, align = "stretch", key = "field-guide" }, {
       ui.column({ gap = 10, align = "stretch" }, {
         sectionTitle("OPEN"),
         ui.row({ gap = 8, align = "center" }, {
           action("Launcher", "search", "openLauncher", "secondary"),
-          action("Terminal", "utilities-terminal", "openTerminal"),
-          action("Files", "system-file-manager", "openFiles"),
-          action("Browser", "web-browser", "openBrowser"),
+          action("Terminal", nil, "openTerminal"),
+          action("Files", nil, "openFiles"),
+          action("Browser", nil, "openBrowser"),
         }),
         ui.separator({ color = "outline_variant/0.45" }),
         sectionTitle("MOVE AND FOCUS"),
         ui.row({ gap = 8, align = "center" }, {
-          action("Previous workspace", "go-previous", "previousWorkspace"),
-          action("Next workspace", "go-next", "nextWorkspace"),
-          action("Close window", "window-close", "closeFocusedWindow"),
+          action("Previous workspace", nil, "previousWorkspace"),
+          action("Next workspace", nil, "nextWorkspace"),
+          action("Window switcher", nil, "openWindowSwitcher", "secondary"),
+        }),
+        ui.row({ gap = 8, align = "center" }, {
+          action("Close window", "close", "closeFocusedWindow"),
         }),
         ui.separator({ color = "outline_variant/0.45" }),
         sectionTitle("TUNE THE SESSION"),
         ui.row({ gap = 8, align = "center" }, {
-          action("Audio", "audio-volume-high", "openAudio"),
-          action("Notifications", "notifications", "openNotifications"),
-          action("Clipboard", "edit-paste", "openClipboard"),
+          action("Audio", nil, "openAudio"),
+          action("Notifications", nil, "openNotifications"),
+          action("Clipboard", nil, "openClipboard"),
         }),
         ui.row({ gap = 8, align = "center" }, {
           action("Settings", "settings", "openSettings"),
@@ -147,7 +161,6 @@ function render()
         shortcut("Alt + Tab", "Move between windows", "Cycle focus"),
         shortcut("Alt + F4", "Close focused window", "Graceful close"),
         shortcut("Super + F", "Fullscreen", "Toggle focused window"),
-        shortcut("Super + Tab", "Window field", "Open the workspace view when available"),
         shortcut("Super + 1…0", "Choose a workspace", "Super + Shift moves the window"),
       }),
     }),

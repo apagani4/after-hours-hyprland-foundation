@@ -4,7 +4,7 @@
 -- the guide without duplicating Noctalia's launcher or Settings surfaces.
 
 barWidget.render(ui.button({
-  glyph = "help-contents",
+  glyph = "book",
   text = "Guide",
   variant = "ghost",
   tooltip = "Open the After Hours field guide",

@@ -711,3 +711,31 @@ appearance change was introduced.
 - [ ] Revisit the bar/dock visual language and icon-family decision with
       full-resolution application captures; the current result remains
       Functional / Experimental, not Accepted.
+
+## Development recovery and spatial desktop — current
+
+- [x] Recover a real nested Wayland review path after the `CBackend::create()`
+      failure by using the existing parent Wayland socket, a short private
+      runtime directory, `start-hyprland`, isolated D-Bus and `grim` capture.
+- [x] Add `scripts/nested-review.sh` as the reproducible, non-personal input
+      harness for future graphical tests.
+- [x] Re-run Noctalia v5.6.0 with the patched runtime, isolated configuration,
+      real bar/dock surfaces and the local After Hours plugin; regenerated
+      evidence is stored outside `/tmp` and is labelled as new evidence.
+- [x] Correct the Guide panel's discarded status content, unsupported glyphs,
+      fixed-height clipping and misleading workspace route; add a real native
+      window-switcher route without duplicating Settings.
+- [x] Point the registered experimental runtime at the newest compiled
+      `build/group-panel` artifact after detecting that the previous binary
+      lacked the 0002 schema at runtime; validate the application target and
+      record the missing temporary test prefix separately.
+- [ ] Recreate the isolated nlohmann-json dependency prefix before claiming a
+      complete Ninja test-graph rebuild; no package installation is authorized
+      for this recovery.
+- [ ] Complete owner-presence pointer and keyboard acceptance in the isolated
+      alpha. The current nested child exposes `.socket2.sock` but not the
+      Hyprland command socket, so `hyprctl` mutation routes and a spatial
+      geometry overview are not claimed as validated here.
+- [ ] Implement a spatial overview only after a stable command/geometry path
+      is available; the native window switcher is a useful interim route, not
+      an overview replacement.

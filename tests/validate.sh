@@ -30,6 +30,16 @@ test -s "$plugin_dir/guide_panel.luau"
 rg -q 'field guide' "$plugin_dir/guide_panel.luau"
 rg -q 'settings-open' "$plugin_dir/guide_panel.luau"
 rg -q 'panel-toggle.*launcher' "$plugin_dir/guide_panel.luau"
+rg -q 'workspace-switch.*next' "$plugin_dir/guide_panel.luau"
+rg -F -q '"noctalia", "msg", "window-switcher" })' "$plugin_dir/guide_panel.luau"
+if rg -F -q '"window-switcher", "open"' "$plugin_dir/guide_panel.luau"; then
+  printf 'Field guide uses the unsupported window-switcher open argument.\n' >&2
+  exit 1
+fi
+if rg -q 'glyph = "(utilities-terminal|system-file-manager|web-browser|go-previous|go-next|window-close|audio-volume-high|notifications|edit-paste)"' "$plugin_dir/guide_panel.luau"; then
+  printf 'Field guide contains unverified Noctalia glyph names.\n' >&2
+  exit 1
+fi
 if rg -q 'os\.execute|io\.popen|loadstring' "$plugin_dir/guide_panel.luau"; then
   printf 'Field guide contains an unreviewed dynamic execution path.\n' >&2
   exit 1
