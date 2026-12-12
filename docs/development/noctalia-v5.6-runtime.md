@@ -10,7 +10,7 @@ runtime.
 - Revision: tag `v5.6.0`, commit `a5444b9a2c2bc7c1aed5c59298a268e45de14055`
 - Patch: `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`
 - Patch: `patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch` (after 0001)
-- Patch: `patches/noctalia-v5.6/0003-dock-window-picker.patch`
+- Patches 0003–0006: grouped dock picker, contextual widget visibility, window metadata and dock gallery
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -55,6 +55,8 @@ git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0004-desktop-widget-output-visibility.patch"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0005-dock-window-index-layout.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0006-dock-window-gallery.patch"
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"
@@ -112,3 +114,10 @@ The popup shows the workspace if a window has an exact compositor ID or
 an unambiguous app ID and title match. It keeps existing desktop actions
 and favorites. The scroll view bounds the height for larger groups. No
 capture session or animation loop is created by the picker.
+
+Patch 0006 replaces the primary-click grouped menu with an anchored gallery.
+Secondary click still opens the native application menu. The gallery uses
+the existing XDG popup, switcher tiles and one-shot capture service. The
+window membership and capture contract are documented in
+[ADR 0041](../decisions/0041-dock-window-gallery.md). The previous runtime
+can be re-registered with `runtime-experimental` after closing the alpha.

@@ -1,0 +1,732 @@
+diff --git a/assets/translations/en.json b/assets/translations/en.json
+index 4c0a1793a32660870c0ff65d1c6f1a0039337a0a..7bebae3e87e5651841ef678f2d556843f6c3db9e 100644
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -782,6 +782,7 @@
+     }
+   },
+   "dock": {
++    "gallery": { "empty": "No open windows" },
+     "actions": {
+       "close": "Close",
+       "close-all": "Close All",
+diff --git a/assets/translations/es.json b/assets/translations/es.json
+index 6d3695cffc51b799b52a262e33bd979d0ceb9db0..7f099751cb5106bad097ddfe1996fe065bd727dc 100644
+--- a/assets/translations/es.json
++++ b/assets/translations/es.json
+@@ -705,9 +705,11 @@
+     }
+   },
+   "dock": {
++    "gallery": { "empty": "No hay ventanas abiertas" },
+     "actions": {
+       "close": "Cerrar",
+-      "close-all": "Cerrar todo"
++      "close-all": "Cerrar todo",
++      "launch": "Abrir otra ventana"
+     },
+     "launcher": "Lanzador"
+   },
+diff --git a/src/app/application_ui.cpp b/src/app/application_ui.cpp
+index d37a5aee59f6cfc34a02175ad1b4cf0d9c95dfe2..df4d2bcca25f8ce46121dae689eb1220a2a0ddc0 100644
+--- a/src/app/application_ui.cpp
++++ b/src/app/application_ui.cpp
+@@ -513,6 +513,9 @@ void Application::initInputDispatch() {
+     if (ContextMenuPopup::dispatchKeyboardEvent(event)) {
+       return;
+     }
++    if (m_dock.onKeyboardEvent(event)) {
++      return;
++    }
+     if (m_trayMenu.onKeyboardEvent(event)) {
+       return;
+     }
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index c6cc5156bb503ccd92721fdb154f374d321e194a..877d7f76ea5632fc03c8386404e5b4a35b5c8192 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -9,6 +9,7 @@
+ #include "render/scene/node.h"
+ #include "shell/app_icon_colorization_settings.h"
+ #include "shell/dock/dock_context_menu.h"
++#include "shell/wayland/foreign_toplevels.h"
+ #include "shell/dock/dock_geometry.h"
+ #include "shell/dock/dock_instance.h"
+ #include "shell/dock/dock_items.h"
+@@ -409,6 +410,9 @@ void Dock::refresh() {
+     return;
+   }
+ 
++  if (m_itemMenu != nullptr) {
++    shell::dock::refreshGallery(*m_itemMenu);
++  }
+   pruneCachedToplevelHandles();
+   syncInstances();
+ 
+@@ -452,6 +456,11 @@ void Dock::requestLayout() {
+ 
+ // ── Input ─────────────────────────────────────────────────────────────────────
+ 
++bool Dock::onKeyboardEvent(const KeyboardEvent& event) {
++  return m_itemMenu != nullptr && m_platform->wayland().lastKeyboardSurface() == m_itemMenu->wlSurface
++      && shell::dock::routeGalleryKeyboard(*m_itemMenu, event);
++}
++
+ bool Dock::onPointerEvent(const PointerEvent& event) {
+   // Route open popups first. Unconsumed presses dismiss the menu; only continue to
+   // dock hit-testing when the press is on the dock itself.
+@@ -460,6 +469,11 @@ bool Dock::onPointerEvent(const PointerEvent& event) {
+     if (consumed) {
+       return true;
+     }
++    if (m_itemMenu->gallery != nullptr
++        && (event.type == PointerEvent::Type::Enter || event.type == PointerEvent::Type::Motion)
++        && m_surfaceMap.contains(event.surface)) {
++      return true;
++    }
+     if (event.type == PointerEvent::Type::Button && event.pressed) {
+       closeItemMenu();
+       if (event.surface == nullptr || !m_surfaceMap.contains(event.surface)) {
+@@ -657,6 +671,17 @@ void Dock::onWorkspaceChanged() {
+   if (m_platform == nullptr || m_overlayDisplaySuppressed) {
+     return;
+   }
++  if (m_popupOwnerInstance != nullptr && m_itemMenu != nullptr && m_itemMenu->gallery != nullptr) {
++    auto* output = m_popupOwnerInstance->output;
++    if (m_platform->foreignToplevels().fullscreenOnOutput(output)
++        || std::ranges::any_of(m_platform->workspaces(output), [](const auto& workspace) {
++             return workspace.active && workspace.fullscreen;
++           })) {
++      closeItemMenu();
++    } else {
++      shell::dock::refreshGallery(*m_itemMenu);
++    }
++  }
+   scheduleSmartAutoHideReevaluation();
+ }
+ 
+@@ -1146,7 +1171,7 @@ void Dock::activateOrLaunchItem(shell::dock::DockInstance& instance, const shell
+   }
+ 
+   if (m_platform->hasXdgShell()) {
+-    openItemMenu(instance, action);
++    openItemMenu(instance, action, true);
+     if (m_itemMenu != nullptr) {
+       return;
+     }
+@@ -1174,7 +1199,9 @@ void Dock::activateOrLaunchItem(shell::dock::DockInstance& instance, const shell
+   }
+ }
+ 
+-void Dock::openItemMenu(shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action) {
++void Dock::openItemMenu(
++    shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action, bool gallery
++) {
+   assertDockInitialized(m_platform, m_config, m_renderContext);
+ 
+   closeItemMenu();
+@@ -1184,6 +1211,7 @@ void Dock::openItemMenu(shell::dock::DockInstance& instance, const shell::dock::
+   }
+ 
+   m_popupOwnerInstance = &instance;
++  shell::dock::dismissDockTooltip();
+ 
+   auto windows = shell::dock::windowsForDockItem(
+       *m_platform, action.windowLookupIdLower, action.windowLookupWmClassLower,
+@@ -1258,16 +1286,23 @@ void Dock::openItemMenu(shell::dock::DockInstance& instance, const shell::dock::
+             m_config->setOverride(pinnedPath, std::move(pinnedList));
+           },
+       .closeMenu = [this] { closeItemMenu(); },
++      .currentWindows = [this, action, output = shell::dock::dockFilterOutput(instance.config, instance.output)] {
++        return shell::dock::windowsForDockItem(
++            *m_platform, action.windowLookupIdLower, action.windowLookupWmClassLower, output
++        );
++      },
+   };
+ 
+   auto* layerSurface =
+       instance.surface != nullptr ? m_platform->layerSurfaceFor(instance.surface->wlSurface()) : nullptr;
+   m_itemMenu = shell::dock::createItemMenu(
+       *m_platform, *m_config, *m_renderContext, layerSurface, instance.output, instance.config, action.entry, windows,
+-      callbacks
++      callbacks, gallery
+   );
+   if (m_itemMenu == nullptr) {
+     m_popupOwnerInstance = nullptr;
++  } else if (m_itemMenu->gallery != nullptr) {
++    TooltipManager::instance().forceDestroy();
+   }
+ }
+ 
+diff --git a/src/shell/dock/dock.h b/src/shell/dock/dock.h
+index 2c57f0f870f613df491da7f08c301576308230c7..cd48cbd8a0804ff0d0e466064a4b60623eb793e1 100644
+--- a/src/shell/dock/dock.h
++++ b/src/shell/dock/dock.h
+@@ -21,6 +21,7 @@ class ConfigService;
+ class IpcService;
+ class RenderContext;
+ struct PointerEvent;
++struct KeyboardEvent;
+ struct WaylandOutput;
+ struct wl_surface;
+ struct zwlr_foreign_toplevel_handle_v1;
+@@ -52,6 +53,7 @@ public:
+   void toggleVisibility();
+   void requestLayout();
+   void requestRedraw();
++  bool onKeyboardEvent(const KeyboardEvent& event);
+   bool onPointerEvent(const PointerEvent& event);
+ 
+   void registerIpc(IpcService& ipc);
+@@ -70,7 +72,7 @@ private:
+   void clearHoverZoomPointer(shell::dock::DockInstance& instance);
+   void activateOrLaunchItem(shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action);
+   void tryFulfillPendingLaunchFocus();
+-  void openItemMenu(shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action);
++  void openItemMenu(shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action, bool gallery = false);
+   void closeItemMenu();
+   void beginDrag(shell::dock::DockInstance& instance, std::size_t index, float mainPos);
+   void updateDrag(shell::dock::DockInstance& instance, float mainPos);
+diff --git a/src/shell/dock/dock_context_menu.cpp b/src/shell/dock/dock_context_menu.cpp
+index 2973b1375c3cc3832d325c529423b0d5ebafb3d9..388db0b8827a2e9a7d605a8a3807c60cb9bc147f 100644
+--- a/src/shell/dock/dock_context_menu.cpp
++++ b/src/shell/dock/dock_context_menu.cpp
+@@ -1,5 +1,6 @@
+ #include "shell/dock/dock_context_menu.h"
+ 
++#include "capture/toplevel_thumbnail_capture.h"
+ #include "compositors/compositor_detect.h"
+ #include "compositors/compositor_platform.h"
+ #include "config/config_service.h"
+@@ -13,7 +14,10 @@
+ #include "shell/dock/pinned_apps.h"
+ #include "shell/wayland/layer_shell.h"
+ #include "shell/wayland/wayland_toplevels.h"
++#include "shell/wayland/foreign_toplevels.h"
++#include "shell/switcher/window_switcher_tile.h"
+ #include "system/desktop_entry.h"
++#include "system/icon_resolver.h"
+ #include "ui/builders.h"
+ #include "ui/controls/context_menu.h"
+ #include "ui/popup_chrome.h"
+@@ -25,6 +29,9 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdint>
++#include <unordered_map>
++#include <unordered_set>
++#include <xkbcommon/xkbcommon-keysyms.h>
+ 
+ namespace shell::dock {
+   namespace {
+@@ -79,6 +86,323 @@ namespace shell::dock {
+ 
+   } // namespace
+ 
++  // The grab popup owns the gallery, its capture queue and all image data.
++  struct DockGallery {
++    DockGallery(
++        DockPopup& owner, CompositorPlatform& compositor, const DesktopEntry& entry, const DockMenuCallbacks& actions,
++        bool currentlyPinned
++    )
++        : popup(owner), platform(compositor), name(entry.name), iconPath(IconResolver{}.resolve(entry.icon, 96)),
++          callbacks(actions), capture(compositor.wayland()), pinned(currentlyPinned), launchable(!entry.exec.empty()) {
++      for (const auto& window : popup.windows) {
++        captureHandles.push_back(resolveCaptureHandle(window));
++      }
++    }
++
++    ext_foreign_toplevel_handle_v1* resolveCaptureHandle(const ToplevelInfo& window) const {
++      auto id = platform.compositorWindowIdForToplevelInfo(window);
++      if (!id && window.exactIdentity && !window.identifier.empty()) {
++        id = window.identifier;
++      }
++      return id ? platform.extHandleForCompositorWindowId(*id) : nullptr;
++    }
++
++    std::optional<ToplevelInfo> current(std::size_t index, const std::vector<ToplevelInfo>& windows) const {
++      const auto& original = popup.windows[index];
++      const auto found = std::ranges::find_if(windows, [&](const ToplevelInfo& window) {
++        if (window.order != original.order) {
++          return false;
++        }
++        if (original.exactIdentity && !original.identifier.empty()) {
++          return window.exactIdentity
++              && window.identifier == original.identifier
++              && window.handle == original.handle
++              && window.extHandle == original.extHandle;
++        }
++        return original.handle != nullptr && window.handle == original.handle;
++      });
++      return found == windows.end() ? std::nullopt : std::optional(*found);
++    }
++
++    bool live(std::size_t index) const {
++      const auto window = current(index, callbacks.currentWindows());
++      return window && (captureHandles[index] == nullptr || resolveCaptureHandle(*window) == captureHandles[index]);
++    }
++
++    void resetCaptures() {
++      capture.cancelInFlight();
++      attempted.clear();
++      images.clear();
++    }
++
++    void refresh() {
++      const auto windows = callbacks.currentWindows();
++      std::vector<std::size_t> currentIndices;
++      bool captureStateChanged = false;
++      for (std::size_t index = 0; index < popup.windows.size(); ++index) {
++        if (auto window = current(index, windows)) {
++          currentIndices.push_back(index);
++          auto& original = popup.windows[index];
++          captureStateChanged |= original.minimizeState != window->minimizeState;
++          original.title = window->title;
++          original.minimizeState = window->minimizeState;
++        }
++      }
++      if (visible != currentIndices || captureStateChanged) {
++        resetCaptures();
++        visible = std::move(currentIndices);
++        selected = std::min(selected, visible.empty() ? 0UZ : visible.size() - 1);
++      }
++      if (popup.surface) {
++        popup.surface->requestLayout();
++      }
++    }
++
++    void select(std::size_t next) {
++      if (next >= visible.size() || selected == next) {
++        return;
++      }
++      if (next / columns != selected / columns) {
++        resetCaptures();
++      }
++      selected = next;
++      popup.surface->requestLayout();
++    }
++
++    void act(std::size_t index, bool close) {
++      const auto& action = close ? callbacks.closeWindow : callbacks.activateWindow;
++      DeferredCall::callLater([this, valid = std::weak_ptr(lifetime), index, action] {
++        if (valid.expired()) {
++          return;
++        }
++        // Revalidate the snapshot identity immediately before dispatch.
++        const bool stillPresent = action && live(index);
++        auto dismiss = callbacks.closeMenu;
++        dismiss();
++        if (stillPresent) {
++          action(index);
++        }
++      });
++    }
++
++    void captureNext() {
++      if (!capture.available() || capture.busy()) {
++        return;
++      }
++      const auto first = (selected / columns) * columns;
++      for (std::size_t pos = first; pos < std::min(first + columns, visible.size()); ++pos) {
++        const auto index = visible[pos];
++        if (captureHandles[index] == nullptr
++            || !live(index)
++            || attempted.contains(index)
++            || platform.windowMinimizeState(popup.windows[index]).value_or(WindowMinimizeState{}).minimized) {
++          continue;
++        }
++        attempted.insert(index);
++        capture.capture(captureHandles[index], 512, 320, [this, index](auto image, std::string) {
++          if (image && live(index)) {
++            images[index] = std::make_shared<ScreencopyImage>(std::move(*image));
++          }
++          popup.surface->requestLayout();
++        });
++        return;
++      }
++    }
++
++    void build(Renderer& renderer) {
++      const float x = popup.chrome.contentX() + 16.0F;
++      const float y = popup.chrome.contentY();
++      const float right = x + popup.chrome.contentWidth - 32.0F;
++      auto title = ui::label({
++          .text = name,
++          .fontSize = 17.0F,
++          .fontWeight = FontWeight::SemiBold,
++          .maxWidth = std::max(64.0F, right - x - 96.0F),
++          .ellipsize = TextEllipsize::End,
++      });
++      title->measure(renderer);
++      title->setPosition(x, y + 13.0F);
++      popup.sceneRoot->addChild(std::move(title));
++
++      const auto first = (selected / columns) * columns;
++      const auto last = std::min(first + columns, visible.size());
++      const auto button = [&](std::string text, float bx, float by, float width, std::function<void()> action) {
++        auto control = ui::button({
++            .text = std::move(text),
++            .fontSize = 13.0F,
++            .variant = ButtonVariant::Ghost,
++            .width = width,
++            .height = 32.0F,
++            .onClick = std::move(action),
++        });
++        control->layout(renderer);
++        control->setPosition(bx, by);
++        popup.sceneRoot->addChild(std::move(control));
++      };
++      if (visible.size() > columns) {
++        auto page = ui::label({
++            .text = std::to_string(first / columns + 1) + " / " + std::to_string((visible.size() - 1) / columns + 1),
++            .fontSize = 12.0F,
++            .color = colorSpecFromRole(ColorRole::OnSurfaceVariant),
++        });
++        page->measure(renderer);
++        page->setPosition(right - 70.0F - page->width(), y + 15.0F);
++        popup.sceneRoot->addChild(std::move(page));
++      }
++      if (first > 0) {
++        button("‹", right - 64.0F, y + 7.0F, 30.0F, [this, first] { select(first - 1); });
++      }
++      if (last < visible.size()) {
++        button("›", right - 30.0F, y + 7.0F, 30.0F, [this, last] { select(last); });
++      }
++
++      const auto focused = platform.focusedCompositorWindowId();
++      const auto active = platform.activeToplevel();
++      const auto workspaces = platform.workspaces();
++      const auto assignments = platform.workspaceWindowAssignments();
++      for (std::size_t pos = first; pos < last; ++pos) {
++        const auto index = visible[pos];
++        const auto& window = popup.windows[index];
++        auto id = platform.compositorWindowIdForToplevelInfo(window);
++        if (!id && window.exactIdentity && !window.identifier.empty()) {
++          id = window.identifier;
++        }
++        std::string location;
++        if (id) {
++          const auto assignment = std::ranges::find(assignments, *id, &WorkspaceWindowAssignment::windowId);
++          if (assignment != assignments.end()) {
++            const auto workspace = std::ranges::find(workspaces, assignment->workspaceKey, &Workspace::id);
++            if (workspace != workspaces.end()) {
++              location = workspace->name;
++            }
++            if (platform.wayland().outputs().size() > 1) {
++              for (const auto& screen : platform.wayland().outputs()) {
++                const auto onScreen = platform.workspaceWindowAssignments(screen.output);
++                if (std::ranges::find(onScreen, *id, &WorkspaceWindowAssignment::windowId) != onScreen.end()
++                    && !screen.connectorName.empty()) {
++                  location += location.empty() ? screen.connectorName : " · " + screen.connectorName;
++                  break;
++                }
++              }
++            }
++          }
++        }
++        const bool isFocused =
++            (id && focused == id) || (active && window.handle != nullptr && active->handle == window.handle);
++        if (isFocused) {
++          location += location.empty() ? "●" : " · ●";
++        }
++        const auto image = images.find(index);
++        WindowSwitcherEntry entry{
++            .title = window.title.empty() ? name : window.title,
++            .appLabel = std::move(location),
++            .iconPath = iconPath,
++            .thumbnail = image != images.end() ? image->second : nullptr,
++            .minimizeState = platform.windowMinimizeState(window),
++        };
++        auto card = std::make_unique<WindowSwitcherTile>(1.0F);
++        const float spare = static_cast<float>(columns - (last - first)) * (cardWidth + 12.0F);
++        card->setPosition(x + spare / 2.0F + static_cast<float>(pos - first) * (cardWidth + 12.0F), y + 44.0F);
++        card->setCardSize(cardWidth, cardHeight);
++        card->setIntegratedCaption(true);
++        card->setOnActivate([this, index] { act(index, false); });
++        if (live(index) && callbacks.closeWindow) {
++          card->setOnClose([this, index] { act(index, true); });
++          card->setKeepCloseVisible(true);
++        }
++        card->setOnInvalidate([this] { popup.surface->requestRedraw(); });
++        card->bind(
++            renderer, entry, selected == pos ? WindowSwitcherTileDepth::Selected : WindowSwitcherTileDepth::Near, true,
++            true, WindowSwitcherHorizontalPlacement::Left, WindowSwitcherHorizontalPlacement::Right
++        );
++        card->layout(renderer);
++        popup.sceneRoot->addChild(std::move(card));
++      }
++
++      if (visible.empty()) {
++        auto empty = ui::label({.text = i18n::tr("dock.gallery.empty"), .fontSize = 14.0F});
++        empty->measure(renderer);
++        empty->setPosition(x, y + 52.0F);
++        popup.sceneRoot->addChild(std::move(empty));
++      }
++      auto rule = ui::box({.fill = colorSpecFromRole(ColorRole::OutlineVariant)});
++      rule->setFrameSize(right - x, 1.0F);
++      rule->setPosition(x, y + cardHeight + 54.0F);
++      popup.sceneRoot->addChild(std::move(rule));
++      if (callbacks.launchEntry && launchable) {
++        button(
++            i18n::tr("dock.actions.launch"), x, y + cardHeight + 58.0F, std::min(165.0F, (right - x) * 0.62F), [this] {
++              auto launch = callbacks.launchEntry;
++              auto dismiss = callbacks.closeMenu;
++              DeferredCall::callLater([launch, dismiss] {
++                dismiss();
++                launch();
++              });
++            }
++        );
++      }
++      if (callbacks.setEntryPinned && right - x >= 220.0F) {
++        button(
++            i18n::tr(pinned ? "tray.menu.unpin" : "tray.menu.pin"), right - 94.0F, y + cardHeight + 58.0F, 94.0F,
++            [this] {
++              auto setPinned = callbacks.setEntryPinned;
++              auto dismiss = callbacks.closeMenu;
++              DeferredCall::callLater([setPinned, dismiss, value = !pinned] {
++                dismiss();
++                setPinned(value);
++              });
++            }
++        );
++      }
++    }
++
++    DockPopup& popup;
++    CompositorPlatform& platform;
++    std::string name;
++    std::string iconPath;
++    DockMenuCallbacks callbacks;
++    ToplevelThumbnailCapture capture;
++    std::vector<ext_foreign_toplevel_handle_v1*> captureHandles;
++    std::vector<std::size_t> visible;
++    std::unordered_set<std::size_t> attempted;
++    std::unordered_map<std::size_t, std::shared_ptr<ScreencopyImage>> images;
++    std::size_t selected = 0;
++    std::size_t columns = 1;
++    float cardWidth = 0.0F;
++    float cardHeight = 0.0F;
++    bool pinned = false;
++    bool launchable = false;
++    std::shared_ptr<int> lifetime = std::make_shared<int>(0);
++  };
++
++  void refreshGallery(DockPopup& popup) {
++    if (popup.gallery) {
++      popup.gallery->refresh();
++    }
++  }
++
++  bool routeGalleryKeyboard(DockPopup& popup, const KeyboardEvent& event) {
++    if (!popup.gallery) {
++      return false;
++    }
++    auto& view = *popup.gallery;
++    if (!event.pressed || event.preedit) {
++      return true;
++    }
++    if (event.sym == XKB_KEY_Escape) {
++      DeferredCall::callLater(view.callbacks.closeMenu);
++    } else if (!view.visible.empty()) {
++      if (event.sym == XKB_KEY_Return || event.sym == XKB_KEY_KP_Enter) {
++        view.act(view.visible[view.selected], false);
++      } else if (event.sym == XKB_KEY_Left || event.sym == XKB_KEY_ISO_Left_Tab) {
++        view.select((view.selected + view.visible.size() - 1) % view.visible.size());
++      } else if (event.sym == XKB_KEY_Right || event.sym == XKB_KEY_Tab) {
++        view.select((view.selected + 1) % view.visible.size());
++      }
++    }
++    return true;
++  }
++
+   DockPopup::DockPopup() = default;
+   DockPopup::~DockPopup() = default;
+ 
+@@ -153,7 +477,7 @@ namespace shell::dock {
+   std::unique_ptr<DockPopup> createItemMenu(
+       CompositorPlatform& platform, ConfigService& config, RenderContext& renderContext,
+       zwlr_layer_surface_v1* parentLayerSurface, wl_output* output, const DockConfig& dockConfig,
+-      const DesktopEntry& entry, const std::vector<ToplevelInfo>& windows, const DockMenuCallbacks& callbacks
++      const DesktopEntry& entry, const std::vector<ToplevelInfo>& windows, const DockMenuCallbacks& callbacks, bool gallery
+   ) {
+     auto menu = std::make_unique<DockPopup>();
+ 
+@@ -335,15 +659,46 @@ namespace shell::dock {
+     }
+ 
+     // Compute popup geometry; width grows past the base width to fit long window titles.
+-    const float menuHeight = ContextMenuControl::preferredHeight(entries, 12);
++    float menuHeight = ContextMenuControl::preferredHeight(entries, 12);
+     float measureScale = 1.0F;
+     if (const WaylandOutput* menuOutput = platform.wayland().findOutputByWl(output); menuOutput != nullptr) {
+       measureScale = menuOutput->configuredScale();
+     }
+     ScaledRenderer measureRenderer(renderContext, measureScale);
+-    const float menuWidth =
+-        std::clamp(ContextMenuControl::preferredWidth(measureRenderer, entries),
+-                   windows.size() > 1 ? 380.0F : kMenuWidth, Style::menuAutoMaxWidth);
++    float menuWidth = std::clamp(
++        ContextMenuControl::preferredWidth(measureRenderer, entries), windows.size() > 1 ? 380.0F : kMenuWidth,
++        Style::menuAutoMaxWidth
++    );
++
++    if (gallery && windows.size() > 1) {
++      const auto* screen = platform.wayland().findOutputByWl(output);
++      const bool identifiable = std::ranges::all_of(windows, [](const ToplevelInfo& window) {
++        return window.handle != nullptr || (window.exactIdentity && !window.identifier.empty());
++      });
++      if (identifiable
++          && screen != nullptr
++          && screen->effectiveLogicalWidth() >= 320
++          && screen->effectiveLogicalHeight() >= 250) {
++        menu->gallery = std::make_unique<DockGallery>(*menu, platform, entry, callbacks, isPinned);
++        auto& view = *menu->gallery;
++        const bool horizontal = dockConfig.position == DockEdge::Bottom || dockConfig.position == DockEdge::Top;
++        const float available = std::min(
++            858.0F,
++            static_cast<float>(screen->effectiveLogicalWidth())
++                - (horizontal ? 48.0F : static_cast<float>(dockConfig.iconSize) + 108.0F)
++        );
++        const auto capacity =
++            static_cast<std::size_t>(std::clamp(static_cast<int>((available - 20.0F) / 224.0F), 1, 3));
++        const auto pages = (windows.size() - 1) / capacity + 1;
++        view.columns = (windows.size() - 1) / pages + 1;
++        view.cardWidth = std::clamp((available - 20.0F) / static_cast<float>(view.columns) - 12.0F, 140.0F, 258.0F);
++        view.cardHeight =
++            std::clamp(static_cast<float>(screen->effectiveLogicalHeight()) * 0.25F, 100.0F, view.cardWidth * 0.75F);
++        menuWidth = (view.cardWidth + 12.0F) * static_cast<float>(view.columns) - 12.0F + 32.0F;
++        menuHeight = view.cardHeight + 99.0F;
++        view.refresh();
++      }
++    }
+ 
+     // Determine anchor / gravity + gap based on dock position.
+     const DockEdge edge = dockConfig.position;
+@@ -448,6 +803,8 @@ namespace shell::dock {
+       const auto fw = static_cast<float>(width);
+       const auto fh = static_cast<float>(height);
+ 
++      // Release hover and pointer capture before destroying the previous card tree.
++      menuPtr->inputDispatcher.setSceneRoot(nullptr);
+       menuPtr->sceneRoot = ui::node({});
+       menuPtr->sceneRoot->setSize(fw, fh);
+       if (Style::popupShadowsEnabled()) {
+@@ -457,6 +814,20 @@ namespace shell::dock {
+       }
+       popup_chrome::addCardBackground(*menuPtr->sceneRoot, menuPtr->chrome, 1.0F);
+ 
++      const auto presentScene = [&] {
++        menuPtr->inputDispatcher.setCursorShapeCallback([&platform](std::uint32_t serial, std::uint32_t shape) {
++          platform.setCursorShape(serial, shape);
++        });
++        menuPtr->inputDispatcher.setSceneRoot(menuPtr->sceneRoot.get());
++        menuPtr->surface->setSceneRoot(menuPtr->sceneRoot.get());
++      };
++      if (menuPtr->gallery) {
++        menuPtr->gallery->build(menuPtr->surface->renderTarget().renderer());
++        presentScene();
++        menuPtr->gallery->captureNext();
++        return;
++      }
++
+       auto ctrl = std::make_unique<ContextMenuControl>();
+       ctrl->setMenuWidth(menuPtr->chrome.contentWidth);
+       ctrl->setMaxVisible(entries.size());
+@@ -531,11 +902,7 @@ namespace shell::dock {
+       scroll->content()->addChild(std::move(ctrl));
+       scroll->layout(menuPtr->surface->renderTarget().renderer());
+       menuPtr->sceneRoot->addChild(std::move(scroll));
+-      menuPtr->inputDispatcher.setSceneRoot(menuPtr->sceneRoot.get());
+-      menuPtr->inputDispatcher.setCursorShapeCallback([&platform](std::uint32_t serial, std::uint32_t shape) {
+-        platform.setCursorShape(serial, shape);
+-      });
+-      menuPtr->surface->setSceneRoot(menuPtr->sceneRoot.get());
++      presentScene();
+     });
+ 
+     menu->surface->setDismissedCallback([callbacks] {
+diff --git a/src/shell/dock/dock_context_menu.h b/src/shell/dock/dock_context_menu.h
+index c2b13fb9fe1c0c038ee2eb3be973df819f2c5501..c1e805f7b0373c618e3c09260ef057417953a5e6 100644
+--- a/src/shell/dock/dock_context_menu.h
++++ b/src/shell/dock/dock_context_menu.h
+@@ -17,6 +17,7 @@ struct DesktopAction;
+ struct DesktopEntry;
+ struct DockConfig;
+ struct PointerEvent;
++struct KeyboardEvent;
+ struct ToplevelInfo;
+ struct wl_output;
+ struct wl_surface;
+@@ -25,6 +26,8 @@ struct zwlr_layer_surface_v1;
+ 
+ namespace shell::dock {
+ 
++  struct DockGallery;
++
+   struct DockPopup {
+     DockPopup();
+     ~DockPopup();
+@@ -38,6 +41,7 @@ namespace shell::dock {
+     ScrollViewState scrollState;
+     std::vector<zwlr_foreign_toplevel_handle_v1*> handles;
+     std::vector<ToplevelInfo> windows;
++    std::unique_ptr<DockGallery> gallery;
+   };
+ 
+   struct DockMenuCallbacks {
+@@ -48,15 +52,20 @@ namespace shell::dock {
+     std::function<void()> launchEntry;
+     std::function<void(bool pinned)> setEntryPinned;
+     std::function<void()> closeMenu;
++    std::function<std::vector<ToplevelInfo>()> currentWindows;
+   };
+ 
+   // Route a pointer event to an open popup; returns true if consumed.
+   bool routePopupEvent(DockPopup& popup, const PointerEvent& event);
+ 
++  bool routeGalleryKeyboard(DockPopup& popup, const KeyboardEvent& event);
++  void refreshGallery(DockPopup& popup);
++
+   [[nodiscard]] std::unique_ptr<DockPopup> createItemMenu(
+       CompositorPlatform& platform, ConfigService& config, RenderContext& renderContext,
+       zwlr_layer_surface_v1* parentLayerSurface, wl_output* output, const DockConfig& dockConfig,
+-      const DesktopEntry& entry, const std::vector<ToplevelInfo>& windows, const DockMenuCallbacks& callbacks
++      const DesktopEntry& entry, const std::vector<ToplevelInfo>& windows, const DockMenuCallbacks& callbacks,
++      bool gallery = false
+   );
+ 
+ } // namespace shell::dock
+diff --git a/src/shell/switcher/window_switcher_tile.cpp b/src/shell/switcher/window_switcher_tile.cpp
+index 6dddae019649cfa529035b20c9ae714083cfb3d9..55145cf4a57b13436f193230e075f5cf52a447c9 100644
+--- a/src/shell/switcher/window_switcher_tile.cpp
++++ b/src/shell/switcher/window_switcher_tile.cpp
+@@ -354,7 +354,7 @@ void WindowSwitcherTile::applyVisualState() {
+   if (m_shadow != nullptr) {
+     m_shadow->setVisible(m_selected && m_shadowConfigured);
+   }
+-  const bool showClose = m_pointerHovered && m_showPreview;
++  const bool showClose = m_onClose && (m_pointerHovered || m_keepCloseVisible) && m_showPreview;
+   m_close->setVisible(showClose);
+   m_close->setEnabled(showClose);
+ }
+diff --git a/src/shell/switcher/window_switcher_tile.h b/src/shell/switcher/window_switcher_tile.h
+index db8018266e2bba1d0e0f56188b8ad7b8681b97b7..d93272996b4938c63a139f246ac54791872d08ae 100644
+--- a/src/shell/switcher/window_switcher_tile.h
++++ b/src/shell/switcher/window_switcher_tile.h
+@@ -57,6 +57,7 @@ public:
+   void setIntegratedCaption(bool integrated);
+   void setShowAppIcon(bool show);
+   void setShowPreview(bool show);
++  void setKeepCloseVisible(bool visible) { m_keepCloseVisible = visible; }
+   void setAppIconColorizeTint(std::optional<ColorSpec> tint) { m_appIconColorizeTint = tint; }
+   void setOnInvalidate(std::function<void()> callback) { m_onInvalidate = std::move(callback); }
+   void setOnActivate(std::function<void()> callback) { m_onActivate = std::move(callback); }
+@@ -106,6 +107,7 @@ protected:
+   bool m_integratedCaption = false;
+   bool m_showAppIcon = true;
+   bool m_showPreview = true;
++  bool m_keepCloseVisible = false;
+   WindowSwitcherHorizontalPlacement m_iconPlacement = WindowSwitcherHorizontalPlacement::Left;
+   WindowSwitcherHorizontalPlacement m_closePlacement = WindowSwitcherHorizontalPlacement::Right;
+   WindowSwitcherTileDepth m_depth = WindowSwitcherTileDepth::Far;
