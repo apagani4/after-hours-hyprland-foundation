@@ -48,3 +48,12 @@ package database was modified.
 The patch is a development artifact, not a redistribution of Noctalia. Any
 future distribution of a derived runtime must retain Noctalia's MIT notice,
 identify the exact upstream revision and disclose the After Hours changes.
+
+The five local patches include upstream diff context. The exact upstream
+notice from v5.6.0 is retained in
+[`patches/noctalia-v5.6/LICENSE.upstream`](../../patches/noctalia-v5.6/LICENSE.upstream).
+Neither runtime binary is distributed from this repository. Viaduct's new
+artwork is documented in
+[`viaduct.SOURCES.md`](../../assets/backgrounds/noctalia-creative/viaduct.SOURCES.md).
+Fira Sans and the native application icon theme are resolved from the system.
+No font or icon family has been bundled for this composition.
