@@ -94,6 +94,13 @@ from installed desktop entries (terminal, file manager and browser), omitting
 roles that are unavailable on the host. Native Settings can replace those
 favorites afterwards.
 
+With runtime patch 0003, clicking an icon with multiple windows opens its
+window picker. Click a title to focus that window and its workspace, or the
+indented Close action to close only that window. Right-click still opens
+application actions and favorites. A fresh calendar seed uses the full
+seven-column width. If a previously saved Observatory calendar clips,
+resize it to 384 logical pixels in the native widget editor.
+
 Useful operations are `status`, `backup`, `export --output FILE`, and
 `theme atelier|tidal|paper|observatory`. Theme switching backs up the isolated tree and
 replaces only the seed profile; native `settings.toml`, widget placement and

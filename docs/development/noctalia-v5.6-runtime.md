@@ -10,6 +10,7 @@ runtime.
 - Revision: tag `v5.6.0`, commit `a5444b9a2c2bc7c1aed5c59298a268e45de14055`
 - Patch: `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`
 - Patch: `patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch` (after 0001)
+- Patch: `patches/noctalia-v5.6/0003-dock-window-picker.patch`
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -48,6 +49,8 @@ git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0003-dock-window-picker.patch"
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"
@@ -97,3 +100,11 @@ group's explicit primary click uses the existing anchored panel callback and
 takes precedence over a member's built-in primary action. Secondary, scroll
 and other gestures remain widget-owned. It does not create another layer or
 replace `PanelManager`.
+
+Patch 0003 opens the native dock popup on primary click when an app has
+multiple windows. Each row focuses its window through the compositor
+backend. The nested close action requests a normal close for that window.
+The popup shows the workspace if a window has an exact compositor ID or
+an unambiguous app ID and title match. It keeps existing desktop actions
+and favorites. The scroll view bounds the height for larger groups. No
+capture session or animation loop is created by the picker.

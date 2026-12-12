@@ -24,8 +24,16 @@ local function localArtwork(player)
   if player == nil or player.artUrl == nil or player.artUrl == "" then
     return nil
   end
-  if string.sub(player.artUrl, 1, 7) == "file://" then
-    return string.sub(player.artUrl, 8)
+  if string.sub(player.artUrl, 1, 8) == "file:///" then
+    local path = string.gsub(string.sub(player.artUrl, 8), "%%(%x%x)", function(byte)
+      return string.char(tonumber(byte, 16))
+    end)
+    if not string.find(path, "%z") then
+      local info = noctalia.fileInfo(path)
+      if info ~= nil and not info.isDir and info.size > 0 then
+        return path
+      end
+    end
   end
   -- The surface never downloads remote artwork.
   return nil
@@ -61,9 +69,9 @@ end
 
 local function transport(player)
   return ui.row({ gap = 4, align = "center" }, {
-    ui.button({ glyph = "player-skip-back", controlSize = "sm", variant = "ghost", tooltip = "Previous track", onClick = "previousTrack" }),
+    ui.button({ glyph = "player-skip-back", controlSize = "md", variant = "ghost", tooltip = "Previous track", onClick = "previousTrack" }),
     ui.button({ glyph = playbackGlyph(player), controlSize = "md", variant = "primary", tooltip = "Play or pause", onClick = "togglePlayback" }),
-    ui.button({ glyph = "player-skip-forward", controlSize = "sm", variant = "ghost", tooltip = "Next track", onClick = "nextTrack" }),
+    ui.button({ glyph = "player-skip-forward", controlSize = "md", variant = "ghost", tooltip = "Next track", onClick = "nextTrack" }),
   })
 end
 
@@ -82,8 +90,7 @@ function render()
   noctalia.setUpdateInterval(player == nil and 2500 or 1000)
 
   if player == nil then
-    panel.render(ui.row({ gap = 14, padding = 18, align = "center" }, {
-      ui.box({ width = 3, height = 58, radius = 2, fill = "primary" }),
+    panel.render(ui.row({ gap = 12, padding = 12, align = "center", fill = "surface/0.94", radius = 12 }, {
       ui.glyph({ name = "music-off", size = 21, color = "on_surface_variant" }),
       ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
         ui.label({ text = "No player active", fontSize = 15, fontWeight = "bold", color = "on_surface" }),
@@ -103,18 +110,18 @@ function render()
   local state = player.status == "Playing" and "PLAYING" or player.status == "Paused" and "PAUSED" or "STOPPED"
   local subtitle = artist ~= "" and artist or safe(player.identity)
 
-  panel.render(ui.row({ gap = 16, padding = 16, align = "center" }, {
+  panel.render(ui.row({ gap = 16, padding = 16, align = "center", fill = "surface/0.94", radius = 12 }, {
     ui.box({ width = 3, height = 92, radius = 2, fill = "primary" }),
     artwork(player),
-    ui.column({ gap = 7, align = "start", flexGrow = 1, minWidth = 300 }, {
-      ui.row({ align = "center", justify = "space_between" }, {
-        ui.label({ text = "LISTENING / " .. state, fontSize = 10, fontWeight = "bold", color = "primary" }),
-        ui.label({ text = clock(position) .. " / " .. clock(length), fontSize = 10, color = "on_surface_variant" }),
+    ui.column({ gap = 7, align = "start", flexGrow = 1, minWidth = 280 }, {
+      ui.row({ align = "center", gap = 16 }, {
+        ui.label({ text = state, fontSize = 11, fontWeight = "bold", color = "primary" }),
+        ui.label({ text = clock(position) .. " / " .. clock(length), fontSize = 11, color = "on_surface_variant" }),
       }),
       ui.label({ text = title ~= "" and title or "Untitled", fontSize = 21, fontWeight = "bold", color = "on_surface", maxWidth = 360, maxLines = 1 }),
       ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 360, maxLines = 1 }),
       ui.label({ text = album, fontSize = 10, color = "primary", maxWidth = 360, maxLines = 1, visible = album ~= "" }),
-      ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", marker = progress, markerColor = "tertiary", radius = 3, width = 360, height = 4 }),
+      ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55", marker = progress, markerColor = "tertiary", radius = 3, width = 320, height = 4 }),
     }),
     ui.column({ gap = 7, align = "center" }, {
       transport(player),

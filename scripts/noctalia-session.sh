@@ -470,7 +470,7 @@ generate_overlay() {
             calendar_output=$(jq -r '.[-1].name' <<<"$monitors_json")
             calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
             printf '[desktop_widgets.widget.flagship_calendar]\n'
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 420\nbox_width = 320\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 190))"
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 420\nbox_width = 384\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 214))"
             printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.62\nbackground_radius = 18.0\nbackground_padding = 16.0\nfont_family = "Fira Sans"\n\n'
             for index in $(seq 0 $((monitor_count - 1))); do
