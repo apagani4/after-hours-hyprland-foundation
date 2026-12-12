@@ -506,12 +506,17 @@ generate_overlay() {
             # through native Settings when desired.
             printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\nlayer = "top"\n\n'
         fi
-        printf '[bar.observatory]\n'
-        if [[ "$behavior_mode" == gaming ]]; then
-            printf 'reserve_space = false\nsmart_auto_hide = true\nauto_hide = false\nauto_hide_reserve_space = false\n\n'
-        else
-            printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\n\n'
-        fi
+        # Native config merges an overlay table as a new bar if absent from the seed.
+        local bar_name
+        for bar_name in atelier tidal paper observatory; do
+            grep -Fxq "[bar.$bar_name]" "$profile_file" || continue
+            printf '[bar.%s]\n' "$bar_name"
+            if [[ "$behavior_mode" == gaming ]]; then
+                printf 'reserve_space = false\nsmart_auto_hide = true\nauto_hide = false\nauto_hide_reserve_space = false\n\n'
+            else
+                printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\n\n'
+            fi
+        done
     } > "${overlay_file}.tmp.$$"
     chmod 600 "${overlay_file}.tmp.$$"
     mv -f -- "${overlay_file}.tmp.$$" "$overlay_file"
