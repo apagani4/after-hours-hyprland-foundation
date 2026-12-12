@@ -121,11 +121,13 @@ are restored according to the ownership recorded before launch. This is a
 temporary ownership policy, not a login migration. The local
 `after-hours/ambient-instrument` plugin is original After Hours code; it is
 loaded only by this opt-in session and reads the native MPRIS model without a
-second media daemon. Studio in version 0.5.0 has separate Colors, Wallpaper,
-Bar and dock, and Review views. Apply changes commits only the staged
+second media daemon. Studio in plugin version 0.6.0 has separate Colors,
+Wallpaper, Bar and dock, and Review views. Apply changes commits only the staged
 categories. Discard clears the draft. The panel reverses successful writes
 after a failed sequence and offers Undo last while the applied values still
-match. Arrangement preserves widget placement, favorites, module membership,
+match. The header now states the applied composition separately from the
+pending draft, so a selected option is not presented as already saved.
+Arrangement preserves widget placement, favorites, module membership,
 plugin settings and behavior. Its compact and expanded media layouts
 remain distinct, use a documented update interval and hide idle media by
 default. The theme picker is now a focused composition surface, not a second
@@ -139,6 +141,21 @@ validated target for this experimental branch. Open Studio via the labeled bar
 button or the native IPC form shown above. Review shows the selected wallpaper
 sample and, for supported presets, a layout diagram. Actual windows and
 per-output overrides are outside that diagram.
+
+Every creative profile also exposes a labeled `Guide` bar entry. It opens the
+After Hours field guide, a small route map for real everyday actions: launcher,
+terminal, files, browser, workspaces, close-window, audio, notifications,
+clipboard, Settings and STUDIO. The guide uses fixed reviewed argument lists
+and Noctalia's own panels; it is not a second command runner or preference
+store. Profiles additionally seed native Control Center shortcuts for audio,
+media and clipboard. The guide reports the current compositor, bar, dock,
+theme mode and clipboard availability, and keeps the keyboard route visible.
+
+Application integration remains deliberately scoped: the session helper can
+generate a temporary GTK/Kitty appearance profile, while Qt applications and
+Firefox retain their own native or profile-scoped appearance. The guide does
+not claim universal theming and does not modify global GNOME, KDE, GSettings or
+private browser profiles.
 
 The current Observatory overlay is the provisional flagship composition. It
 keeps a small scene group (launcher and real workspaces), a centered clock and

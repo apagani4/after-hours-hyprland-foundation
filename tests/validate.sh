@@ -10,7 +10,7 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
-rg -q '^version = "0\.5\.0"$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.6\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'ui\.progress' "$plugin_dir/scene.luau"
@@ -22,13 +22,30 @@ rg -q 'config-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'theme-mode-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'color-scheme-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'Wallpaper sample and layout diagram' "$plugin_dir/theme_picker_panel.luau"
+rg -q '^id = "guide"$' "$plugin_dir/plugin.toml"
+rg -q '^entry = "guide\.luau"$' "$plugin_dir/plugin.toml"
+rg -q '^id = "guide_panel"$' "$plugin_dir/plugin.toml"
+test -s "$plugin_dir/guide.luau"
+test -s "$plugin_dir/guide_panel.luau"
+rg -q 'field guide' "$plugin_dir/guide_panel.luau"
+rg -q 'settings-open' "$plugin_dir/guide_panel.luau"
+rg -q 'panel-toggle.*launcher' "$plugin_dir/guide_panel.luau"
+if rg -q 'os\.execute|io\.popen|loadstring' "$plugin_dir/guide_panel.luau"; then
+  printf 'Field guide contains an unreviewed dynamic execution path.\n' >&2
+  exit 1
+fi
 
 for profile in \
   "$repo_dir/integrations/noctalia/profiles/after-hours-atelier.toml" \
   "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml" \
   "$repo_dir/integrations/noctalia/profiles/after-hours-paper.toml" \
-  "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"; do
+  "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml" \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"; do
   rg -q 'after-hours/ambient-instrument:theme_picker' "$profile"
+  rg -q 'after-hours/ambient-instrument:guide' "$profile"
+  rg -q '^type = "audio"$' "$profile"
+  rg -q '^type = "media"$' "$profile"
+  rg -q '^type = "clipboard"$' "$profile"
   if rg -q '(^|[ ,])"theme_picker"([ ,]|$)' "$profile"; then
     printf 'Unqualified Noctalia plugin widget in %s.\n' "$profile" >&2
     exit 1

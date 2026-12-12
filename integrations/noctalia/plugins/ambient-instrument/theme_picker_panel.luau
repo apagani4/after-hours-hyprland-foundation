@@ -487,6 +487,18 @@ local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
 end
 
+local function pendingSummary(applied, draft)
+  local changes = {}
+  for _, item in ipairs(sections) do
+    local id = draft[item.id]
+    if id ~= "" then
+      local choice = findById(item.items, id)
+      table.insert(changes, item.label .. ": " .. choice.label)
+    end
+  end
+  return table.concat(changes, "  ·  ")
+end
+
 function render()
   local applied = { palette = appliedPalette(), wallpaper = appliedWallpaper(), layout = appliedLayout() }
   local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
@@ -566,6 +578,8 @@ function render()
   if section == "layout" then
     table.insert(preview, label("Keeps favorites and widgets.", 13, "on_surface_variant", 230))
   end
+  local appliedSummary = "Applied · " .. table.concat(names, " / ")
+  local draftSummary = pendingSummary(applied, draft)
 
   panel.render(ui.column({ height = 492, gap = 10, padding = 12, align = "stretch" }, {
     ui.row({ gap = 12, align = "center" }, {
@@ -573,7 +587,11 @@ function render()
       button("Settings", function() noctalia.openSettings() end, not applying),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close Studio", enabled = not applying, onClick = function() panel.close() end }),
     }),
-    label("Applied · " .. table.concat(names, " / "), 13, "on_surface_variant", 480),
+    ui.column({ gap = 2, align = "start" }, {
+      label(appliedSummary, 13, "on_surface_variant", 480),
+      label(draftSummary ~= "" and ("Draft · " .. draftSummary) or "No draft selected", 12,
+        draftSummary ~= "" and "primary" or "on_surface_variant", 480),
+    }),
     ui.row({ gap = 6 }, tabs),
     ui.separator({ color = "outline_variant/0.55" }),
     ui.scroll({ height = 222, align = "stretch", key = "page-" .. section }, {

@@ -77,7 +77,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["launcher", "group:navigation"]
 center = ["group:date", "group:media"]
-end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "session"]
+end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "session"]
 
 [[bar.viaduct.capsule_group]]
 id = "navigation"
@@ -172,6 +172,12 @@ type = "notification"
 type = "nightlight"
 [[control_center.shortcuts]]
 type = "session"
+[[control_center.shortcuts]]
+type = "audio"
+[[control_center.shortcuts]]
+type = "media"
+[[control_center.shortcuts]]
+type = "clipboard"
 
 [control_center.media]
 show_visualizer = false

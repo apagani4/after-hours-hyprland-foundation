@@ -692,3 +692,22 @@ appearance change was introduced.
       native notification/clipboard workflows before broader private use.
 - [ ] Review the remaining product gaps and artistic acceptance with the owner.
       See [product review](audit/product-review.md).
+
+## Visual language and everyday integration — current
+
+- [x] Add a labelled native field guide for launcher, terminal, files, browser,
+      workspaces, audio, notifications, clipboard, Settings and STUDIO without
+      introducing a second command runner or preference writer.
+- [x] Expose the guide and native audio/media/clipboard shortcuts in every
+      creative Noctalia profile.
+- [x] Separate applied composition state from pending STUDIO selections in the
+      live panel header.
+- [x] Keep application integration bounded to the existing session-scoped
+      GTK/Kitty profile; leave Qt and Firefox native or profile-scoped.
+- [ ] Complete owner-presence pointer and keyboard acceptance in the isolated
+      alpha, including focus restoration and missing-application feedback.
+- [ ] Add a persistent crash journal for interrupted STUDIO transactions
+      without creating a competing Settings authority.
+- [ ] Revisit the bar/dock visual language and icon-family decision with
+      full-resolution application captures; the current result remains
+      Functional / Experimental, not Accepted.

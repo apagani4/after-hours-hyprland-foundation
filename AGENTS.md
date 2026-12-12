@@ -104,6 +104,28 @@ personal machine state separate from portable configuration.
 Never commit generated logs, screenshots, runtime sockets, secrets, or local
 host snapshots. Local commits are allowed; remote publication is not.
 
+## Visual language and everyday use
+
+- Treat the shell as a complete desktop experience: shared criteria should be
+  visible in type, spacing, icon roles, materials, focus, motion and wording,
+  while galleries, menus, controls and configuration surfaces may keep
+  different compositions when their tasks differ.
+- Prefer progressive disclosure and plain action labels over permanent labels,
+  decorative slogans, repeated capsules or panels nested without a structural
+  reason. Make common actions discoverable without requiring prior Hyprland
+  knowledge, while keeping keyboard routes available for experienced users.
+- Use theme glyphs for shell actions and real DesktopEntry icons for
+  applications. Keep native icon and application appearance fallbacks; do not
+  invent per-application iconography or make an unverified external family a
+  distribution requirement.
+- Review applied, pending, focused, hovered, selected, disabled and error
+  states independently. Do not communicate a consequential state through hue
+  alone, and inspect long labels, light/dark contrast, narrow outputs and
+  fractional geometry before calling a surface polished.
+- Scope application theming to the experimental session or an explicitly
+  owned profile. Do not silently rewrite GTK, Qt, GNOME, KDE, browser or
+  personal application configuration to make a capture look coherent.
+
 ## Graphical test isolation
 
 - Run interactive tests on a nested compositor or an isolated graphical session

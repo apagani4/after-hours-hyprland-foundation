@@ -87,7 +87,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["group:scene"]
 center = ["group:time"]
-end = ["group:ambient", "group:media", "group:system", "session"]
+end = ["group:ambient", "group:media", "group:system", "after-hours/ambient-instrument:guide", "session"]
 
 [[bar.observatory.capsule_group]]
 id = "scene"
@@ -210,6 +210,12 @@ type = "notification"
 type = "nightlight"
 [[control_center.shortcuts]]
 type = "session"
+[[control_center.shortcuts]]
+type = "audio"
+[[control_center.shortcuts]]
+type = "media"
+[[control_center.shortcuts]]
+type = "clipboard"
 
 [control_center.media]
 show_visualizer = false
