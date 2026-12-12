@@ -8,5 +8,7 @@
   "settings.compact_mode.label": "Compact music layout",
   "settings.compact_mode.description": "Use a smaller disc-player composition with essential metadata and transport controls.",
   "settings.asset_root.label": "After Hours art library",
-  "settings.asset_root.description": "Optional local folder used by the experimental theme picker for preview and wallpaper selection."
+  "settings.asset_root.description": "Optional local folder used by the experimental theme picker for preview and wallpaper selection.",
+  "settings.viaduct_preview.label": "Viaduct desktop preview",
+  "settings.viaduct_preview.description": "Optional local synthetic desktop capture for the STUDIO gallery."
 }

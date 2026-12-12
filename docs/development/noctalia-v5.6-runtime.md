@@ -51,6 +51,10 @@ git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0003-dock-window-picker.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0004-desktop-widget-output-visibility.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0005-dock-window-index-layout.patch"
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"

@@ -1,0 +1,185 @@
+[plugins]
+auto_update = "none"
+enabled = []
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Viaduct"
+sync_color_scheme = false
+
+[shell]
+setup_wizard_enabled = false
+telemetry_enabled = false
+
+[shell.shadow]
+alpha = 0.24
+direction = "down"
+
+[shell.panel]
+transparency_mode = "solid"
+borders = true
+border_color = "outline_variant"
+border_width = 1.0
+shadow = true
+
+[theme.templates]
+enable_builtin_templates = false
+enable_community_templates = false
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+transition = ["fade"]
+transition_duration = 360
+transition_on_startup = false
+sync_transitions = true
+directory = ""
+directory_light = ""
+directory_dark = ""
+per_monitor_directories = false
+
+[notification]
+enable_daemon = false
+
+[bar]
+order = ["viaduct"]
+
+[bar.viaduct]
+layer = "auto"
+position = "top"
+thickness = 46
+background_opacity = 0.98
+compositor_blur = false
+radius = 10
+margin_ends = 14
+margin_edge = 8
+padding = 8
+widget_spacing = 12
+font_scale = 1.10
+font_family = "Fira Sans"
+shadow = true
+reserve_space = true
+capsule = false
+hover_highlight = true
+show_tooltip = true
+start = ["group:navigation"]
+center = ["group:date"]
+end = ["group:media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "session"]
+
+[[bar.viaduct.capsule_group]]
+id = "navigation"
+members = ["launcher", "workspaces"]
+fill = "#E8B782"
+foreground = "#222620"
+capsule_thickness = 0.94
+padding = 11
+radius = 7
+widget_spacing = 8
+
+[[bar.viaduct.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+capsule_thickness = 0.70
+padding = 11
+radius = 7
+
+[[bar.viaduct.capsule_group]]
+id = "date"
+members = ["clock"]
+fill = "surface"
+foreground = "on_surface"
+panel = "control-center"
+panel_context = "calendar"
+capsule_thickness = 0.85
+padding = 12
+radius = 7
+
+[widget.clock]
+format = "%H:%M"
+tooltip_format = "%A, %d %B"
+
+[dock]
+enabled = true
+position = "bottom"
+icon_size = 53
+icon_shadow = true
+main_axis_padding = 20
+cross_axis_padding = 10
+item_spacing = 10
+background_opacity = 1.0
+compositor_blur = false
+border = "outline_variant"
+border_width = 1
+radius = 13
+margin_edge = 10
+shadow = true
+show_running = true
+auto_hide = false
+smart_auto_hide = false
+auto_hide_reveal_delay_ms = 220
+reserve_space = true
+layer = "top"
+active_scale = 1.12
+inactive_scale = 0.94
+magnification = true
+magnification_scale = 1.16
+active_opacity = 1.0
+inactive_opacity = 0.94
+show_dots = true
+show_instance_count = true
+launcher_position = "start"
+active_monitor_only = false
+
+[shell.launcher]
+default_view = "recent"
+show_settings_button = true
+show_session_button = true
+show_icons = true
+show_app_actions = true
+show_navigation_labels = true
+track_usage = true
+sort_by_usage = true
+
+[control_center]
+width = 720
+sidebar = "compact"
+sidebar_section = "compact"
+show_shortcut_labels = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+[[control_center.shortcuts]]
+type = "bluetooth"
+[[control_center.shortcuts]]
+type = "notification"
+[[control_center.shortcuts]]
+type = "nightlight"
+[[control_center.shortcuts]]
+type = "session"
+
+[control_center.media]
+show_visualizer = false
+
+[widget.media]
+artist_first = true
+peek = true
+peek_delay_ms = 120
+art_size = 22
+hide_when_no_media = true
+hide_when_idle = true

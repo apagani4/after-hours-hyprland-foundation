@@ -291,3 +291,20 @@ is the provisional visual lead because its light material, recognizable
 application icons, restrained top bar and content-sized dock formed the
 strongest complete desktop composition in the same live session. This is not
 owner approval and does not change the default shell.
+
+### Viaduct
+
+`bash scripts/noctalia-session.sh theme viaduct` selects the optional seed and
+makes a backup. Then use `bash scripts/noctalia-session.sh private-alpha
+--theme viaduct --mode everyday`. Omit `--theme` on subsequent launches to keep
+wallpaper choices. `bash scripts/noctalia-session.sh restore` returns to the
+historical session. Settings takes precedence for saved customizations.
+STUDIO applies palette and wallpaper only. A complete seed switch is a
+separate operation. Fresh Viaduct layouts seed a calendar on one output.
+Existing widget layouts remain owned by Settings.
+
+The experimental runtime hides widgets on the occupied output in everyday and
+during fullscreen in ambient. The native editor remains accessible. The dock
+uses the existing exclusive zone in everyday. An optional per-process Kitty
+palette is available with
+`kitty --config integrations/noctalia/apps/viaduct-kitty.conf`.

@@ -1,0 +1,347 @@
+diff --git a/src/app/application_services.cpp b/src/app/application_services.cpp
+index 3e52408..5dc2daa 100644
+--- a/src/app/application_services.cpp
++++ b/src/app/application_services.cpp
+@@ -955,6 +955,7 @@ void Application::initWaylandCallbacks() {
+     }
+     m_bar.onWorkspaceChanged();
+     m_dock.onWorkspaceChanged();
++    m_desktopWidgetsController.onWorkspaceActivityChange();
+     m_bar.refresh();
+     m_windowSwitcher.onToplevelChange();
+   });
+@@ -971,6 +972,7 @@ void Application::initWaylandCallbacks() {
+     m_screenTimeService.onFocusChange();
+     m_bar.scheduleSmartAutoHideReevaluation();
+     m_dock.scheduleSmartAutoHideReevaluation();
++    m_desktopWidgetsController.onWorkspaceActivityChange();
+     m_bar.refresh();
+     m_dock.refresh();
+     m_windowSwitcher.onToplevelChange();
+diff --git a/src/compositors/compositor_platform.cpp b/src/compositors/compositor_platform.cpp
+index bb32a79..891e08a 100644
+--- a/src/compositors/compositor_platform.cpp
++++ b/src/compositors/compositor_platform.cpp
+@@ -2008,7 +2008,8 @@ bool CompositorPlatform::sameWorkspaceModelSnapshot(
+         && a.coordinates == b.coordinates
+         && a.active == b.active
+         && a.urgent == b.urgent
+-        && a.occupied == b.occupied;
++        && a.occupied == b.occupied
++        && a.fullscreen == b.fullscreen;
+   };
+   auto sameAssignment = [](const WorkspaceWindowAssignment& a, const WorkspaceWindowAssignment& b) {
+     return a.windowId == b.windowId
+diff --git a/src/compositors/hyprland/hyprland_workspace_backend.cpp b/src/compositors/hyprland/hyprland_workspace_backend.cpp
+index 9ed32e1..50d38d7 100644
+--- a/src/compositors/hyprland/hyprland_workspace_backend.cpp
++++ b/src/compositors/hyprland/hyprland_workspace_backend.cpp
+@@ -348,6 +348,9 @@ HyprlandWorkspaceBackend::WorkspaceRefreshResult HyprlandWorkspaceBackend::refre
+ 
+     WorkspaceState workspace;
+     workspace.identity = *identity;
++    if (const auto it = item.find("hasfullscreen"); it != item.end() && it->is_boolean()) {
++      workspace.fullscreen = it->get<bool>();
++    }
+     if (const auto it = item.find("name"); it != item.end() && it->is_string()) {
+       workspace.name = it->get<std::string>();
+     }
+@@ -460,15 +463,15 @@ HyprlandWorkspaceBackend::WorkspaceRefreshResult HyprlandWorkspaceBackend::refre
+     if (next.size() != m_workspaces.size()) {
+       return true;
+     }
+-    std::vector<std::tuple<std::string, std::string, std::string, std::size_t>> before;
+-    std::vector<std::tuple<std::string, std::string, std::string, std::size_t>> after;
++    std::vector<std::tuple<std::string, std::string, std::string, std::size_t, bool>> before;
++    std::vector<std::tuple<std::string, std::string, std::string, std::size_t, bool>> after;
+     before.reserve(m_workspaces.size());
+     after.reserve(next.size());
+     for (const auto& workspace : m_workspaces) {
+-      before.emplace_back(workspace.identity.key, workspace.name, workspace.monitor, workspace.ordinal);
++      before.emplace_back(workspace.identity.key, workspace.name, workspace.monitor, workspace.ordinal, workspace.fullscreen);
+     }
+     for (const auto& workspace : next) {
+-      after.emplace_back(workspace.identity.key, workspace.name, workspace.monitor, workspace.ordinal);
++      after.emplace_back(workspace.identity.key, workspace.name, workspace.monitor, workspace.ordinal, workspace.fullscreen);
+     }
+     std::ranges::sort(before);
+     std::ranges::sort(after);
+@@ -692,7 +695,7 @@ void HyprlandWorkspaceBackend::applyWorkspaceIdChange(
+ 
+ void HyprlandWorkspaceBackend::handleEvent(std::string_view event, std::string_view data) {
+ 
+-  if (event == "configreloaded") {
++  if (event == "configreloaded" || event == "fullscreen") {
+     refreshSnapshot();
+     return;
+   }
+@@ -1318,6 +1321,7 @@ Workspace HyprlandWorkspaceBackend::toWorkspace(const WorkspaceState& state) {
+       .active = state.active,
+       .urgent = state.urgent,
+       .occupied = state.occupied,
++      .fullscreen = state.fullscreen,
+   };
+ }
+ 
+diff --git a/src/compositors/hyprland/hyprland_workspace_backend.h b/src/compositors/hyprland/hyprland_workspace_backend.h
+index bbb4441..2562fe2 100644
+--- a/src/compositors/hyprland/hyprland_workspace_backend.h
++++ b/src/compositors/hyprland/hyprland_workspace_backend.h
+@@ -90,6 +90,7 @@ private:
+     bool active = false;
+     bool urgent = false;
+     bool occupied = false;
++    bool fullscreen = false;
+     std::size_t ordinal = 0;
+   };
+ 
+diff --git a/src/compositors/workspace_backend.h b/src/compositors/workspace_backend.h
+index b783f78..9cc7cd3 100644
+--- a/src/compositors/workspace_backend.h
++++ b/src/compositors/workspace_backend.h
+@@ -24,6 +24,7 @@ struct Workspace {
+   bool active = false;
+   bool urgent = false;
+   bool occupied = false;
++  bool fullscreen = false;
+ };
+ 
+ struct WorkspaceWindow {
+diff --git a/src/shell/desktop/desktop_widgets_controller.cpp b/src/shell/desktop/desktop_widgets_controller.cpp
+index 5aef3b4..ba656a4 100644
+--- a/src/shell/desktop/desktop_widgets_controller.cpp
++++ b/src/shell/desktop/desktop_widgets_controller.cpp
+@@ -255,6 +255,12 @@ void DesktopWidgetsController::pruneWallpaperMasks() {
+   }
+ }
+ 
++void DesktopWidgetsController::onWorkspaceActivityChange() {
++  if (m_initialized && !isEditing() && m_host != nullptr) {
++    m_host->onWorkspaceActivityChange();
++  }
++}
++
+ void DesktopWidgetsController::onOutputChange() {
+   if (!m_initialized) {
+     return;
+diff --git a/src/shell/desktop/desktop_widgets_controller.h b/src/shell/desktop/desktop_widgets_controller.h
+index 262e21c..eccd83f 100644
+--- a/src/shell/desktop/desktop_widgets_controller.h
++++ b/src/shell/desktop/desktop_widgets_controller.h
+@@ -38,6 +38,7 @@ public:
+ 
+   void registerIpc(IpcService& ipc);
+   void onOutputChange();
++  void onWorkspaceActivityChange();
+   void onSecondTick();
+   // True when a visible widget renders a value that changes every second.
+   bool wantsSecondTicks() const;
+diff --git a/src/shell/desktop/desktop_widgets_host.cpp b/src/shell/desktop/desktop_widgets_host.cpp
+index afbbce6..1feb418 100644
+--- a/src/shell/desktop/desktop_widgets_host.cpp
++++ b/src/shell/desktop/desktop_widgets_host.cpp
+@@ -1,5 +1,6 @@
+ #include "shell/desktop/desktop_widgets_host.h"
+ 
++#include "compositors/compositor_platform.h"
+ #include "config/config_service.h"
+ #include "core/log.h"
+ #include "render/core/shared_texture_cache.h"
+@@ -10,6 +11,7 @@
+ #include "shell/desktop/desktop_widget_layout.h"
+ #include "shell/desktop/widget_transform.h"
+ #include "shell/wallpaper/wallpaper_geometry.h"
++#include "shell/wayland/foreign_toplevels.h"
+ #include "shell/wayland/layer_surface.h"
+ #include "time/time_format.h"
+ #include "ui/builders.h"
+@@ -17,8 +19,10 @@
+ #include "wayland/wayland_seat.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <string>
+ #include <string_view>
++#include <unordered_set>
+ 
+ namespace {
+ 
+@@ -51,6 +55,10 @@ DesktopWidgetsHost::~DesktopWidgetsHost() = default;
+ void DesktopWidgetsHost::initialize(const DesktopWidgetServices& services) {
+   m_wayland = &services.wayland;
+   m_config = services.config;
++  m_platform = services.runtime.platform;
++  if (const char* mode = std::getenv("AFTER_HOURS_NOCTALIA_MODE")) {
++    m_hideOnOccupiedWorkspace = std::string_view(mode) == "everyday";
++  }
+   m_renderContext = services.renderContext;
+   m_textureCache = services.textureCache;
+   m_factory = std::make_unique<DesktopWidgetFactory>(services.runtime);
+@@ -191,6 +199,10 @@ void DesktopWidgetsHost::reloadPluginWidgets() {
+   syncInstances();
+ }
+ 
++void DesktopWidgetsHost::onWorkspaceActivityChange() {
++  syncInstances();
++}
++
+ void DesktopWidgetsHost::onOutputChange() {
+   if (m_visible) {
+     syncInstances();
+@@ -271,14 +283,28 @@ void DesktopWidgetsHost::syncInstances() {
+     return state == nullptr || !state->enabled;
+   });
+ 
++  // Evaluate occupancy once per output, not once per widget. The editor uses
++  // a separate host and stays available even on an occupied workspace.
++  std::unordered_set<wl_output*> obscured;
++  if (m_platform != nullptr) {
++    for (const auto& output : m_wayland->outputs()) {
++      if (m_platform->foreignToplevels().fullscreenOnOutput(output.output)
++          || std::ranges::any_of(m_platform->workspaces(output.output), [this](const auto& workspace) {
++               return workspace.active && (workspace.fullscreen || (m_hideOnOccupiedWorkspace && workspace.occupied));
++             })) {
++        obscured.insert(output.output);
++      }
++    }
++  }
++
+   for (const auto& state : m_snapshot.widgets) {
+     if (!state.enabled) {
+       continue;
+     }
+ 
+     const WaylandOutput* output = desktop_widgets::resolveStateOutput(*m_wayland, state);
+-    if (output == nullptr) {
+-      // Explicitly bound widgets are hidden while their target output is unavailable.
++    if (output == nullptr || obscured.contains(output->output)) {
++      // Unmap obscured widgets to avoid drawing through transparent windows.
+       std::erase_if(m_instances, [&state](const auto& instance) { return instance->state.id == state.id; });
+       continue;
+     }
+diff --git a/src/shell/desktop/desktop_widgets_host.h b/src/shell/desktop/desktop_widgets_host.h
+index 07c7ba3..9b98631 100644
+--- a/src/shell/desktop/desktop_widgets_host.h
++++ b/src/shell/desktop/desktop_widgets_host.h
+@@ -37,6 +37,7 @@ public:
+   // cannot see them change.
+   void reloadPluginWidgets();
+   void onOutputChange();
++  void onWorkspaceActivityChange();
+   void onSecondTick();
+   // True when a live widget renders a value that changes every second.
+   bool wantsSecondTicks() const;
+@@ -87,6 +88,8 @@ private:
+   static void applyWallpaperMask(DesktopWidgetInstance& instance, const std::optional<WallpaperMaskDrawParams>& params);
+ 
+   WaylandConnection* m_wayland = nullptr;
++  CompositorPlatform* m_platform = nullptr;
++  bool m_hideOnOccupiedWorkspace = false;
+   ConfigService* m_config = nullptr;
+   RenderContext* m_renderContext = nullptr;
+   SharedTextureCache* m_textureCache = nullptr;
+diff --git a/src/shell/wayland/foreign_toplevels.h b/src/shell/wayland/foreign_toplevels.h
+index fa80b50..cc6fbbb 100644
+--- a/src/shell/wayland/foreign_toplevels.h
++++ b/src/shell/wayland/foreign_toplevels.h
+@@ -38,6 +38,7 @@ public:
+   matchToplevelByTitleAndAppId(std::string_view title, std::string_view appId, wl_output* preferredOutput) const;
+   wl_output* activeToplevelOutput() const;
+   bool hasFullscreenToplevel() const;
++  bool fullscreenOnOutput(wl_output* output) const { return m_wlr.fullscreenOnOutput(output); }
+   std::vector<std::string> runningAppIds(wl_output* outputFilter = nullptr) const;
+   std::vector<ToplevelInfo>
+   windowsForApp(const std::string& idLower, const std::string& wmClassLower, wl_output* outputFilter = nullptr) const;
+diff --git a/src/shell/wayland/wayland_toplevels.cpp b/src/shell/wayland/wayland_toplevels.cpp
+index 0f6ee93..03e2eeb 100644
+--- a/src/shell/wayland/wayland_toplevels.cpp
++++ b/src/shell/wayland/wayland_toplevels.cpp
+@@ -272,6 +272,14 @@ bool WaylandToplevels::anyFullscreen() const {
+   });
+ }
+ 
++bool WaylandToplevels::fullscreenOnOutput(wl_output* output) const {
++  return output != nullptr && std::ranges::any_of(m_handles, [output](const auto& entry) {
++    const auto& state = entry.second;
++    return state.ready && state.fullscreen && !state.minimized
++        && std::ranges::find(state.activeOutputs, output) != state.activeOutputs.end();
++  });
++}
++
+ wl_output* WaylandToplevels::currentOutput() const {
+   if (m_currentHandle == nullptr) {
+     return nullptr;
+diff --git a/src/shell/wayland/wayland_toplevels.h b/src/shell/wayland/wayland_toplevels.h
+index 5f441b0..5115ab6 100644
+--- a/src/shell/wayland/wayland_toplevels.h
++++ b/src/shell/wayland/wayland_toplevels.h
+@@ -73,6 +73,7 @@ public:
+   std::optional<ActiveToplevel> current() const;
+   wl_output* currentOutput() const;
+   bool anyFullscreen() const;
++  bool fullscreenOnOutput(wl_output* output) const;
+   std::optional<ActiveToplevel>
+   matchByTitleAndAppId(std::string_view title, std::string_view appId, wl_output* preferredOutput) const;
+   std::vector<std::string> allAppIds(wl_output* outputFilter = nullptr) const;
+diff --git a/tests/hyprland_workspace_backend_test.cpp b/tests/hyprland_workspace_backend_test.cpp
+index 8886f5c..50bfee4 100644
+--- a/tests/hyprland_workspace_backend_test.cpp
++++ b/tests/hyprland_workspace_backend_test.cpp
+@@ -22,6 +22,7 @@ namespace {
+     Legacy,
+     LegacySpecialOpen,
+     TypedIdentity,
++    TypedFullscreen,
+     TypedSpecialOverlay,
+     TypedSpecialOverlayClosed,
+     NormalIdentity,
+@@ -276,6 +277,12 @@ namespace {
+         return std::string(kLegacySpecialOpenWorkspacesJson);
+       case SnapshotSchema::TypedIdentity:
+         return std::string(kTypedWorkspacesJson);
++      case SnapshotSchema::TypedFullscreen: {
++        std::string fullscreen(kTypedWorkspacesJson);
++        const auto namedEight = fullscreen.find("{\"address\": \"8\", \"type\": \"named\"");
++        fullscreen.insert(namedEight + 1, "\"hasfullscreen\": true, ");
++        return fullscreen;
++      }
+       case SnapshotSchema::TypedSpecialOverlay:
+         return std::string(kTypedSpecialOverlayWorkspacesJson);
+       case SnapshotSchema::TypedSpecialOverlayClosed:
+@@ -295,7 +302,7 @@ namespace {
+       if (schema == SnapshotSchema::LegacySpecialOpen) {
+         return std::string(kLegacySpecialOpenMonitorsJson);
+       }
+-      if (schema == SnapshotSchema::TypedIdentity) {
++      if (schema == SnapshotSchema::TypedIdentity || schema == SnapshotSchema::TypedFullscreen) {
+         return std::string(kTypedMonitorsJson);
+       }
+       if (schema == SnapshotSchema::TypedSpecialOverlay) {
+@@ -313,7 +320,7 @@ namespace {
+       if (schema == SnapshotSchema::LegacySpecialOpen) {
+         return std::string(kLegacySpecialOpenClientsJson);
+       }
+-      if (schema == SnapshotSchema::TypedIdentity) {
++      if (schema == SnapshotSchema::TypedIdentity || schema == SnapshotSchema::TypedFullscreen) {
+         return std::string(kTypedClientsJson);
+       }
+       if (schema == SnapshotSchema::TypedSpecialOverlay) {
+@@ -613,6 +620,18 @@ int main() {
+     TEST_CHECK(backend.connectSocket());
+     checkAddressIdentitySnapshot(backend, "typed identity");
+ 
++    auto& fullscreenEvents = static_cast<compositors::hyprland::HyprlandEventHandler&>(backend);
++    schema.store(SnapshotSchema::TypedFullscreen);
++    fullscreenEvents.handleEvent("fullscreen", "1");
++    const auto fullscreenWorkspaces = backend.all();
++    const auto* fullscreenWorkspace = findWorkspace(fullscreenWorkspaces, "name:8");
++    TEST_CHECK(fullscreenWorkspace != nullptr && fullscreenWorkspace->fullscreen);
++    schema.store(SnapshotSchema::TypedIdentity);
++    fullscreenEvents.handleEvent("fullscreen", "0");
++    const auto restoredWorkspaces = backend.all();
++    const auto* restoredWorkspace = findWorkspace(restoredWorkspaces, "name:8");
++    TEST_CHECK(restoredWorkspace != nullptr && !restoredWorkspace->fullscreen);
++
+     const auto lastGood = backend.all();
+     const auto lastGoodApps = backend.appIdsByWorkspace(nullptr);
+     auto& eventHandler = static_cast<compositors::hyprland::HyprlandEventHandler&>(backend);

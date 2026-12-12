@@ -63,6 +63,13 @@ keyboard_focus = "on_demand"
   description_key = "settings.asset_root.description"
   default = ""
 
+  [[panel.setting]]
+  key = "viaduct_preview"
+  type = "string"
+  label_key = "settings.viaduct_preview.label"
+  description_key = "settings.viaduct_preview.description"
+  default = ""
+
 [[panel]]
 id = "media_ribbon"
 entry = "media_ribbon.luau"

@@ -1,0 +1,110 @@
+diff --git a/lib/ui/controls/context_menu.cpp b/lib/ui/controls/context_menu.cpp
+index 828933e..a2638b5 100644
+--- a/lib/ui/controls/context_menu.cpp
++++ b/lib/ui/controls/context_menu.cpp
+@@ -319,7 +319,8 @@ float ContextMenuControl::preferredHeight(
+ 
+   float contentHeight = 0.0F;
+   for (std::size_t i = 0; i < visibleEntries; ++i) {
+-    contentHeight += entries[i].separator ? separatorHeight : itemHeight;
++    contentHeight += entries[i].separator ? separatorHeight
++        : itemHeight + (entries[i].detail.empty() ? 0.0F : 16.0F * scale);
+   }
+   return menuPadding * 2.0F + contentHeight + kItemGap * scale * static_cast<float>(visibleEntries - 1);
+ }
+@@ -363,7 +364,7 @@ void ContextMenuControl::rebuildRows(Renderer& renderer) {
+     const ContextMenuControlEntry& entry = m_entries[i];
+     const bool interactive = isInteractive(entry);
+     const bool separator = entry.separator;
+-    const float rowHeight = separator ? separatorHeight : itemHeight;
++    const float rowHeight = separator ? separatorHeight : itemHeight + (entry.detail.empty() ? 0.0F : 16.0F * scale);
+ 
+     auto row = std::make_unique<InputArea>();
+     row->setFrameSize(rowWidth, rowHeight);
+@@ -467,9 +468,26 @@ void ContextMenuControl::rebuildRows(Renderer& renderer) {
+       });
+       label->setVisible(labelWidth > 0.0F);
+       label->measure(renderer);
+-      label->setPosition(8.0F * scale + indent + toggleSlot + leadingSlot, (rowHeight - label->height()) * 0.5F);
++      const float labelX = 8.0F * scale + indent + toggleSlot + leadingSlot;
++      const float labelY = entry.detail.empty() ? (rowHeight - label->height()) * 0.5F : 5.0F * scale;
++      label->setPosition(labelX, labelY);
++      const float detailY = labelY + label->height() + 2.0F * scale;
+       row->addChild(std::move(label));
+ 
++      if (!entry.detail.empty()) {
++        auto detail = ui::label({
++            .text = entry.detail,
++            .fontSize = kMenuFontSize * 0.88F * scale,
++            .color = colorSpecFromRole(ColorRole::OnSurfaceVariant),
++            .maxWidth = labelWidth,
++            .maxLines = 1,
++            .ellipsize = TextEllipsize::End,
++        });
++        detail->measure(renderer);
++        detail->setPosition(labelX, detailY);
++        row->addChild(std::move(detail));
++      }
++
+       if (acceleratorWidth > 0.0F) {
+         auto shortcut = ui::label({
+             .out = &shortcutPtr,
+diff --git a/lib/ui/controls/context_menu.h b/lib/ui/controls/context_menu.h
+index 41ba41b..fda45e0 100644
+--- a/lib/ui/controls/context_menu.h
++++ b/lib/ui/controls/context_menu.h
+@@ -37,6 +37,7 @@ struct ContextMenuControlEntry {
+   // Literal display text, measured separately from the label. No shortcut is bound by the control.
+   std::optional<std::string> shortcut = std::nullopt;
+   bool destructive = false;
++  std::string detail; // Optional second line for document or window entries.
+ 
+   bool hasToggle() const noexcept { return checkmark || radio; }
+ };
+--- a/src/shell/dock/dock_context_menu.cpp
++++ b/src/shell/dock/dock_context_menu.cpp
+@@ -179,6 +179,7 @@
+     bodyEntries.reserve(windows.size() * 2 + entry.actions.size() + 4);
+     if (!windows.empty()) {
+       bodyEntries.push_back({.label = entry.name, .enabled = false, .header = true});
++      bodyEntries.push_back({.enabled = false, .separator = true});
+     }
+     const auto assignments = platform.workspaceWindowAssignments();
+     const auto workspaces = platform.workspaces();
+@@ -207,6 +208,15 @@
+           location = workspace->name;
+         }
+       }
++      if (location.has_value()) {
++        for (const auto& screen : platform.wayland().outputs()) {
++          const auto screenAssignments = platform.workspaceWindowAssignments(screen.output);
++          if (std::ranges::count_if(screenAssignments, matchesAssignment) == 1 && !screen.connectorName.empty()) {
++            *location += "  ·  " + screen.connectorName;
++            break;
++          }
++        }
++      }
+       const bool isFocused = (window.exactIdentity && !window.identifier.empty() && focused == window.identifier)
+           || (active && window.handle != nullptr && window.handle == active->handle);
+       bodyEntries.push_back(
+@@ -218,8 +228,8 @@
+                   || (compositors::isKde() && (!window.title.empty() || !window.appId.empty())),
+               .separator = false,
+               .hasSubmenu = false,
+-              .indicatorColor = isFocused ? std::optional{colorSpecFromRole(ColorRole::Primary)} : std::nullopt,
+-              .shortcut = std::move(location),
++              .indicatorColor = colorSpecFromRole(isFocused ? ColorRole::Primary : ColorRole::OutlineVariant),
++              .detail = location.value_or(std::string{}),
+           }
+       );
+       if (window.minimizeState.has_value()) {
+@@ -332,7 +342,8 @@
+     }
+     ScaledRenderer measureRenderer(renderContext, measureScale);
+     const float menuWidth =
+-        std::clamp(ContextMenuControl::preferredWidth(measureRenderer, entries), kMenuWidth, Style::menuAutoMaxWidth);
++        std::clamp(ContextMenuControl::preferredWidth(measureRenderer, entries),
++                   windows.size() > 1 ? 380.0F : kMenuWidth, Style::menuAutoMaxWidth);
+ 
+     // Determine anchor / gravity + gap based on dock position.
+     const DockEdge edge = dockConfig.position;

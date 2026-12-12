@@ -90,6 +90,21 @@ personal machine state separate from portable configuration.
 Never commit generated logs, screenshots, runtime sockets, secrets, or local
 host snapshots. Local commits are allowed; remote publication is not.
 
+## Graphical test isolation
+
+- Run interactive tests on a nested compositor or an isolated graphical session
+  with its own Wayland socket, test clients and private configuration. Verify
+  the target socket and client identities before input, capture or IPC actions.
+- Never send global virtual pointer or keyboard events to a session that
+  contains personal applications. If graphical isolation is unavailable, use
+  in-process input tests and restrict IPC mutations to uniquely identified test
+  clients. Never close unrelated clients.
+- Recheck geometry and target identity after every layout change. Do not reuse
+  coordinates across layouts. Stop immediately on any mismatch in identity,
+  session state or expected geometry.
+- Capture only isolated synthetic or explicitly authorized content. Do not
+  manipulate personal browser profiles or attempt automatic window recovery.
+
 ## Persistent visual evidence
 
 - Mission evidence must be stored outside `/tmp`, preferably under

@@ -25,7 +25,7 @@ Commands:
   export [--output PATH]   export merged Noctalia settings without credentials
 
 Options:
-  --theme NAME             atelier, tidal, paper or observatory (start defaults to paper)
+  --theme NAME             atelier, tidal, paper, observatory or viaduct (start defaults to paper)
   --window-treatment       apply the reversible flagship window appearance during start
   --mode MODE              ambient, everyday or gaming (default: everyday)
   --experimental           use the separately registered patched runtime
@@ -120,7 +120,7 @@ while [[ $# -gt 0 ]]; do
             export_path=$2
             shift 2
             ;;
-        atelier|tidal|paper|observatory)
+        atelier|tidal|paper|observatory|viaduct)
             [[ "$command_name" == theme ]] || { usage >&2; exit 2; }
             theme=$1
             theme_explicit=1
@@ -132,8 +132,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$theme" in
-    atelier|tidal|paper|observatory) ;;
-    *) echo "Unknown theme: $theme (use atelier, tidal, paper or observatory)." >&2; exit 2 ;;
+    atelier|tidal|paper|observatory|viaduct) ;;
+    *) echo "Unknown theme: $theme (use atelier, tidal, paper, observatory or viaduct)." >&2; exit 2 ;;
 esac
 
 case "$behavior_mode" in
@@ -310,6 +310,9 @@ apply_window_treatment() {
         return 1
     }
     lua='hl.config({ general = { border_size = 1, gaps_in = 8, gaps_out = 16, col = { active_border = "rgba(e7b86aff)", inactive_border = "rgba(41445e99)" } }, decoration = { rounding = 14, shadow = { enabled = true, range = 10, render_power = 2 } } })'
+    if grep -Fxq "[bar.viaduct]" "$profile_file"; then
+        lua='hl.config({ general = { border_size = 1, gaps_in = 6, gaps_out = 14, col = { active_border = "rgba(e8b782ff)", inactive_border = "rgba(405951ff)" } }, decoration = { rounding = 10, shadow = { enabled = true, range = 12, render_power = 2 } } })'
+    fi
     if ! hyprctl eval "$lua" >/dev/null; then
         restore_window_treatment || true
         return 1
@@ -361,8 +364,10 @@ backup_profile() {
 }
 
 ensure_seed() {
+    seeded_new_profile=0
     mkdir_state
     if [[ ! -f "$profile_file" ]]; then
+        seeded_new_profile=1
         atomic_copy "$repo_dir/integrations/noctalia/profiles/after-hours-$theme.toml" "$profile_file"
         printf 'Seeded isolated Noctalia profile: %s\n' "$theme"
     else
@@ -440,6 +445,9 @@ generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width
     local seed_widgets=0
+    local viaduct=0
+    local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
+    grep -Fxq "[bar.viaduct]" "$profile_file" && viaduct=1
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq is required to place the local widget." >&2; exit 1; }
     monitors_json=$(hyprctl monitors -j 2>/dev/null || printf '[]')
@@ -454,12 +462,24 @@ generate_overlay() {
         printf '[[plugins.source]]\n'
         printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
         printf '[plugin_settings."after-hours/ambient-instrument"]\n'
-        printf 'asset_root = %s\n\n' "$(toml_quote "$repo_dir/assets/backgrounds/noctalia-creative")"
+        printf 'asset_root = %s\n' "$(toml_quote "$repo_dir/assets/backgrounds/noctalia-creative")"
+        if [[ -r "$preview_file" ]]; then
+            printf 'viaduct_preview = %s\n' "$(toml_quote "$preview_file")"
+        fi
+        printf '\n'
         printf '[notification]\n'
         printf 'enable_daemon = true\n\n'
         printf '[desktop_widgets]\n'
         printf 'enabled = %s\n' "$([[ "$behavior_mode" == gaming ]] && printf false || printf true)"
-        if [[ "$seed_widgets" -eq 1 ]]; then
+        if [[ "$seed_widgets" -eq 1 && "$viaduct" -eq 1 ]]; then
+            calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
+            calendar_width=$(jq -r '.[0].width / .[0].scale | floor' <<<"$monitors_json")
+            printf 'schema_version = 2\nwidget_order = ["viaduct_calendar"]\n\n'
+            printf '[desktop_widgets.widget.viaduct_calendar]\n'
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = 395\nbox_width = 384\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width / 5 + 60))"
+            printf '[desktop_widgets.widget.viaduct_calendar.settings]\n'
+            printf 'show_events = false\nshow_week_numbers = false\nbackground = true\nbackground_color = "surface"\nbackground_opacity = 0.96\nbackground_radius = 10.0\nbackground_padding = 16.0\nfont_family = "Fira Sans"\n\n'
+        elif [[ "$seed_widgets" -eq 1 ]]; then
             printf 'schema_version = 2\n'
             printf 'widget_order = ['
             for index in $(seq 0 $((monitor_count - 1))); do
@@ -508,7 +528,7 @@ generate_overlay() {
         fi
         # Native config merges an overlay table as a new bar if absent from the seed.
         local bar_name
-        for bar_name in atelier tidal paper observatory; do
+        for bar_name in atelier tidal paper observatory viaduct; do
             grep -Fxq "[bar.$bar_name]" "$profile_file" || continue
             printf '[bar.%s]\n' "$bar_name"
             if [[ "$behavior_mode" == gaming ]]; then
@@ -643,7 +663,9 @@ apply_theme_wallpapers() {
     [[ "$monitor_count" -gt 0 ]] || return 1
     for index in $(seq 0 $((monitor_count - 1))); do
         name=$(jq -r ".[$index].name" <<<"$monitors_json")
-        if [[ "$theme" == observatory ]]; then
+        if [[ "$theme" == viaduct ]]; then
+            path="$background_dir/viaduct.jpg"
+        elif [[ "$theme" == observatory ]]; then
             if [[ "$monitor_count" -eq 1 ]]; then
                 path="$background_dir/observatory-single.jpg"
             elif [[ "$index" -eq 0 ]]; then
@@ -722,7 +744,9 @@ start_cmd() {
     local pid=$!
     printf '%s\n' "$pid" > "$pid_file"
     if wait_for_noctalia; then
-        apply_theme_wallpapers || echo 'Warning: could not apply the selected background pair.' >&2
+        if [[ "$seeded_new_profile" -eq 1 ]] || { [[ "$theme_explicit" -eq 1 ]] && grep -Fxq "[bar.$theme]" "$profile_file"; }; then
+            apply_theme_wallpapers || echo 'Warning: could not apply the selected background pair.' >&2
+        fi
         if [[ "$behavior_mode" == gaming ]]; then
             # Runtime-only visibility policy: native Settings remains intact
             # and the saved widget state returns when this session exits.

@@ -14,6 +14,18 @@ local statusText = "Appearance only · layout and widgets stay yours"
 
 local themes = {
   {
+    id = "viaduct",
+    label = "Viaduct",
+    note = "Gouache at dusk",
+    palette = "Viaduct",
+    mode = "dark",
+    left = "viaduct.jpg",
+    right = "viaduct.jpg",
+    single = "viaduct.jpg",
+    preview = "viaduct.jpg",
+    swatches = { "#182A2B", "#9BBFB6", "#E8B782" },
+  },
+  {
     id = "observatory",
     label = "Observatory",
     note = "Night geography / quiet focus",
@@ -235,78 +247,53 @@ function render()
     if themeIsActive(theme) then selectedTheme = theme end
   end
 
-  local hero = validAsset(asset(selectedTheme.preview))
-    and ui.image({ path = asset(selectedTheme.preview), width = 704, height = 184, radius = 18, fit = "cover" })
-    or ui.image({ path = asset(selectedTheme.single), width = 704, height = 184, radius = 18, fit = "cover" })
+  local evidence = noctalia.getConfig("viaduct_preview") or ""
+  local evidenceInfo = evidence ~= "" and noctalia.fileInfo(evidence) or nil
+  local useEvidence = selectedTheme.id == "viaduct" and evidenceInfo ~= nil
+    and not evidenceInfo.isDir and evidenceInfo.size > 0
+  local hero = ui.image({
+    path = useEvidence and evidence or asset(selectedTheme.preview),
+    width = 710, height = 340, radius = 8, fit = "contain",
+  })
 
   local cards = {}
   for index, theme in ipairs(themes) do
-    local preview = asset(theme.single)
+    local selected = themeIsActive(theme)
     local swatches = {}
     for _, color in ipairs(theme.swatches) do
-      table.insert(swatches, ui.box({ width = 15, height = 15, fill = color, radius = 8 }))
+      table.insert(swatches, ui.box({ width = 18, height = 4, fill = color, radius = 2 }))
     end
-    local visual = validAsset(preview)
-      and ui.image({ path = preview, width = 220, height = 104, radius = 14, fit = "cover" })
-      or ui.row({ gap = 6 }, swatches)
-    local selected = themeIsActive(theme)
     table.insert(cards, ui.column({
-      key = theme.id,
-      gap = 8,
-      padding = 12,
-      width = 336,
-      fill = selected and "primary_container/0.70" or "surface_container/0.86",
-      radius = 18,
-      border = selected and "primary" or "outline_variant/0.45",
-      borderWidth = selected and 2 or 1,
+      key = theme.id, gap = 6, padding = 6, width = 132,
+      fill = selected and "surface_container" or "surface",
+      radius = 8,
     }, {
-      ui.row({ align = "center", justify = "space_between" }, {
-        ui.label({ text = selected and "ACTIVE" or "STYLE", fontSize = 9, fontWeight = "bold", color = selected and "on_primary_container" or "on_surface_variant" }),
-        ui.row({ gap = 5 }, swatches),
-      }),
-      ui.row({ gap = 9, align = "center" }, {
-        ui.label({ text = "WALLPAPER", fontSize = 8, fontWeight = "bold", color = "on_surface_variant" }),
-        visual,
-      }),
-      ui.row({ align = "center", justify = "space_between" }, {
-        ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
-          ui.label({ text = theme.label, fontSize = 15, fontWeight = "bold", color = "on_surface" }),
-          ui.label({ text = theme.note, fontSize = 10, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
-        }),
-        ui.button({ text = applying and "…" or (selected and "Active" or "Use"), controlSize = "sm", variant = selected and "secondary" or "primary", enabled = not applying and not selected, tooltip = "Apply appearance only", onClick = function() applyTheme(index) end }),
-      }),
+      ui.image({ path = asset(theme.single), width = 120, height = 62, radius = 5, fit = "cover" }),
+      ui.label({ text = theme.label, fontSize = 14, fontWeight = "bold", color = "on_surface" }),
+      ui.row({ gap = 3 }, swatches),
+      ui.button({ text = applying and "…" or (selected and "Active" or "Apply"),
+        controlSize = "sm", variant = selected and "secondary" or "ghost",
+        enabled = not applying and not selected, tooltip = "Apply palette and wallpaper",
+        onClick = function() applyTheme(index) end }),
     }))
   end
 
-  local rows = {}
-  for index = 1, #cards, 2 do
-    local row = { cards[index] }
-    if cards[index + 1] ~= nil then table.insert(row, cards[index + 1]) end
-    table.insert(rows, ui.row({ gap = 12, align = "start" }, row))
-  end
-
-  panel.render(ui.column({ gap = 16, padding = 22, fill = "surface_container/0.97", radius = 26, border = "outline_variant/0.5", borderWidth = 1 }, {
+  panel.render(ui.column({ gap = 13, padding = 20, fill = "surface", radius = 14, border = "outline_variant/0.55", borderWidth = 1 }, {
     ui.row({ align = "center", justify = "space_between" }, {
-      ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
-        ui.label({ text = "STUDIO / Appearance", fontSize = 22, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "Choose the atmosphere; keep your layout, widgets and favorites.", fontSize = 12, color = "on_surface_variant" }),
-      }),
+      ui.label({ text = "STUDIO", fontSize = 24, fontWeight = "bold", color = "on_surface" }),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close", onClick = "closePicker" }),
     }),
-    ui.column({ gap = 8, padding = 10, fill = "surface/0.55", radius = 20, border = "outline_variant/0.35", borderWidth = 1 }, {
-      hero,
-      ui.row({ gap = 10, align = "center" }, {
-        ui.glyph({ name = "palette", size = 18, color = "primary" }),
-        ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
-          ui.label({ text = selectedTheme.label .. " · composition preview", fontSize = 13, fontWeight = "bold", color = "on_surface" }),
-          ui.label({ text = "Appearance changes only; widgets, layout and favorites remain yours.", fontSize = 10, color = "on_surface_variant" }),
-        }),
-      }),
-    }),
-    ui.label({ text = "Choose a direction", fontSize = 11, fontWeight = "bold", color = "on_surface_variant" }),
-    ui.column({ gap = 12 }, rows),
+    hero,
     ui.row({ align = "center", justify = "space_between" }, {
-      ui.label({ text = statusText, fontSize = 10, color = applying and "primary" or "on_surface_variant", maxWidth = 390, maxLines = 2 }),
+      ui.column({ gap = 2, align = "start" }, {
+        ui.label({ text = selectedTheme.label, fontSize = 18, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = useEvidence and "Desktop preview · saved layout" or selectedTheme.note, fontSize = 11, color = "on_surface_variant" }),
+      }),
+      ui.label({ text = "Palette + wallpaper", fontSize = 12, color = "on_surface_variant" }),
+    }),
+    ui.row({ gap = 8, align = "start" }, cards),
+    ui.row({ align = "center", justify = "space_between" }, {
+      ui.label({ text = statusText, fontSize = 11, color = applying and "primary" or "on_surface_variant", maxWidth = 415, maxLines = 2 }),
       ui.row({ gap = 8 }, {
         ui.button({ text = "Edit widgets", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "openWidgetEditor" }),
         ui.button({ text = "Settings", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = function() noctalia.openSettings() end }),
