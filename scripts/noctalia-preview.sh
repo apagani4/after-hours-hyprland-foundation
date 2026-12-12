@@ -62,6 +62,11 @@ fi
     exit 3
 }
 
+# Plugins may dispatch native Noctalia IPC through the argument-array form of
+# runAsync(). Make the exact approved runtime discoverable inside the isolated
+# preview, just as noctalia-session.sh does for a Private Alpha session.
+export PATH="$(dirname -- "$noctalia_bin"):$PATH"
+
 if [[ "$mode" == start ]]; then
     if pgrep -af 'qs -n -d -p .*/components/quickshell' >/dev/null 2>&1; then
         echo "An After Hours Quickshell instance is active; stop it explicitly before --start." >&2

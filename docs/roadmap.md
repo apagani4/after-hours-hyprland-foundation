@@ -584,8 +584,11 @@ compatibility issue remains open.
       real application entries and per-output ownership.
 - [x] Redesign `ambient-instrument` compact and expanded layouts as distinct
       compositions, using local original artwork and lower idle update cost.
-- [x] Expand STUDIO's appearance picker with repository-owned composition
-      previews, explicit appearance-only semantics and rollback messaging.
+- [x] Evolve STUDIO into a composable personalization surface with real
+      palette, wallpaper and bounded bar/dock arrangement actions, persistent
+      previews, explicit scope and rollback messaging.
+- [ ] Add user-owned composition export/import without creating a second
+      persistence authority alongside native Noctalia Settings.
 - [x] Validate normal tiled windows, one-monitor fullscreen, simultaneous
       fullscreen, the non-occupied monitor and exact temporary Hyprland
       appearance restoration using synthetic demonstration windows.

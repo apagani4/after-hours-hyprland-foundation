@@ -1,11 +1,11 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.3.0"
+version = "0.4.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
 icon = "vinyl"
-description = "A quiet desktop composition built from the real clock and active MPRIS player."
+description = "A quiet desktop composition with the After Hours STUDIO personalisation layer."
 tags = ["desktop", "media", "ambient"]
 
 [[desktop_widget]]
@@ -47,9 +47,9 @@ entry = "theme_picker.luau"
 [[panel]]
 id = "theme_picker_panel"
 entry = "theme_picker_panel.luau"
-width = 760
+width = 940
 height = "content"
-max_height = 760
+max_height = 860
 placement = "floating"
 position = "top_right"
 open_near_click = true

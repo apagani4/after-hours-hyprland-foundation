@@ -107,9 +107,9 @@ replaces only the seed profile; native `settings.toml`, widget placement and
 other Settings changes remain separate. The session generates its small
 runtime overlay outside the repository, places the original local ambient
 widget per detected output, applies the selected original wallpaper pair and
-enables the local theme picker bar control. The picker changes only the active
-palette, shell mode and wallpaper; it does not replace favorites, widgets or
-layout. Open it from the bar or with:
+enables the local theme picker bar control. The picker separates the active
+palette, wallpaper and bounded bar/dock arrangement; it does not replace
+favorites, widgets or module membership. Open it from the bar or with:
 
 ```sh
 noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker_panel
@@ -121,11 +121,17 @@ are restored according to the ownership recorded before launch. This is a
 temporary ownership policy, not a login migration. The local
 `after-hours/ambient-instrument` plugin is original After Hours code; it is
 loaded only by this opt-in session and reads the native MPRIS model without a
-second media daemon. Version 0.3.0 gives its compact and expanded layouts
-different compositions, uses a documented update interval, and hides idle
-media by default. Its compact/expanded layout and idle visibility are native
-widget settings. The theme picker is a deliberately narrow panel, not a
-second Settings application.
+second media daemon. Version 0.4.0 gives the plugin a composable STUDIO layer.
+Palette, wallpaper and bar/dock arrangement are separate staged decisions;
+each category has its own Apply action and `Apply selected mix` applies all
+three. Arrangement is a bounded visual override and does not replace widget
+placement, favorites, module membership or plugin settings. The panel stores a
+full pre-apply snapshot, restores it after a failed sequence and offers
+`Undo last` after a successful one. Its compact and expanded media layouts
+remain distinct, use a documented update interval and hide idle media by
+default. The theme picker is now a focused composition surface, not a second
+Settings application. The contract is documented in `compositions/README.md`
+and ADR 0042.
 
 The local bar entry must remain fully qualified as
 `after-hours/ambient-instrument:theme_picker` in native profiles. The plugin
