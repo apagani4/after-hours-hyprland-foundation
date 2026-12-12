@@ -113,7 +113,7 @@ active_monitor_only = false
 [desktop_widgets]
 enabled = true
 schema_version = 2
-widget_order = ["paper_clock", "paper_calendar"]
+widget_order = ["paper_clock"]
 
 [desktop_widgets.grid]
 visible = false
@@ -139,25 +139,6 @@ background_padding = 14.0
 color = "on_surface"
 font_family = "Fira Sans"
 shadow = true
-
-[desktop_widgets.widget.paper_calendar]
-type = "calendar"
-cx = 1580
-cy = 430
-box_width = 360
-box_height = 0
-rotation = 0
-
-[desktop_widgets.widget.paper_calendar.settings]
-show_events = false
-show_week_numbers = false
-show_events_location = false
-background = true
-background_color = "surface_container"
-background_opacity = 0.66
-background_radius = 18.0
-background_padding = 16.0
-font_family = "Fira Sans"
 
 [control_center]
 width = 680

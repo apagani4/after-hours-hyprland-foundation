@@ -10,18 +10,18 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
-rg -q '^version = "0\.4\.0"$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.5\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'ui\.progress' "$plugin_dir/scene.luau"
 rg -q 'setUpdateInterval' "$plugin_dir/scene.luau"
 rg -q 'setWantsSecondTicks\(showSeconds\)' "$plugin_dir/scene.luau"
-rg -q 'function onIpc\(event, payload\)' "$plugin_dir/theme_picker_panel.luau"
+rg -q 'function onIpc\(event, _payload\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'local function paletteId' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'config-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'theme-mode-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'color-scheme-set' "$plugin_dir/theme_picker_panel.luau"
-rg -q 'preview = "previews/' "$plugin_dir/theme_picker_panel.luau"
+rg -q 'Wallpaper sample and layout diagram' "$plugin_dir/theme_picker_panel.luau"
 
 for profile in \
   "$repo_dir/integrations/noctalia/profiles/after-hours-atelier.toml" \

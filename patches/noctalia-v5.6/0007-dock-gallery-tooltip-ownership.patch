@@ -1,0 +1,60 @@
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -393,6 +393,7 @@
+     m_hoveredInstance = nullptr;
+   }
+   if (m_popupOwnerInstance == &inst) {
++    inst.galleryOpen = false;
+     m_itemMenu.reset();
+     m_popupOwnerInstance = nullptr;
+   }
+@@ -1069,6 +1070,7 @@
+   if (owner == nullptr) {
+     return;
+   }
++  owner->galleryOpen = false;
+ 
+   // Resync hover after grab dismiss — Leave is often missing while the menu is open.
+   const wl_surface* ownerSurface = owner->surface != nullptr ? owner->surface->wlSurface() : nullptr;
+@@ -1295,14 +1297,17 @@
+ 
+   auto* layerSurface =
+       instance.surface != nullptr ? m_platform->layerSurfaceFor(instance.surface->wlSurface()) : nullptr;
++  instance.galleryOpen = gallery;
++  if (gallery) {
++    TooltipManager::instance().forceDestroy();
++  }
+   m_itemMenu = shell::dock::createItemMenu(
+       *m_platform, *m_config, *m_renderContext, layerSurface, instance.output, instance.config, action.entry, windows,
+       callbacks, gallery
+   );
++  instance.galleryOpen = m_itemMenu != nullptr && m_itemMenu->gallery != nullptr;
+   if (m_itemMenu == nullptr) {
+     m_popupOwnerInstance = nullptr;
+-  } else if (m_itemMenu->gallery != nullptr) {
+-    TooltipManager::instance().forceDestroy();
+   }
+ }
+ 
+--- a/src/shell/dock/dock_instance.cpp
++++ b/src/shell/dock/dock_instance.cpp
+@@ -249,6 +249,9 @@
+         platform.setCursorShape(serial, shape);
+       });
+       instance.inputDispatcher.setHoverChangeCallback([inst = &instance](InputArea* /*old*/, InputArea* next) {
++        if (inst->galleryOpen) {
++          return;
++        }
+         TooltipManager::instance().onHoverChange(next, inst->surface->layerSurface(), inst->output);
+       });
+ 
+--- a/src/shell/dock/dock_instance.h
++++ b/src/shell/dock/dock_instance.h
+@@ -61,6 +61,7 @@
+     float iconRenderScale = 0.0F;
+     DockSnapshot snapshot;
+     bool pointerInside = false;
++    bool galleryOpen = false;
+     float hoverPointerMain = 0.0F;
+     bool hoverPointerValid = false;
+     InputArea* launcherArea = nullptr;

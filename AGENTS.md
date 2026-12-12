@@ -85,6 +85,20 @@ personal machine state separate from portable configuration.
   first implementations. Keep experiments reversible and do not promote an
   unrefined study to a default solely because it already exists.
 
+## Interface review
+
+- Organize controls by task. Use progressive disclosure where it reduces scanning,
+  and keep the main action and recovery visible at supported logical sizes.
+- Give each surface a clear hierarchy through type, spacing and alignment.
+  Add a container, border, accent or transition only where it distinguishes
+  content, interaction or state. Let galleries, menus and direct controls differ.
+- Label actions with plain verbs and objects. Distinguish pending, applied,
+  keyboard focus, pointer hover and errors through more than hue alone.
+- Review light and dark contrast, icon sizes, long labels, and narrow and
+  fractional output geometry. Verify keyboard and pointer independently.
+- Use theme glyphs for actions and DesktopEntry icons for applications. Record
+  the provenance of any external assets and retain native icon fallback.
+
 ## Git hygiene
 
 Never commit generated logs, screenshots, runtime sockets, secrets, or local

@@ -11,18 +11,18 @@ boundary:
 | --- | --- | --- |
 | Palette | `theme.mode`, `theme.source`, `theme.custom_palette` | wallpaper, bar, dock, widgets, favorites |
 | Wallpaper | the selected output wallpaper paths | palette, bar, dock, widgets, favorites |
-| Arrangement | a bounded visual subset of the active bar and global dock | bar membership, modules, widgets, favorites and plugin settings |
+| Arrangement | a bounded visual subset of the first bar in `bar.order` and global dock | bar membership, modules, widgets, favorites, plugin settings and reserve/auto-hide policy |
 
 An arrangement is intentionally not a complete profile. The current variants
 are `quiet_top`, `side_rail` and `low_desk`. They only describe geometry and
 material properties that can be applied without replacing the user's selected
 modules or widget placement.
 
-The panel keeps a full pre-apply snapshot of appearance and arrangement. A
-failed sequence restores that snapshot through the same validated native
-actions. The successful last change can also be undone from STUDIO. A future
-export format may add user-owned compositions, but it must preserve this
-separation rather than serialising a hidden second authority.
+The panel prepares the inverse for each changed value before writing. A failed
+sequence rolls back the successful prefix in reverse order. Undo is available
+for the last change while the affected values still match. Discard clears the
+draft. Review shows a wallpaper sample and layout diagram. A future export
+format must preserve native Settings as the persistence authority.
 
 The source of the runtime definitions is the allowlisted table in
 `plugins/ambient-instrument/theme_picker_panel.luau`; this document is the

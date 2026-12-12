@@ -12,52 +12,52 @@ local activeMode = noctalia.getSetting("theme.mode") or ""
 local activePalette = noctalia.getSetting("theme.custom_palette") or ""
 local activeSource = noctalia.getSetting("theme.source") or "custom"
 local applying = false
-local statusText = "Choose a palette, a background and a layout independently"
+local statusText = ""
 local lastRollback = nil
 
 local palettes = {
   {
-    id = "viaduct", label = "Viaduct", note = "Gouache at dusk", name = "Viaduct",
+    id = "viaduct", label = "Viaduct", name = "Viaduct",
     mode = "dark", swatches = { "#182A2B", "#9BBFB6", "#E8B782" },
   },
   {
-    id = "observatory", label = "Observatory", note = "Night geography / quiet focus", name = "Observatory",
+    id = "observatory", label = "Observatory", name = "Observatory",
     mode = "dark", swatches = { "#111A32", "#314B73", "#D7B56D" },
   },
   {
-    id = "paper", label = "Paper", note = "Light surface / clear work", name = "Paper",
+    id = "paper", label = "Paper", name = "Paper",
     mode = "light", swatches = { "#F6F0E7", "#8E6758", "#284B63" },
   },
   {
-    id = "atelier", label = "Atelier", note = "Ink and pigment / warm depth", name = "Atelier",
+    id = "atelier", label = "Atelier", name = "Atelier",
     mode = "dark", swatches = { "#17151E", "#C47E5A", "#E6C07B" },
   },
   {
-    id = "tidal", label = "Tidal", note = "Blue hour / low contrast", name = "Tidal",
+    id = "tidal", label = "Tidal", name = "Tidal",
     mode = "dark", swatches = { "#101A27", "#3C7A8F", "#B6D7D1" },
   },
 }
 
 local wallpapers = {
   {
-    id = "viaduct", label = "Viaduct", note = "Original gouache crop", left = "viaduct.jpg",
-    right = "viaduct.jpg", single = "viaduct.jpg", preview = "viaduct.jpg",
+    id = "viaduct", label = "Viaduct", left = "viaduct.jpg",
+    right = "viaduct.jpg", single = "viaduct.jpg",
   },
   {
-    id = "observatory", label = "Observatory", note = "Public-domain night atlas", left = "observatory-left.jpg",
-    right = "observatory-right.jpg", single = "observatory-single.jpg", preview = "previews/observatory-composition.svg",
+    id = "observatory", label = "Observatory", left = "observatory-left.jpg",
+    right = "observatory-right.jpg", single = "observatory-single.jpg",
   },
   {
-    id = "paper", label = "Paper", note = "Quiet illustrated surface", left = "paper-left.svg",
-    right = "paper-right.svg", single = "paper-left.svg", preview = "previews/paper-composition.svg",
+    id = "paper", label = "Paper", left = "paper-left.svg",
+    right = "paper-right.svg", single = "paper-left.svg",
   },
   {
-    id = "atelier", label = "Atelier", note = "Warm ink and pigment", left = "atelier-left.svg",
-    right = "atelier-right.svg", single = "atelier-left.svg", preview = "previews/atelier-composition.svg",
+    id = "atelier", label = "Atelier", left = "atelier-left.svg",
+    right = "atelier-right.svg", single = "atelier-left.svg",
   },
   {
-    id = "tidal", label = "Tidal", note = "Blue hour field", left = "tidal-left.svg",
-    right = "tidal-right.svg", single = "tidal-left.svg", preview = "previews/tidal-composition.svg",
+    id = "tidal", label = "Tidal", left = "tidal-left.svg",
+    right = "tidal-right.svg", single = "tidal-left.svg",
   },
 }
 
@@ -66,42 +66,42 @@ local wallpapers = {
 -- other configuration, including favorites, widgets and personal modules.
 local layouts = {
   {
-    id = "quiet_top", label = "Quiet top", note = "A light bar with a reserved everyday dock",
+    id = "quiet_top", label = "Open top edge",
     bar = {
       position = "top", thickness = 50, margin_edge = 8, margin_ends = 24, padding = 10,
       widget_spacing = 14, background_opacity = 0.10, radius = 0, shadow = false,
-      reserve_space = true, compositor_blur = true,
+      compositor_blur = false,
     },
     dock = {
       position = "bottom", icon_size = 64, main_axis_padding = 16, cross_axis_padding = 10,
-      item_spacing = 10, margin_edge = 18, radius = 24, reserve_space = true,
+      item_spacing = 10, margin_edge = 18, radius = 24,
       magnification = true, magnification_scale = 1.20,
     },
   },
   {
-    id = "side_rail", label = "Side rail", note = "A vertical application rail with a compact top line",
+    id = "side_rail", label = "Left dock",
     bar = {
       position = "top", thickness = 44, margin_edge = 10, margin_ends = 28, padding = 12,
       widget_spacing = 10, background_opacity = 0.82, radius = 16, shadow = true,
-      reserve_space = true, compositor_blur = true,
+      compositor_blur = true,
     },
     dock = {
       position = "left", icon_size = 56, main_axis_padding = 18, cross_axis_padding = 12,
-      item_spacing = 10, margin_edge = 16, radius = 20, reserve_space = true,
+      item_spacing = 10, margin_edge = 16, radius = 20,
       magnification = false, magnification_scale = 1.08,
     },
   },
   {
-    id = "low_desk", label = "Low desk", note = "A broad lower horizon for focused work",
+    id = "low_desk", label = "Bottom bar",
     bar = {
       position = "bottom", thickness = 42, margin_edge = 12, margin_ends = 18, padding = 12,
       widget_spacing = 10, background_opacity = 0.86, radius = 18, shadow = true,
-      reserve_space = true, compositor_blur = true,
+      compositor_blur = false,
     },
     dock = {
-      position = "bottom", icon_size = 56, main_axis_padding = 20, cross_axis_padding = 10,
-      item_spacing = 9, margin_edge = 74, radius = 22, reserve_space = false,
-      magnification = true, magnification_scale = 1.16,
+      position = "right", icon_size = 52, main_axis_padding = 14, cross_axis_padding = 9,
+      item_spacing = 8, margin_edge = 10, radius = 12,
+      magnification = false, magnification_scale = 1.12,
     },
   },
 }
@@ -109,7 +109,6 @@ local layouts = {
 local selectedPalette = ""
 local selectedWallpaper = ""
 local selectedLayout = ""
-local activeBarName = "observatory"
 
 local function asset(name)
   if root == "" then return "" end
@@ -146,7 +145,11 @@ end
 
 local function outputList()
   local outputs = noctalia.outputs() or {}
-  table.sort(outputs, function(a, b) return a.x < b.x end)
+  table.sort(outputs, function(a, b)
+    if a.x ~= b.x then return a.x < b.x end
+    if a.y ~= b.y then return (a.y or 0) < (b.y or 0) end
+    return a.name < b.name
+  end)
   return outputs
 end
 
@@ -158,34 +161,35 @@ local function findById(items, id)
 end
 
 local function paletteId(value)
-  if value == nil then return "observatory" end
+  if value == nil then return nil end
   local candidate = string.lower(tostring(value))
   for _, palette in ipairs(palettes) do
     if candidate == palette.id or candidate == string.lower(palette.name) then
       return palette.id
     end
   end
-  return "observatory"
+  return nil
 end
 
 local function safeBarName()
-  local candidate = noctalia.getSetting("bar.order[0]") or activeBarName
-  local allowed = { atelier = true, tidal = true, paper = true, observatory = true, viaduct = true, after_hours = true }
-  return allowed[candidate] and candidate or "observatory"
+  local candidate = noctalia.getSetting("bar.order[0]")
+  if type(candidate) == "string" and candidate:match("^[%w_-]+$") then return candidate end
+  return nil
 end
 
 local layoutFields = {
   "position", "thickness", "margin_edge", "margin_ends", "padding", "widget_spacing",
-  "background_opacity", "radius", "shadow", "reserve_space", "compositor_blur",
+  "background_opacity", "radius", "shadow", "compositor_blur",
 }
 local dockFields = {
   "position", "icon_size", "main_axis_padding", "cross_axis_padding", "item_spacing",
-  "margin_edge", "radius", "reserve_space", "magnification", "magnification_scale",
+  "margin_edge", "radius", "magnification", "magnification_scale",
 }
 
 local function snapshotLayout()
-  activeBarName = safeBarName()
+  local activeBarName = safeBarName()
   local state = { barName = activeBarName, bar = {}, dock = {} }
+  if not activeBarName then return state end
   for _, field in ipairs(layoutFields) do
     state.bar[field] = noctalia.getSetting("bar." .. activeBarName .. "." .. field)
   end
@@ -195,28 +199,22 @@ local function snapshotLayout()
   return state
 end
 
-local function snapshotAppearance()
-  local state = {
-    mode = activeMode, source = activeSource, palette = activePalette, wallpapers = {},
-  }
-  for _, output in ipairs(outputList()) do
-    state.wallpapers[output.name] = noctalia.wallpaperPath(output.name)
-  end
-  return state
+local function sameValue(a, b)
+  if type(a) == "number" and type(b) == "number" then return math.abs(a - b) < 0.00001 end
+  return a == b
 end
 
-local function fullSnapshot()
-  return { appearance = snapshotAppearance(), layout = snapshotLayout() }
+local function operation(argv, inverse, stillApplied)
+  return { argv = argv, inverse = inverse, stillApplied = stillApplied }
 end
 
-local function operation(argv)
-  return { argv = argv }
-end
-
-local function configOperation(path, value)
+local function configOperation(path, value, previous)
   local encoded = tomlValue(value)
-  if encoded == nil then return nil end
-  return operation({ "noctalia", "msg", "config-set", path, encoded })
+  local prior = tomlValue(previous)
+  if encoded == nil or prior == nil then return nil end
+  return operation({ "noctalia", "msg", "config-set", path, encoded },
+    { "noctalia", "msg", "config-set", path, prior },
+    function() return sameValue(noctalia.getSetting(path), value) end)
 end
 
 local function applyOperations(operations, index, done)
@@ -227,54 +225,24 @@ local function applyOperations(operations, index, done)
   local current = operations[index]
   run(current.argv, function(ok, detail)
     if not ok then
-      done(false, detail)
+      done(false, detail, index - 1)
       return
     end
     applyOperations(operations, index + 1, done)
   end)
 end
 
-local function appearanceRestoreOperations(state)
-  local operations = {}
-  local names = {}
-  for name in pairs(state.wallpapers) do table.insert(names, name) end
-  table.sort(names)
-  for _, name in ipairs(names) do
-    local path = state.wallpapers[name]
-    if path ~= nil and path ~= "" then
-      table.insert(operations, operation({ "noctalia", "msg", "wallpaper-set", name, path }))
-    end
+local function restoreSnapshot(operations, done, count)
+  local function restore(index, allRestored)
+    if index == 0 then done(allRestored); return end
+    run(operations[index].inverse, function(ok)
+      restore(index - 1, ok and allRestored)
+    end)
   end
-  if state.mode ~= "" and state.mode ~= nil then
-    table.insert(operations, operation({ "noctalia", "msg", "theme-mode-set", state.mode }))
-  end
-  if state.source ~= "" and state.source ~= nil and state.palette ~= "" and state.palette ~= nil then
-    table.insert(operations, operation({ "noctalia", "msg", "color-scheme-set", state.source, state.palette }))
-  end
-  return operations
+  restore(count or #operations, true)
 end
 
-local function layoutRestoreOperations(state)
-  local operations = {}
-  for _, field in ipairs(layoutFields) do
-    local op = configOperation("bar." .. state.barName .. "." .. field, state.bar[field])
-    if op ~= nil then table.insert(operations, op) end
-  end
-  for _, field in ipairs(dockFields) do
-    local op = configOperation("dock." .. field, state.dock[field])
-    if op ~= nil then table.insert(operations, op) end
-  end
-  return operations
-end
-
-local function restoreSnapshot(state, done)
-  local operations = appearanceRestoreOperations(state.appearance)
-  local layoutOperations = layoutRestoreOperations(state.layout)
-  for _, op in ipairs(layoutOperations) do table.insert(operations, op) end
-  applyOperations(operations, 1, done)
-end
-
-local function failAndRollback(state, detail)
+local function failAndRollback(state, detail, count)
   statusText = "Restoring the previous composition…"
   render()
   restoreSnapshot(state, function(restored)
@@ -287,7 +255,7 @@ local function failAndRollback(state, detail)
       noctalia.notifyError("STUDIO recovery incomplete", detail or "Open Settings to inspect the appearance.")
     end
     render()
-  end)
+  end, count)
 end
 
 local function wallpaperOperations(wallpaper)
@@ -297,27 +265,36 @@ local function wallpaperOperations(wallpaper)
     local filename = #outputs == 1 and wallpaper.single or (index == 1 and wallpaper.left or wallpaper.right)
     local path = asset(filename)
     if not validAsset(path) then return nil, "The selected wallpaper is not available." end
-    table.insert(operations, operation({ "noctalia", "msg", "wallpaper-set", output.name, path }))
+    local prior = noctalia.wallpaperPath(output.name)
+    if not validAsset(prior) then return nil, "Set a local wallpaper in Settings before replacing it here." end
+    if path ~= prior then
+      table.insert(operations, operation({ "noctalia", "msg", "wallpaper-set", output.name, path },
+        { "noctalia", "msg", "wallpaper-set", output.name, prior },
+        function() return noctalia.wallpaperPath(output.name) == path end))
+    end
   end
-  if #operations == 0 then return nil, "No active output was available for the wallpaper." end
+  if #outputs == 0 then return nil, "No active display was available." end
   return operations
 end
 
 local function layoutOperations(layout)
-  activeBarName = safeBarName()
+  local prior = snapshotLayout()
+  if not prior.barName then return nil end
   local operations = {}
   for _, field in ipairs(layoutFields) do
-    local op = configOperation("bar." .. activeBarName .. "." .. field, layout.bar[field])
-    if op ~= nil then table.insert(operations, op) end
+    local op = configOperation("bar." .. prior.barName .. "." .. field, layout.bar[field], prior.bar[field])
+    if not op then return nil end
+    if not sameValue(layout.bar[field], prior.bar[field]) then table.insert(operations, op) end
   end
   for _, field in ipairs(dockFields) do
-    local op = configOperation("dock." .. field, layout.dock[field])
-    if op ~= nil then table.insert(operations, op) end
+    local op = configOperation("dock." .. field, layout.dock[field], prior.dock[field])
+    if not op then return nil end
+    if not sameValue(layout.dock[field], prior.dock[field]) then table.insert(operations, op) end
   end
   return operations
 end
 
-local function beginApply(kind, operations, successText)
+local function beginApply(operations)
   if applying then return end
   if operations == nil or #operations == 0 then
     statusText = "There is nothing to apply in this selection"
@@ -325,32 +302,47 @@ local function beginApply(kind, operations, successText)
     return
   end
   applying = true
-  statusText = "Applying " .. kind .. "…"
+  statusText = "Applying changes…"
   render()
-  local previous = fullSnapshot()
-  applyOperations(operations, 1, function(ok, detail)
+  applyOperations(operations, 1, function(ok, detail, count)
     if not ok then
-      failAndRollback(previous, detail)
+      failAndRollback(operations, detail, count)
       return
     end
-    lastRollback = previous
+    lastRollback = operations
     applying = false
-    statusText = successText
-    noctalia.notify("STUDIO updated", successText)
+    selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
+    statusText = "Changes applied."
     render()
   end)
 end
 
-local function applySelected(kind)
+local function applySelected()
+  if applying then return end
   local operations = {}
-  local detail = ""
-  if kind == "palette" or kind == "mix" then
+  if selectedPalette ~= "" then
     local palette = findById(palettes, selectedPalette)
-    table.insert(operations, operation({ "noctalia", "msg", "theme-mode-set", palette.mode }))
-    table.insert(operations, operation({ "noctalia", "msg", "color-scheme-set", "custom", palette.name }))
-    detail = "Palette changed · wallpaper and arrangement were preserved"
+    local prior = { mode = activeMode, source = activeSource, palette = activePalette }
+    if prior.mode == "" or prior.source ~= "custom" or prior.palette == "" then
+      statusText = "Select a custom color scheme in Settings before changing it here."
+      render()
+      return
+    end
+    if palette.mode ~= prior.mode then
+      table.insert(operations, operation({ "noctalia", "msg", "theme-mode-set", palette.mode },
+        { "noctalia", "msg", "theme-mode-set", prior.mode },
+        function() return noctalia.getSetting("theme.mode") == palette.mode end))
+    end
+    if palette.name ~= prior.palette then
+      table.insert(operations, operation({ "noctalia", "msg", "color-scheme-set", "custom", palette.name },
+        { "noctalia", "msg", "color-scheme-set", prior.source, prior.palette },
+        function()
+          return noctalia.getSetting("theme.source") == "custom"
+            and paletteId(noctalia.getSetting("theme.custom_palette")) == palette.id
+        end))
+    end
   end
-  if kind == "wallpaper" or kind == "mix" then
+  if selectedWallpaper ~= "" then
     local wallpaper = findById(wallpapers, selectedWallpaper)
     local wallpaperOps, errorText = wallpaperOperations(wallpaper)
     if wallpaperOps == nil then
@@ -359,34 +351,18 @@ local function applySelected(kind)
       return
     end
     for _, op in ipairs(wallpaperOps) do table.insert(operations, op) end
-    detail = kind == "mix" and "Composition applied · personal widgets and favorites were preserved"
-      or "Wallpaper changed · palette and arrangement were preserved"
   end
-  if kind == "layout" or kind == "mix" then
+  if selectedLayout ~= "" then
     local layout = findById(layouts, selectedLayout)
-    for _, op in ipairs(layoutOperations(layout)) do table.insert(operations, op) end
-    detail = kind == "mix" and "Composition applied · personal widgets and favorites were preserved"
-      or "Arrangement changed · palette, wallpaper and widgets were preserved"
+    local changes = layoutOperations(layout)
+    if not changes then
+      statusText = "Studio could not read the bar and dock settings. Open Settings to check them."
+      render()
+      return
+    end
+    for _, op in ipairs(changes) do table.insert(operations, op) end
   end
-  beginApply(kind, operations, detail)
-end
-
-local function inferWallpaper()
-  local outputs = outputList()
-  local path = #outputs > 0 and noctalia.wallpaperPath(outputs[1].name) or ""
-  for _, wallpaper in ipairs(wallpapers) do
-    if path ~= nil and path ~= "" and string.find(path, wallpaper.single, 1, true) then return wallpaper.id end
-  end
-  return selectedWallpaper ~= "" and selectedWallpaper or "observatory"
-end
-
-local function inferLayout()
-  activeBarName = safeBarName()
-  local barPosition = noctalia.getSetting("bar." .. activeBarName .. ".position") or "top"
-  local dockPosition = noctalia.getSetting("dock.position") or "bottom"
-  if dockPosition == "left" or dockPosition == "right" then return "side_rail" end
-  if barPosition == "bottom" then return "low_desk" end
-  return "quiet_top"
+  beginApply(operations)
 end
 
 local function refreshState()
@@ -395,245 +371,245 @@ local function refreshState()
   activeSource = noctalia.getSetting("theme.source") or activeSource
   -- Native Noctalia stores the human-readable palette name, while STUDIO
   -- uses stable lowercase ids for cards and operations.
-  selectedPalette = paletteId(activePalette)
-  selectedWallpaper = inferWallpaper()
-  selectedLayout = inferLayout()
 end
 
-local function cardFill(selected)
-  return selected and "primary/0.18" or "surface_container/0.68"
+local section = "palette"
+
+local sections = {
+  { id = "palette", label = "Colors", items = palettes },
+  { id = "wallpaper", label = "Wallpaper", items = wallpapers },
+  { id = "layout", label = "Bar and dock", items = layouts },
+}
+
+local function appliedPalette()
+  if activeSource ~= "custom" then return nil end
+  local id = paletteId(activePalette)
+  for _, item in ipairs(palettes) do
+    if item.id == id and item.mode == activeMode then return id end
+  end
+  return nil
 end
 
-local function cardBorder(selected)
-  return selected and "primary/0.78" or "outline_variant/0.42"
+local function appliedWallpaper()
+  local outputs = outputList()
+  if #outputs == 0 then return nil end
+  for _, item in ipairs(wallpapers) do
+    local matches = true
+    for index, output in ipairs(outputs) do
+      local name = #outputs == 1 and item.single or (index == 1 and item.left or item.right)
+      if noctalia.wallpaperPath(output.name) ~= asset(name) then matches = false end
+    end
+    if matches then return item.id end
+  end
+  return nil
 end
 
-function closePicker()
-  panel.close()
+local function appliedLayout()
+  local current = snapshotLayout()
+  for _, item in ipairs(layouts) do
+    local matches = true
+    for _, field in ipairs(layoutFields) do
+      if not sameValue(current.bar[field], item.bar[field]) then matches = false end
+    end
+    for _, field in ipairs(dockFields) do
+      if not sameValue(current.dock[field], item.dock[field]) then matches = false end
+    end
+    if matches then return item.id end
+  end
+  return nil
 end
 
-function openWidgetEditor()
-  noctalia.runAsync({ "noctalia", "msg", "desktop-widgets-edit" })
-  panel.close()
+local function resetDraft()
+  selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
 end
 
 function undoLast()
   if applying or lastRollback == nil then return end
+  for _, op in ipairs(lastRollback) do
+    if not op.stillApplied() then
+      statusText = "Settings changed since Apply. Undo was skipped."
+      render()
+      return
+    end
+  end
   applying = true
-  statusText = "Restoring the previous STUDIO state…"
+  statusText = "Restoring the previous settings…"
   render()
-  local previous = lastRollback
-  restoreSnapshot(previous, function(ok)
+  restoreSnapshot(lastRollback, function(ok)
     applying = false
     if ok then
       lastRollback = nil
-      refreshState()
-      statusText = "Previous STUDIO state restored"
-      noctalia.notify("STUDIO restored", "The last appearance and arrangement change were undone.")
+      resetDraft()
+      statusText = "Previous settings restored."
     else
-      statusText = "Recovery was incomplete · open Settings to inspect the composition"
-      noctalia.notifyError("STUDIO recovery incomplete", "Open Settings to inspect the current configuration.")
+      statusText = "Some settings could not be restored. Check Settings."
     end
     render()
   end)
 end
 
-function selectPalette(id)
-  if applying then return end
-  selectedPalette = id
-  statusText = "Palette staged · choose Apply palette or Apply selected mix"
-  render()
+local function label(text, size, color, width)
+  return ui.label({
+    text = text, fontSize = size, color = color or "on_surface",
+    maxWidth = width, maxLines = 2,
+  })
 end
 
-function selectWallpaper(id)
-  if applying then return end
-  selectedWallpaper = id
-  statusText = "Wallpaper staged · choose Apply wallpaper or Apply selected mix"
-  render()
+local function button(text, action, enabled, variant)
+  return ui.button({
+    text = text, onClick = action, enabled = enabled,
+    variant = variant or "ghost", controlSize = "md",
+  })
 end
 
-function selectLayout(id)
-  if applying then return end
-  selectedLayout = id
-  statusText = "Arrangement staged · choose Apply arrangement or Apply selected mix"
-  render()
+local function diagram(layout, swatches)
+  local left = layout.dock.position == "left"
+  local right = layout.dock.position == "right"
+  local vertical = left or right
+  local top = layout.bar.position == "top"
+  local bar = ui.box({ width = 214, height = 8, radius = 2, fill = swatches[3] })
+  local dock = ui.box({ width = vertical and 12 or 68, height = vertical and 54 or 10, radius = 3, fill = swatches[2] })
+  local middle = ui.row({ gap = 9, height = 57, align = "center" }, {
+    left and dock or ui.box({ width = 12, height = 1 }),
+    ui.box({ width = 82, height = 42, radius = 3, fill = swatches[2] .. "66" }),
+    ui.box({ width = 82, height = 42, radius = 3, fill = swatches[2] .. "44" }),
+    right and dock or ui.box({ width = 12, height = 1 }),
+  })
+  local children = {}
+  if top then table.insert(children, bar) end
+  table.insert(children, middle)
+  if not vertical then table.insert(children, dock) end
+  if not top then table.insert(children, bar) end
+  return ui.column({ width = 230, height = 104, padding = 8, gap = 4, align = "center", fill = swatches[1], radius = 6 }, children)
 end
 
-function applyPalette()
-  applySelected("palette")
-end
-
-function applyWallpaper()
-  applySelected("wallpaper")
-end
-
-function applyLayout()
-  applySelected("layout")
-end
-
-function applyMix()
-  applySelected("mix")
-end
-
-local function paletteCards()
-  local cards = {}
-  for _, palette in ipairs(palettes) do
-    local selected = selectedPalette == palette.id
-    local swatches = {}
-    for _, color in ipairs(palette.swatches) do
-      table.insert(swatches, ui.box({ width = 24, height = 5, fill = color, radius = 3 }))
-    end
-    table.insert(cards, ui.column({
-      key = "palette-" .. palette.id, width = 134, padding = 9, gap = 6, align = "start",
-      fill = cardFill(selected), radius = 13, border = cardBorder(selected), borderWidth = selected and 1.5 or 1,
-      onClick = function() selectPalette(palette.id) end,
-    }, {
-      ui.label({ text = palette.label, fontSize = 14, fontWeight = "bold", color = "on_surface" }),
-      ui.label({ text = palette.mode == "light" and "Light" or "Dark", fontSize = 10, color = "on_surface_variant" }),
-      ui.row({ gap = 4 }, swatches),
-    }))
-  end
-  return cards
-end
-
-local function wallpaperCards()
-  local cards = {}
-  for _, wallpaper in ipairs(wallpapers) do
-    local selected = selectedWallpaper == wallpaper.id
-    table.insert(cards, ui.column({
-      key = "wallpaper-" .. wallpaper.id, width = 134, padding = 7, gap = 5, align = "start",
-      fill = cardFill(selected), radius = 13, border = cardBorder(selected), borderWidth = selected and 1.5 or 1,
-      onClick = function() selectWallpaper(wallpaper.id) end,
-    }, {
-      ui.image({ path = asset(wallpaper.preview), width = 120, height = 62, radius = 8, fit = "cover" }),
-      ui.label({ text = wallpaper.label, fontSize = 13, fontWeight = "bold", color = "on_surface" }),
-      ui.label({ text = wallpaper.note, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
-    }))
-  end
-  return cards
-end
-
-local function layoutCards()
-  local cards = {}
-  for _, layout in ipairs(layouts) do
-    local selected = selectedLayout == layout.id
-    local position = layout.dock.position == "left" and "Left rail" or (layout.bar.position == "bottom" and "Bottom bar" or "Top bar")
-    table.insert(cards, ui.column({
-      key = "layout-" .. layout.id, width = 214, padding = 10, gap = 5, align = "start",
-      fill = cardFill(selected), radius = 13, border = cardBorder(selected), borderWidth = selected and 1.5 or 1,
-      onClick = function() selectLayout(layout.id) end,
-    }, {
-      ui.row({ align = "center", justify = "space_between" }, {
-        ui.label({ text = layout.label, fontSize = 14, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = selected and "Selected" or position, fontSize = 10, color = selected and "primary" or "on_surface_variant" }),
-      }),
-      ui.label({ text = layout.note, fontSize = 10, color = "on_surface_variant", maxLines = 2 }),
-    }))
-  end
-  return cards
+local function isPending()
+  return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
 end
 
 function render()
-  local palette = findById(palettes, selectedPalette)
-  local wallpaper = findById(wallpapers, selectedWallpaper)
-  local layout = findById(layouts, selectedLayout)
-  local preview = asset(wallpaper.preview)
-  local previewInfo = preview ~= "" and noctalia.fileInfo(preview) or nil
-  local previewOk = previewInfo ~= nil and not previewInfo.isDir and previewInfo.size > 0
+  local applied = { palette = appliedPalette(), wallpaper = appliedWallpaper(), layout = appliedLayout() }
+  local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
+  local names = {}
+  local tabs = {}
+  local options = {}
+  for _, item in ipairs(sections) do
+    local current = applied[item.id]
+    local picked = draft[item.id]
+    table.insert(names, current and findById(item.items, current).label or "Custom")
+    table.insert(tabs, button(item.label .. (picked ~= "" and " •" or ""), function()
+      section = item.id
+      render()
+    end, not applying, section == item.id and "secondary" or "ghost"))
+    if section == item.id then
+      for _, choice in ipairs(item.items) do
+        local name = choice.label
+        if picked == choice.id then
+          name = name .. " · Pending"
+        elseif current == choice.id then
+          name = name .. " · Applied"
+        end
+        table.insert(options, button(name, function()
+          local value = choice.id ~= current and choice.id or ""
+          if item.id == "palette" then selectedPalette = value end
+          if item.id == "wallpaper" then selectedWallpaper = value end
+          if item.id == "layout" then selectedLayout = value end
+          statusText = ""
+          render()
+        end, not applying, picked == choice.id and "secondary" or "ghost"))
+      end
+    end
+  end
+  table.insert(tabs, button("Review", function() section = "review"; render() end,
+    not applying, section == "review" and "secondary" or "ghost"))
 
-  local header = ui.row({ align = "center", justify = "space_between" }, {
-    ui.column({ gap = 2, align = "start" }, {
-      ui.label({ text = "STUDIO", fontSize = 25, fontWeight = "bold", color = "on_surface" }),
-      ui.label({ text = "Compose the desktop without replacing it", fontSize = 11, color = "on_surface_variant" }),
+  local palette = findById(palettes, selectedPalette ~= "" and selectedPalette or applied.palette)
+  local wallpaperId = selectedWallpaper ~= "" and selectedWallpaper or applied.wallpaper
+  local outputs = outputList()
+  local path = #outputs > 0 and noctalia.wallpaperPath(outputs[1].name) or ""
+  if wallpaperId then
+    local wallpaper = findById(wallpapers, wallpaperId)
+    path = asset(#outputs > 1 and wallpaper.left or wallpaper.single)
+  end
+  local layoutId = selectedLayout ~= "" and selectedLayout or applied.layout
+  local layout = layoutId and findById(layouts, layoutId)
+  local preview = {}
+  if section == "review" then
+    for _, item in ipairs(sections) do
+      local id = draft[item.id] ~= "" and draft[item.id] or applied[item.id]
+      local name = id and findById(item.items, id).label or "Custom"
+      table.insert(options, label(item.label, 12, "on_surface_variant"))
+      table.insert(options, label(name .. (draft[item.id] ~= "" and " · Pending" or ""), 14, nil, 175))
+    end
+    if validAsset(path) then
+      table.insert(preview, ui.image({ path = path, width = 230, height = 87, radius = 6, fit = "cover" }))
+    end
+    if layout then table.insert(preview, diagram(layout, palette.swatches)) end
+    table.insert(preview, label("Wallpaper sample and layout diagram", 12, "on_surface_variant", 230))
+  elseif section == "wallpaper" and validAsset(path) then
+    table.insert(preview, ui.image({ path = path, width = 230, height = 132, radius = 6, fit = "cover" }))
+    table.insert(preview, label("Wallpaper sample · first display", 12, "on_surface_variant", 230))
+  elseif section == "layout" and layout then
+    table.insert(preview, diagram(layout, palette.swatches))
+    table.insert(preview, label("Layout diagram", 12, "on_surface_variant"))
+  elseif section == "palette" and (applied.palette or draft.palette ~= "") then
+    local swatches = {}
+    for _, color in ipairs(palette.swatches) do
+      table.insert(swatches, ui.box({ width = 70, height = 88, fill = color, radius = 4 }))
+    end
+    table.insert(preview, ui.row({ gap = 5 }, swatches))
+    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and "Light" or "Dark"), 14))
+  else
+    table.insert(preview, label("Custom settings", 16))
+    table.insert(preview, label("Choose a preset to preview it.", 13, "on_surface_variant", 220))
+  end
+  if section == "layout" then
+    table.insert(preview, label("Keeps favorites and widgets.", 13, "on_surface_variant", 230))
+  end
+
+  panel.render(ui.column({ height = 492, gap = 10, padding = 12, align = "stretch" }, {
+    ui.row({ gap = 12, align = "center" }, {
+      ui.label({ text = "Studio", fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
+      button("Settings", function() noctalia.openSettings() end, not applying),
+      ui.button({ glyph = "close", variant = "ghost", tooltip = "Close Studio", enabled = not applying, onClick = function() panel.close() end }),
     }),
-    ui.button({ glyph = "close", variant = "ghost", tooltip = "Close STUDIO", onClick = "closePicker" }),
-  })
-
-  local hero = ui.row({ gap = 16, align = "stretch" }, {
-    previewOk and ui.image({ path = preview, width = 432, height = 214, radius = 14, fit = "cover" })
-      or ui.box({ width = 432, height = 214, radius = 14, fill = "primary/0.14" }, {
-        ui.label({ text = "Preview unavailable", fontSize = 13, color = "on_surface_variant" }),
+    label("Applied · " .. table.concat(names, " / "), 13, "on_surface_variant", 480),
+    ui.row({ gap = 6 }, tabs),
+    ui.separator({ color = "outline_variant/0.55" }),
+    ui.scroll({ height = 222, align = "stretch", key = "page-" .. section }, {
+      ui.row({ gap = 18, align = "start" }, {
+        ui.column({ width = 195, gap = 3, align = "start" }, options),
+        ui.column({ gap = 8, align = "start" }, preview),
       }),
-    ui.column({ gap = 8, padding = 2, flexGrow = 1, align = "start" }, {
-      ui.label({ text = "Current mix", fontSize = 12, fontWeight = "bold", color = "primary" }),
-      ui.label({ text = "Palette  ·  " .. palette.label, fontSize = 14, color = "on_surface" }),
-      ui.label({ text = "Wallpaper  ·  " .. wallpaper.label, fontSize = 14, color = "on_surface" }),
-      ui.label({ text = "Arrangement  ·  " .. layout.label, fontSize = 14, color = "on_surface" }),
-      ui.label({ text = "Only the selected category is written by its action. The mix applies all three.", fontSize = 10, color = "on_surface_variant", maxLines = 3 }),
-      ui.button({ text = applying and "Applying…" or "Apply selected mix", controlSize = "md", variant = "primary", enabled = not applying, onClick = "applyMix" }),
     }),
-  })
-
-  local paletteSection = ui.column({ gap = 8, align = "start" }, {
-    ui.row({ align = "center", justify = "space_between" }, {
-      ui.column({ gap = 2, align = "start" }, {
-        ui.label({ text = "Palette", fontSize = 14, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "A color decision only · wallpaper and layout stay untouched", fontSize = 10, color = "on_surface_variant" }),
-      }),
-      ui.button({ text = "Apply palette", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "applyPalette" }),
-    }),
-    ui.row({ gap = 8, align = "start" }, paletteCards()),
-  })
-
-  local wallpaperSection = ui.column({ gap = 8, align = "start" }, {
-    ui.row({ align = "center", justify = "space_between" }, {
-      ui.column({ gap = 2, align = "start" }, {
-        ui.label({ text = "Wallpaper", fontSize = 14, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "A visual field decision · selected outputs are applied safely", fontSize = 10, color = "on_surface_variant" }),
-      }),
-      ui.button({ text = "Apply wallpaper", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "applyWallpaper" }),
-    }),
-    ui.row({ gap = 8, align = "start" }, wallpaperCards()),
-  })
-
-  local layoutSection = ui.column({ gap = 8, align = "start" }, {
-    ui.row({ align = "center", justify = "space_between" }, {
-      ui.column({ gap = 2, align = "start" }, {
-        ui.label({ text = "Arrangement", fontSize = 14, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "Bar and dock geometry only · favorites and widgets are preserved", fontSize = 10, color = "on_surface_variant" }),
-      }),
-      ui.button({ text = "Apply arrangement", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "applyLayout" }),
-    }),
-    ui.row({ gap = 8, align = "start" }, layoutCards()),
-  })
-
-  panel.render(ui.column({ gap = 12, padding = 20, width = 900, fill = "surface", radius = 18, border = "outline_variant/0.55", borderWidth = 1 }, {
-    header,
-    hero,
-    ui.separator({ color = "outline_variant/0.48", spacing = 2 }),
-    paletteSection,
-    ui.separator({ color = "outline_variant/0.48", spacing = 2 }),
-    wallpaperSection,
-    ui.separator({ color = "outline_variant/0.48", spacing = 2 }),
-    layoutSection,
-    ui.separator({ color = "outline_variant/0.48", spacing = 2 }),
-    ui.row({ align = "center", justify = "space_between" }, {
-      ui.label({ text = statusText, fontSize = 10, color = applying and "primary" or "on_surface_variant", maxWidth = 520, maxLines = 2 }),
-      ui.row({ gap = 6 }, {
-        ui.button({ text = "Undo last", controlSize = "sm", variant = "ghost", enabled = not applying and lastRollback ~= nil, onClick = "undoLast" }),
-        ui.button({ text = "Edit widgets", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = "openWidgetEditor" }),
-        ui.button({ text = "Settings", controlSize = "sm", variant = "ghost", enabled = not applying, onClick = function() noctalia.openSettings() end }),
-      }),
+    ui.spacer({ flexGrow = 1 }),
+    ui.separator({ color = "outline_variant/0.55" }),
+    label(statusText ~= "" and statusText or (isPending() and "Pending changes" or "No pending changes"), 13, "on_surface_variant", 480),
+    ui.row({ gap = 8, align = "center" }, {
+      button("Undo last", "undoLast", not applying and lastRollback ~= nil),
+      ui.spacer({ flexGrow = 1 }),
+      button("Discard", function() resetDraft(); statusText = ""; render() end, not applying and isPending()),
+      button("Apply changes", applySelected, not applying and isPending(), "primary"),
     }),
   }))
 end
 
 function onOpen(_context)
+  resetDraft()
+  statusText = ""
   refreshState()
   render()
 end
 
-function onIpc(event, payload)
+function onIpc(event, _payload)
   if event == "apply" then
-    applySelected("mix")
+    applySelected()
   elseif event == "undo" then
     undoLast()
   end
 end
 
 function onConfigChanged()
-  activeMode = noctalia.getSetting("theme.mode") or activeMode
-  activePalette = noctalia.getSetting("theme.custom_palette") or activePalette
-  activeSource = noctalia.getSetting("theme.source") or activeSource
+  refreshState()
   if not applying then render() end
 end

@@ -121,26 +121,24 @@ are restored according to the ownership recorded before launch. This is a
 temporary ownership policy, not a login migration. The local
 `after-hours/ambient-instrument` plugin is original After Hours code; it is
 loaded only by this opt-in session and reads the native MPRIS model without a
-second media daemon. Version 0.4.0 gives the plugin a composable STUDIO layer.
-Palette, wallpaper and bar/dock arrangement are separate staged decisions;
-each category has its own Apply action and `Apply selected mix` applies all
-three. Arrangement is a bounded visual override and does not replace widget
-placement, favorites, module membership or plugin settings. The panel stores a
-full pre-apply snapshot, restores it after a failed sequence and offers
-`Undo last` after a successful one. Its compact and expanded media layouts
+second media daemon. Studio in version 0.5.0 has separate Colors, Wallpaper,
+Bar and dock, and Review views. Apply changes commits only the staged
+categories. Discard clears the draft. The panel reverses successful writes
+after a failed sequence and offers Undo last while the applied values still
+match. Arrangement preserves widget placement, favorites, module membership,
+plugin settings and behavior. Its compact and expanded media layouts
 remain distinct, use a documented update interval and hide idle media by
 default. The theme picker is now a focused composition surface, not a second
 Settings application. The contract is documented in `compositions/README.md`
-and ADR 0042.
+and ADRs 0042 and 0043.
 
 The local bar entry must remain fully qualified as
 `after-hours/ambient-instrument:theme_picker` in native profiles. The plugin
 uses API 55 for its progress ring; the registered CachyOS 5.6 runtime is the
-validated target for this experimental branch. The panel applies only
-appearance and can be opened through the native IPC form shown above; it does
-not replace native widget placement or favorites. The panel's repository-owned
-composition previews are explicitly synthetic previews of each direction, not
-screenshots or claims of a live layout.
+validated target for this experimental branch. Open Studio via the labeled bar
+button or the native IPC form shown above. Review shows the selected wallpaper
+sample and, for supported presets, a layout diagram. Actual windows and
+per-output overrides are outside that diagram.
 
 The current Observatory overlay is the provisional flagship composition. It
 keeps a small scene group (launcher and real workspaces), a centered clock and

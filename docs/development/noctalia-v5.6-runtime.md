@@ -11,6 +11,7 @@ runtime.
 - Patch: `patches/noctalia-v5.6/0001-per-group-capsule-thickness.patch`
 - Patch: `patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch` (after 0001)
 - Patches 0003–0006: grouped dock picker, contextual widget visibility, window metadata and dock gallery
+- Patch 0007: owner-scoped suppression of dock tooltips while the gallery is open
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -57,6 +58,8 @@ git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0005-dock-window-index-layout.patch"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0006-dock-window-gallery.patch"
+git -C "$AH_PATCHED_SOURCE" apply \
+  "$REPO/patches/noctalia-v5.6/0007-dock-gallery-tooltip-ownership.patch"
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"

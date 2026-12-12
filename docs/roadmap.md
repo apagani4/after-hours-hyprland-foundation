@@ -673,3 +673,22 @@ appearance change was introduced.
       player run; the current alpha remains Functional / Experimental.
 - [ ] Decide with the owner whether Observatory and the everyday behaviour are
       polished enough for broader private use; no login promotion is allowed.
+
+## Product review and selective reconstruction
+
+- [x] Rebuild Studio around sections, a pending review, explicit Apply/Discard
+      and bounded rollback through native Settings.
+- [x] Recheck Studio in the nested compositor at 1366×768, a rotated 1080×1920
+      output and a 2560×1440 output at 1.25 scale.
+- [x] Preserve real dock thumbnails and correct the overlapping dock tooltip
+      in patch 0007. Exercise arrow navigation, activation and cancellation.
+- [x] Review the redistributable Viaduct and Paper defaults with isolated
+      browser, editor, file manager and terminal clients.
+- [ ] Add crash recovery for in-flight transactions and a richer adaptive
+      preview when the native host supports them.
+- [ ] Verify first-run discovery and keyboard focus throughout Settings,
+      Studio, workspace switching and the launcher.
+- [ ] Retest missing DesktopEntry, long gallery lists, display changes and
+      native notification/clipboard workflows before broader private use.
+- [ ] Review the remaining product gaps and artistic acceptance with the owner.
+      See [product review](audit/product-review.md).

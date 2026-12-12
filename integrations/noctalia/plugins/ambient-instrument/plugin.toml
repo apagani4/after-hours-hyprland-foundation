@@ -1,6 +1,6 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.4.0"
+version = "0.5.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -47,12 +47,11 @@ entry = "theme_picker.luau"
 [[panel]]
 id = "theme_picker_panel"
 entry = "theme_picker_panel.luau"
-width = 940
-height = "content"
-max_height = 860
+width = 516
+height = 520
 placement = "floating"
-position = "top_right"
-open_near_click = true
+position = "center"
+open_near_click = false
 dismiss_on_outside_click = true
 keyboard_focus = "on_demand"
 

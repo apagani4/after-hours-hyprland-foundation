@@ -75,18 +75,18 @@ reserve_space = true
 capsule = false
 hover_highlight = true
 show_tooltip = true
-start = ["group:navigation"]
-center = ["group:date"]
-end = ["group:media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "session"]
+start = ["launcher", "group:navigation"]
+center = ["group:date", "group:media"]
+end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "session"]
 
 [[bar.viaduct.capsule_group]]
 id = "navigation"
-members = ["launcher", "workspaces"]
-fill = "#E8B782"
-foreground = "#222620"
-capsule_thickness = 0.94
-padding = 11
-radius = 7
+members = ["workspaces"]
+fill = "surface_container"
+foreground = "on_surface"
+capsule_thickness = 0.75
+padding = 8
+radius = 5
 widget_spacing = 8
 
 [[bar.viaduct.capsule_group]]
@@ -102,7 +102,7 @@ radius = 7
 [[bar.viaduct.capsule_group]]
 id = "date"
 members = ["clock"]
-fill = "surface"
+fill = "surface_container"
 foreground = "on_surface"
 panel = "control-center"
 panel_context = "calendar"
@@ -118,10 +118,10 @@ tooltip_format = "%A, %d %B"
 enabled = true
 position = "bottom"
 icon_size = 53
-icon_shadow = true
-main_axis_padding = 20
-cross_axis_padding = 10
-item_spacing = 10
+icon_shadow = false
+main_axis_padding = 14
+cross_axis_padding = 8
+item_spacing = 8
 background_opacity = 1.0
 compositor_blur = false
 border = "outline_variant"
