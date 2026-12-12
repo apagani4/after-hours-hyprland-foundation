@@ -27,8 +27,9 @@ is in memory. An interruption during IPC has no crash journal. A non-custom
 palette source or an unavailable previous wallpaper must be managed through
 Settings first. No additional settings file or background process is needed.
 
-Open top edge keeps the controls visible over a low-opacity bar. Left dock
-uses a continuous top surface and moves apps to the side. Bottom bar puts
+Compact top uses a flush solid band and a bottom dock. A low-opacity open edge
+was tested and dropped when the Paper controls lost contrast over Viaduct.
+Left dock uses a continuous inset top surface and moves apps to the side. Bottom bar puts
 navigation at the bottom and apps on the opposite side to prevent overlapping
 edge reservations. The main Viaduct seed keeps a continuous surface, with a
 search entrance, workspace indicator, time/media, and a utility group.

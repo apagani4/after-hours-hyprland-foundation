@@ -66,10 +66,10 @@ local wallpapers = {
 -- other configuration, including favorites, widgets and personal modules.
 local layouts = {
   {
-    id = "quiet_top", label = "Open top edge",
+    id = "quiet_top", label = "Compact top",
     bar = {
-      position = "top", thickness = 50, margin_edge = 8, margin_ends = 24, padding = 10,
-      widget_spacing = 14, background_opacity = 0.10, radius = 0, shadow = false,
+      position = "top", thickness = 38, margin_edge = 0, margin_ends = 0, padding = 8,
+      widget_spacing = 12, background_opacity = 0.96, radius = 0, shadow = false,
       compositor_blur = false,
     },
     dock = {
