@@ -6,7 +6,9 @@ mode=${1:-status}
 
 case "$mode" in
   quickshell)
-    pkill -x waybar 2>/dev/null || true
+    if [[ "${AFTER_HOURS_RESUME_ONLY:-}" != 1 ]]; then
+      pkill -x waybar 2>/dev/null || true
+    fi
     preferences_path="${AFTER_HOURS_PREFERENCES:-${XDG_CONFIG_HOME:-$HOME/.config}/after-hours-hyprland/preferences.json}"
     mkdir -p "$(dirname "$preferences_path")"
     if [[ ! -e "$preferences_path" ]]; then
@@ -15,9 +17,11 @@ case "$mode" in
     # Keep the optional wallpaper helper aligned with the shell launcher. A
     # missing hyprpaper process otherwise leaves the compositor's default
     # black background while the shell itself appears healthy.
-    AFTER_HOURS_PREFERENCES="$preferences_path" \
-    AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
-      "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
+    if [[ "${AFTER_HOURS_RESUME_ONLY:-}" != 1 ]]; then
+      AFTER_HOURS_PREFERENCES="$preferences_path" \
+      AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
+        "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
+    fi
     AFTER_HOURS_PREFERENCES="$preferences_path" \
     AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
     AFTER_HOURS_BACKGROUND_SCRIPT="$repo_dir/scripts/background.sh" \
@@ -28,9 +32,11 @@ case "$mode" in
       exec qs -n -d -p "$repo_dir/components/quickshell"
     ;;
   waybar)
-    qs kill 2>/dev/null || true
-    AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
-      "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
+    if [[ "${AFTER_HOURS_RESUME_ONLY:-}" != 1 ]]; then
+      qs kill 2>/dev/null || true
+      AFTER_HOURS_ASSET_ROOT="$repo_dir/assets/backgrounds" \
+        "$repo_dir/scripts/background.sh" start >/dev/null 2>&1 || true
+    fi
     exec waybar -c "$repo_dir/prototypes/waybar/config.jsonc" -s "$repo_dir/prototypes/waybar/style.css"
     ;;
   stop)

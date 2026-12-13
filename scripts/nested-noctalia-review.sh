@@ -92,16 +92,10 @@ if [[ -d "$runtime_prefix/share" ]]; then
 else
     export XDG_DATA_DIRS="/usr/local/share:/usr/share"
 fi
-runtime_assets="$runtime_prefix/share/noctalia/assets"
-runtime_library_assets="$runtime_prefix/share/noctalia/lib/assets"
-if [[ ! -d "$runtime_assets" ]]; then
-    runtime_dev_root=${AFTER_HOURS_NOCTALIA_RUNTIME_DEV_ROOT:-${XDG_STATE_HOME%/state}/runtime-development/noctalia-v5.6.0}
-    runtime_assets="$runtime_dev_root/source/after-hours-0007/assets"
-    runtime_library_assets="$runtime_dev_root/source/after-hours-0007/lib/assets"
-fi
-[[ -d "$runtime_assets" ]] || { echo "Noctalia assets not found: $runtime_assets" >&2; exit 3; }
-export NOCTALIA_APP_ASSETS_DIR="$runtime_assets"
-if [[ -d "$runtime_library_assets" ]]; then export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets"; fi
+source "$repo_dir/scripts/noctalia-assets.sh"
+resolve_noctalia_assets "$runtime_path"
+export NOCTALIA_APP_ASSETS_DIR="$runtime_assets_dir"
+export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
 export NOCTALIA_CONFIG_HOME="$XDG_CONFIG_HOME"
 export NOCTALIA_STATE_HOME="$XDG_STATE_HOME"
 export NOCTALIA_DATA_HOME="$XDG_DATA_HOME"

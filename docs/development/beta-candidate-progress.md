@@ -52,6 +52,18 @@ worked.
 Negative checks rejected a wrong signature, bus, display, XDG state root,
 socket PID and stale click. A rotated fractional output yielded a real
 2560×1440 image. See [the review procedure](nested-review.md).
-Before launching the real session helper under test, scope its global
-process handling to prevent cross-session changes. The first baseline
-still uses the legacy fixture, with wallpaper off and IPC panel opens.
+Runtime tooling commit `9336e3c` is the release baseline. The first
+09b512a comparison uses the legacy fixture, wallpaper off and IPC panel opens.
+The real launcher now resolves matching bundles, checks ownership and
+restores typed compositor options. Both session-recovery runs passed on
+two outputs, including interruption and later preference preservation.
+No live handover, login changes or owner profile edits.
+
+## B/C · next
+
+Use the real launcher in the private harness with isolated application
+profiles. Verify the input path to Guide and the gallery. The older
+persistent profile predates Guide, so expose the owned panels without
+replacing a saved bar. The baseline Overview is a metadata list. Develop
+geometry and identity tests before extending actions. Preserve the native
+gallery and test cancellation, event delivery and focus.
