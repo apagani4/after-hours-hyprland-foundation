@@ -1,0 +1,48 @@
+local model = dofile("integrations/noctalia/plugins/ambient-instrument/workspace-model.luau")
+
+local left = { id = 1, name = "Left", x = -864, y = -100, width = 1920, height = 1080,
+  transform = 1, scale = 1.25, activeWorkspace = { id = 4, name = "4" } }
+local right = { id = 2, name = "Right", x = 0, y = 0, width = 1366, height = 768,
+  transform = 0, scale = 1, focused = true, activeWorkspace = { id = 2, name = "2" } }
+local client = { address = "0xaaaa", pid = 124, mapped = true, initialClass = "client",
+  at = {-884, -120}, size = {452, 660}, workspace = { id = 4 }, title = "A long title" }
+
+local screen = model.monitorBounds(left)
+assert(screen.w == 864 and screen.h == 1536)
+local tile = assert(model.project(client, screen, 216, 384))
+assert(tile.x == 0 and tile.y == 0 and tile.w == 108 and tile.h == 160)
+assert(model.project(client, model.monitorBounds(right), 200, 200) == nil)
+assert(model.project({at = {0, 0}, size = {5, 5}, hidden = true}, screen, 200, 200) == nil)
+local snapshot = model.snapshot({ right, left }, {
+  { id = 3, name = "Notes", monitor = right.name },
+  { id = 4, name = "4", monitor = left.name },
+}, { client }, client)
+assert(snapshot.current == "2")
+assert(snapshot.focused == client.address)
+assert(snapshot.workspaces[1].key == "4" and snapshot.workspaces[1].active)
+assert(#snapshot.workspaces[1].windows == 1)
+assert(snapshot.workspaces[2].key == "2" and snapshot.workspaces[2].active)
+assert(#snapshot.workspaces[2].windows == 0)
+assert(snapshot.workspaces[3].name == "Notes" and not snapshot.workspaces[3].active)
+
+-- Execute emitted Lua using test stubs. The same guard and dispatch must
+-- share one evaluation, including when a class contains executable syntax.
+client.initialClass = '";os.exit(95);--\nárbol'
+local action = model.action("close", client)
+local sent
+local window = { mapped = true, pid = client.pid, initial_class = client.initialClass }
+local hl = {
+  get_window = function(selector) assert(selector == "address:0xaaaa"); return window end,
+  dsp = { window = { close = function(args) return args.window end } },
+  dispatch = function(args) sent = args end,
+}
+local execute = assert(load(action, "test", "t", { hl = hl, assert = assert }))
+execute()
+assert(sent == "address:0xaaaa")
+window.pid = client.pid + 1
+sent = nil
+assert(not pcall(execute) and not sent)
+client.address = '0x1";x("'
+assert(model.action("close", client) == nil)
+assert(model.action("workspace", nil, { id = -8, special = true }) == nil)
+print("Overview model: rotated and negative origins, clipping, active and empty entries, and guarded actions passed")

@@ -1,431 +1,385 @@
--- After Hours spatial workspace experience for Noctalia 5.6.
---
--- This is deliberately a navigation surface, not a second window manager.
--- It reads Hyprland's live JSON state and issues only fixed hyprctl argv with
--- identities freshly checked against the compositor immediately before an
--- action. Thumbnail capture remains owned by the native dock gallery; the
--- overview uses metadata and compositor geometry so it does not create a
--- second capture service or a permanent image cache.
+local model = require("./workspace-model.luau")
+local state = { open = false, generation = 0, selection = nil, window = nil, moving = false }
 
-local state = {
-  open = false,
-  loading = false,
-  error = "",
-  monitors = {},
-  workspaces = {},
-  clients = {},
-  selectedWorkspace = nil,
-  selectedWindow = nil,
-  generation = 0,
-  refreshInFlight = false,
-  refreshAgain = false,
-}
-
-local function text(value, fallback)
-  if value == nil or tostring(value) == "" then return fallback or "—" end
-  return tostring(value)
+local function label(text, size, props)
+  props = props or {}
+  props.text, props.fontSize = text, size
+  return ui.label(props)
 end
 
-local function number(value, fallback)
-  return tonumber(value) or fallback or 0
+local function workspaceName(workspace)
+  local name = workspace.name or workspace.key
+  if name == workspace.key then return "Workspace " .. name end
+  return name:gsub("^special:", "")
 end
 
-local function idOf(value)
-  return tostring(value or "")
+local function title(window)
+  return type(window.title) == "string" and window.title ~= "" and window.title or "Untitled window"
 end
 
-local function windowSelector(address)
-  -- Hyprland 0.55+ evaluates Lua dispatch expressions. Keep the selector
-  -- constrained to a compositor-provided hexadecimal address before placing
-  -- it in that expression; never pass titles, classes, or user text through
-  -- this path.
-  if not string.match(address, "^0x[%da-fA-F]+$") then return nil end
-  return "address:" .. address
-end
-
-local function focusExpression(selector)
-  return 'hl.dsp.focus({ window = "' .. selector .. '" })'
-end
-
-local function closeExpression(selector)
-  return 'hl.dsp.window.close({ window = "' .. selector .. '" })'
-end
-
-local function decode(result)
-  if result == nil or result.exitCode ~= 0 then
-    return nil, "Hyprland did not return the requested state."
+local function iconFor(window, size)
+  local name = window.class or window.initialClass or ""
+  if name:match("^[%w_%.%-]+$") and #name <= 180 then
+    local path = noctalia.appIconPath(name, size)
+    if path then return ui.image({ path = path, width = size, height = size, fit = "contain" }) end
   end
-  local value, err = noctalia.json.decode(result.stdout or "")
-  if value == nil then return nil, text(err, "Invalid compositor JSON.") end
-  return value, nil
+  return ui.glyph({ name = "app-window", size = size, color = "on_surface_variant" })
 end
 
-local function refresh()
-  if not state.open then return end
-  if state.refreshInFlight then
-    state.refreshAgain = true
-    return
+local function current()
+  if not state.view then return nil end
+  for _, workspace in ipairs(state.view.workspaces) do
+    if workspace.key == state.selection then return workspace end
   end
-
-  state.loading = true
-  state.error = ""
-  state.refreshInFlight = true
-  state.refreshAgain = false
-  state.generation = state.generation + 1
-  local generation = state.generation
-  local pending = 3
-  local nextAgain = false
-
-  local function complete()
-    if generation ~= state.generation then return end
-    pending = pending - 1
-    if pending == 0 then
-      state.loading = false
-      state.refreshInFlight = false
-      nextAgain = state.refreshAgain
-      state.refreshAgain = false
-      if state.open then render() end
-      if nextAgain then refresh() end
-    end
+  local index = 1
+  for i, workspace in ipairs(state.view.workspaces) do
+    if workspace.key == state.view.current then index = i; break end
   end
+  local workspace = state.view.workspaces[index]
+  state.selection = workspace and workspace.key
+  return workspace
+end
 
-  local function request(endpoint, assign)
-    noctalia.runAsync({ "hyprctl", "-j", endpoint }, function(result)
-      if generation ~= state.generation then return end
-      local value, err = decode(result)
-      if value == nil then
-        state.error = err
-      else
-        assign(value)
-      end
-      complete()
-    end)
-  end
-
-  request("monitors", function(value) state.monitors = value end)
-  request("workspaces", function(value) state.workspaces = value end)
-  request("clients", function(value) state.clients = value end)
+local function choose(workspace)
+  state.selection, state.window, state.moving = workspace.key, nil, false
+  state.error = nil
   render()
 end
 
-local function workspaceId(workspace)
-  return number(workspace and workspace.id, 0)
+local function chooseWindow(window)
+  state.window, state.moving = model.token(window), false
+  state.error = nil
+  render()
 end
 
-local function workspaceForClient(client)
-  return number(client and client.workspace and client.workspace.id, 0)
-end
-
-local function clientsForWorkspace(workspace)
-  local result = {}
-  local wanted = workspaceId(workspace)
-  for _, client in ipairs(state.clients) do
-    if workspaceForClient(client) == wanted then table.insert(result, client) end
+local function selectedWindow(workspace)
+  for _, window in ipairs(workspace.windows) do
+    if model.token(window) == state.window then return window end
   end
-  table.sort(result, function(a, b)
-    local af = a.focusHistoryID or 999999
-    local bf = b.focusHistoryID or 999999
-    if af ~= bf then return af < bf end
-    return text(a.title, "") < text(b.title, "")
-  end)
-  return result
-end
-
-local function monitorNameForWorkspace(workspace)
-  local monitor = text(workspace and workspace.monitor, "unassigned")
-  return monitor
-end
-
-local function monitorForName(name)
-  for _, monitor in ipairs(state.monitors) do
-    if text(monitor.name, "") == name then return monitor end
-  end
+  state.window, state.moving = nil, false
   return nil
 end
 
-local function workspaceLabel(workspace)
-  local name = text(workspace and workspace.name, nil)
-  if name == "" or name == nil then name = tostring(workspaceId(workspace)) end
-  return name
-end
-
-local function geometryLabel(client)
-  local at = client and client.at or {}
-  local size = client and client.size or {}
-  if at[1] == nil or size[1] == nil then return "Geometry unavailable" end
-  return string.format("%d,%d · %d×%d", number(at[1]), number(at[2]), number(size[1]), number(size[2]))
-end
-
-local function selectedWorkspaceObject()
-  for _, workspace in ipairs(state.workspaces) do
-    if workspaceId(workspace) == state.selectedWorkspace then return workspace end
-  end
-  return state.workspaces[1]
-end
-
-local function selectWorkspace(id)
-  state.selectedWorkspace = id
-  state.selectedWindow = nil
-  render()
-end
-
-local function verifyClient(address, callback)
-  noctalia.runAsync({ "hyprctl", "-j", "clients" }, function(result)
-    local clients, err = decode(result)
-    if clients == nil then
-      state.error = err
-      render()
-      return
-    end
-    for _, client in ipairs(clients) do
-      if idOf(client.address) == address then
-        callback(client)
+local function act(verb, window, workspace)
+  local code = model.action(verb, window, workspace)
+  if not state.open or not code or state.actionPending then return end
+  local generation = state.generation
+  state.actionPending = true
+  if not noctalia.runAsync({ "hyprctl", "eval", code }, function(result)
+    if generation ~= state.generation or not state.open then return end
+    state.actionPending = false
+    if result.exitCode == 0 then
+      if verb == "focus" or verb == "workspace" then
+        panel.close()
         return
       end
+      state.window, state.moving = nil, false
+      state.error = nil
+    else
+      state.error = "The desktop changed. Select the window or workspace again."
     end
-    state.error = "That window closed before the action was sent."
-    refresh()
-  end)
+    refreshOverview()
+  end) then
+    state.actionPending = false
+    state.error = "Could not reach Hyprland."
+    render()
+  end
 end
 
-local function focusClient(address)
-  verifyClient(address, function(client)
-    local confirmed = idOf(client.address)
-    local selector = windowSelector(confirmed)
-    if selector == nil then
-      state.error = "The compositor returned an invalid window identity."
+local function readSnapshot(stdout)
+  local chunks = string.split(stdout, "\n\n\n")
+  if #chunks ~= 4 then return nil end
+  local monitors = noctalia.json.decode(chunks[1])
+  local workspaces = noctalia.json.decode(chunks[2])
+  local clients = noctalia.json.decode(chunks[3])
+  local active = noctalia.json.decode(chunks[4])
+  if not (monitors and workspaces and clients and active) then return nil end
+  return model.snapshot(monitors, workspaces, clients, active)
+end
+
+function refreshOverview()
+  if not state.open then return end
+  if state.pending then state.refreshAgain = true; return end
+  local generation = state.generation
+  state.pending = true
+  -- One IPC batch keeps the output, workspace, window and focus snapshots
+  -- together. No query process or event subscription survives panel close.
+  if not noctalia.runAsync({ "hyprctl", "-j", "--batch", "monitors ; workspaces ; clients ; activewindow" },
+    function(result)
+      if not state.open or generation ~= state.generation then return end
+      state.pending = false
+      local view = result.exitCode == 0 and readSnapshot(result.stdout or "") or nil
+      if view then
+        state.view = view
+        state.fetchError = nil
+      else
+        state.view = nil
+        state.fetchError = "Workspace information is unavailable."
+      end
       render()
-      return
-    end
-    noctalia.runAsync({ "hyprctl", "dispatch", focusExpression(selector) }, function(result)
-      if result.exitCode ~= 0 then state.error = "The window could not be focused." end
-      refresh()
-    end)
-  end)
+      if state.refreshAgain then state.refreshAgain = false; refreshOverview() end
+    end) then
+    state.pending = false
+    state.fetchError = "Could not reach Hyprland."
+    render()
+  end
 end
 
-local function closeClient(address)
-  verifyClient(address, function(client)
-    local confirmed = idOf(client.address)
-    local selector = windowSelector(confirmed)
-    if selector == nil then
-      state.error = "The compositor returned an invalid window identity."
-      render()
-      return
+local function rail(available)
+  local children, output = {}, nil
+  for _, workspace in ipairs(state.view.workspaces) do
+    if workspace.monitor ~= output or #children == 0 then
+      output = workspace.monitor
+      if #children > 0 then table.insert(children, ui.separator({ color = "outline_variant/0.55" })) end
+      table.insert(children, label(output and output.name or "Other workspaces", 12, {
+        color = "on_surface_variant", fontWeight = "bold", maxLines = 1,
+      }))
     end
-    noctalia.runAsync({ "hyprctl", "dispatch", closeExpression(selector) }, function(result)
-      if result.exitCode ~= 0 then state.error = "The window could not be closed." end
-      refresh()
-    end)
-  end)
+    local count = #workspace.windows
+    local hint = workspace.active and "On screen" or (count == 0 and "Empty" or tostring(count))
+    table.insert(children, ui.button({ key = "workspace:" .. workspace.key,
+      text = workspaceName(workspace) .. "  ·  " .. hint, variant = workspace.key == state.selection and "secondary" or "ghost",
+      width = available, controlSize = "sm", contentAlign = "start", fontSize = 12,
+      tooltip = workspaceName(workspace) .. (count == 1 and ", 1 window" or ", " .. count .. " windows"),
+      onClick = function() choose(workspace) end,
+    }))
+  end
+  return children
 end
 
-local function focusWorkspace(id)
-  for _, workspace in ipairs(state.workspaces) do
-    if workspaceId(workspace) == id then
-      local workspaceName = tostring(id)
-      noctalia.runAsync({ "hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "' .. workspaceName .. '" })' }, function(result)
-        if result.exitCode ~= 0 then state.error = "The workspace could not be selected." end
-        refresh()
-      end)
-      return
+local function tile(window, rect, cursor, focused)
+  local isSelected = model.token(window) == cursor
+  local isFocused = window.address == focused
+  local fill = window.floating and "surface_bright" or "surface_container_high"
+  if isFocused then fill = "primary_container" end
+  local children = {}
+  local showIcon = rect.w >= 34 and rect.h >= 32
+  if showIcon then
+    table.insert(children, iconFor(window, rect.w < 110 and 18 or 23))
+    if rect.w >= 110 then
+      table.insert(children, label(title(window), 12, {
+        color = isFocused and "on_primary_container" or "on_surface", maxWidth = rect.w - 52, maxLines = 1,
+      }))
     end
   end
-  state.error = "That workspace changed before the action was sent."
-  refresh()
+  return ui.row({
+    key = "tile:" .. model.token(window), width = rect.w, height = rect.h,
+    translateX = rect.x, translateY = rect.y, align = "center",
+    justify = rect.w < 110 and "center" or "start", gap = 7,
+    paddingH = showIcon and rect.w >= 110 and 10 or 0, clip = true, radius = 4,
+    fill = fill, border = isSelected and "primary" or "outline_variant",
+    borderWidth = isSelected and 2 or 1,
+    onClick = function()
+      if state.window == model.token(window) then act("focus", window) else chooseWindow(window) end
+    end,
+  }, children)
 end
 
-local function orderedWorkspaces()
+local function canvas(workspace, width, maxHeight)
+  local bounds = model.monitorBounds(workspace.monitor)
+  if not bounds then return nil, false end
+  local scale = math.min(width / bounds.w, maxHeight / bounds.h)
+  local w, h = bounds.w * scale, bounds.h * scale
+  local stack, hasFallback = {}, false
+  local windows = table.clone(workspace.windows)
+  table.sort(windows, function(a, b)
+    if a.floating ~= b.floating then return b.floating == true end
+    return (a.focusHistoryID or 0) > (b.focusHistoryID or 0)
+  end)
+  local layoutOffset = 0
+  for _, window in ipairs(windows) do
+    local r = model.project(window, bounds, w, h)
+    if r and r.w >= 2 and r.h >= 2 then
+      -- Translations are composited, and move hit targets with their paint.
+      -- Subtract each item's regular column position to overlay the true
+      -- rectangles, including floating windows. The parent clips to its map.
+      r.y = r.y - layoutOffset
+      table.insert(stack, tile(window, r, state.window, state.view.focused))
+      layoutOffset = layoutOffset + r.h
+    else
+      hasFallback = true
+    end
+  end
+  if #stack == 0 then
+    stack[1] = label(#windows == 0 and "Empty workspace" or "Layout unavailable", 14, { color = "on_surface_variant" })
+  end
+  return ui.column({ key = "map:" .. workspace.key, clip = true, width = w, height = h,
+    fill = "surface_container_low", border = "outline_variant", borderWidth = 1, radius = 6,
+    align = #windows == 0 and "center" or "start", justify = #windows == 0 and "center" or "start",
+  }, stack), hasFallback
+end
+
+local function windowList(workspace, wide)
   local result = {}
-  for _, workspace in ipairs(state.workspaces) do table.insert(result, workspace) end
-  table.sort(result, function(a, b) return workspaceId(a) < workspaceId(b) end)
+  for _, window in ipairs(workspace.windows) do
+    local selected = model.token(window) == state.window
+    local focused = window.address == state.view.focused
+    local loc = window.fullscreen and window.fullscreen > 0 and "Fullscreen"
+      or (window.floating and "Floating" or "Tiled")
+    if focused then loc = "Focused · " .. loc end
+    table.insert(result, ui.row({ gap = 9, align = "center", paddingH = 7 }, {
+      iconFor(window, 20),
+      ui.row({ key = "list:" .. model.token(window), flexGrow = 1, align = "center",
+        height = 32, paddingH = 7, radius = 4, clip = true,
+        fill = selected and "secondary_container" or "surface",
+        onClick = function() chooseWindow(window) end, tooltip = title(window) }, {
+        label(title(window), 13, { maxWidth = wide and 340 or 160, maxLines = 1,
+          color = selected and "on_secondary_container" or "on_surface" }),
+      }),
+      label(loc, 11, { color = "on_surface_variant", maxLines = 1 }),
+    }))
+  end
   return result
 end
 
-local function moveSelection(delta)
-  local workspaces = orderedWorkspaces()
-  if #workspaces == 0 then return end
-  local index = 1
-  for i, workspace in ipairs(workspaces) do
-    if workspaceId(workspace) == state.selectedWorkspace then index = i break end
-  end
-  index = ((index - 1 + delta) % #workspaces) + 1
-  selectWorkspace(workspaceId(workspaces[index]))
-end
-
-local function monitorSummary(monitor)
-  if monitor == nil then return "No output metadata" end
-  return string.format("%s · %dx%d · scale %s", text(monitor.name), number(monitor.width), number(monitor.height), text(monitor.scale, "1"))
-end
-
-local function windowRow(client)
-  local address = idOf(client.address)
-  local focused = client.focusHistoryID == 0
-  local title = text(client.title, "Untitled window")
-  local app = text(client.class, text(client.initialClass, "Application"))
-  local fill = focused and "primary/0.14" or "surface_container/0.56"
-  return ui.row({ key = "window-" .. address, gap = 10, padding = 10, radius = 12, fill = fill, align = "center" }, {
-    ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
-      ui.label({ text = app, fontSize = 12, fontWeight = "bold", color = focused and "primary" or "on_surface" }),
-      ui.label({ text = title, fontSize = 13, color = "on_surface", maxLines = 1, maxWidth = 520 }),
-      ui.label({ text = geometryLabel(client), fontSize = 10, color = "on_surface_variant" }),
-    }),
-    ui.button({ text = "Focus", variant = focused and "secondary" or "ghost", controlSize = "sm", onClick = function() focusClient(address) end }),
-    ui.button({ glyph = "close", variant = "ghost", controlSize = "sm", tooltip = "Close " .. title, onClick = function() closeClient(address) end }),
-  })
-end
-
-local function workspaceRail(workspaces)
-  local children = {
-    ui.label({ text = "WORKSPACES", fontSize = 10, fontWeight = "bold", color = "on_surface_variant" }),
-  }
-  for _, workspace in ipairs(workspaces) do
-    local id = workspaceId(workspace)
-    local clients = clientsForWorkspace(workspace)
-    local selected = id == state.selectedWorkspace
-    local active = workspace.active == true
-    local prefix = selected and "●" or (active and "○" or "·")
-    table.insert(children, ui.button({
-      key = "workspace-" .. tostring(id),
-      text = prefix .. "  " .. workspaceLabel(workspace) .. "   " .. tostring(#clients),
-      variant = selected and "secondary" or "ghost",
-      controlSize = "md",
-      tooltip = "Workspace " .. workspaceLabel(workspace),
-      onClick = function() selectWorkspace(id) end,
-    }))
-  end
-  return ui.scroll({ width = 186, flexGrow = 1, gap = 6, align = "stretch" }, children)
-end
-
-local function selectedWorkspaceContent(workspace)
-  if workspace == nil then
-    return ui.column({ gap = 12, padding = 18, fill = "surface_container/0.48" }, {
-      ui.label({ text = "No workspace state", fontSize = 18, fontWeight = "bold", color = "on_surface" }),
-      ui.label({ text = "The compositor has not returned a workspace yet.", fontSize = 13, color = "on_surface_variant" }),
-    })
-  end
-  local clients = clientsForWorkspace(workspace)
-  local monitorName = monitorNameForWorkspace(workspace)
-  local monitor = monitorForName(monitorName)
-  local children = {
-    ui.row({ gap = 10, align = "center" }, {
-      ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
-        ui.label({ text = "Workspace " .. workspaceLabel(workspace), fontSize = 22, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = monitorSummary(monitor), fontSize = 12, color = "on_surface_variant" }),
-      }),
-      ui.button({ text = "Open", variant = "secondary", controlSize = "sm", onClick = function() focusWorkspace(workspaceId(workspace)) end }),
-    }),
-    ui.separator({ color = "outline_variant/0.45" }),
-    ui.label({ text = #clients == 0 and "Empty workspace" or (#clients .. " windows · live compositor metadata"), fontSize = 11, fontWeight = "bold", color = "on_surface_variant" }),
-  }
-  if #clients == 0 then
-    table.insert(children, ui.column({ gap = 6, padding = 12, fill = "surface_container/0.42", radius = 12 }, {
-      ui.label({ text = "Nothing is open here yet.", fontSize = 14, color = "on_surface" }),
-      ui.label({ text = "Select Open to move to this workspace.", fontSize = 12, color = "on_surface_variant" }),
-    }))
-  else
-    for _, client in ipairs(clients) do table.insert(children, windowRow(client)) end
-  end
-  return ui.scroll({ flexGrow = 1, gap = 10, align = "stretch", key = "workspace-content" }, children)
-end
-
-function onKey(chord, pressed)
-  if not pressed then return end
-  if chord == "up" then moveSelection(-1)
-  elseif chord == "down" then moveSelection(1)
-  elseif chord == "left" or chord == "right" then
-    local workspace = selectedWorkspaceObject()
-    if workspace ~= nil then
-      local clients = clientsForWorkspace(workspace)
-      if #clients > 0 then
-        local index = 1
-        for i, client in ipairs(clients) do if idOf(client.address) == state.selectedWindow then index = i break end end
-        index = ((index - 1 + (chord == "right" and 1 or -1)) % #clients) + 1
-        state.selectedWindow = idOf(clients[index].address)
-        render()
-      end
+local function destinationButtons(workspace, window)
+  local items = {}
+  for _, target in ipairs(state.view.workspaces) do
+    if target.key ~= workspace.key and not target.special then
+      local loc = target.monitor and (" · " .. target.monitor.name) or ""
+      table.insert(items, ui.button({ text = workspaceName(target) .. loc, controlSize = "sm",
+        variant = "ghost", contentAlign = "start",
+        onClick = function() act("move", window, target) end }))
     end
-  elseif chord == "Return" then
-    focusWorkspace(state.selectedWorkspace)
-  elseif chord == "ctrl+Return" then
-    if state.selectedWindow ~= nil then focusClient(state.selectedWindow) end
   end
+  if #items == 0 then items[1] = label("Open another workspace first.", 13, { color = "on_surface_variant" }) end
+  return items
+end
+
+local function details(workspace, wide, mapWidth, mapHeight)
+  local window = selectedWindow(workspace)
+  local count = #workspace.windows
+  local status = workspace.active and "On screen" or "In the background"
+  local subtitle = status .. "  ·  " .. (count == 1 and "1 window" or tostring(count) .. " windows")
+  local map, fallback = canvas(workspace, mapWidth, mapHeight)
+  local content = {
+    ui.row({ gap = 8, align = "center" }, {
+      label(workspaceName(workspace), 21, { flexGrow = 1, fontWeight = "bold", maxLines = 1 }),
+      ui.button({ key = "open-workspace", text = "Go to workspace", enabled = not workspace.special,
+        controlSize = "sm", variant = "outline", onClick = function() act("workspace", nil, workspace) end }),
+    }),
+    label(subtitle, 12, { color = "on_surface_variant" }),
+  }
+  if map then table.insert(content, ui.column({ align = "center", minHeight = 1 }, { map })) end
+  if not map or fallback then
+    table.insert(content, label("Some window positions are unavailable. Use the list below.", 12,
+      { color = "on_surface_variant", maxLines = 2 }))
+  end
+  if window then
+    if state.moving then
+      table.insert(content, label("Move to workspace", 14, { fontWeight = "bold" }))
+      for _, row in ipairs(destinationButtons(workspace, window)) do table.insert(content, row) end
+    end
+    table.insert(content, ui.row({ gap = 6, align = "center", justify = "end" }, {
+      ui.button({ text = "Close window", variant = "ghost", controlSize = "sm",
+        onClick = function() act("close", window) end }),
+      ui.button({ text = state.moving and "Cancel move" or "Move…", variant = "ghost", controlSize = "sm",
+        onClick = function() state.moving = not state.moving; render() end }),
+      ui.button({ key = "focus-window", text = "Open window", variant = "primary", controlSize = "sm",
+        onClick = function() act("focus", window) end }),
+    }))
+  elseif count > 0 then
+    table.insert(content, label("Select a window", 12, { color = "on_surface_variant" }))
+  end
+  for _, row in ipairs(windowList(workspace, wide)) do table.insert(content, row) end
+  return content
 end
 
 function render()
-  if state.selectedWorkspace == nil and #state.workspaces > 0 then
-    for _, workspace in ipairs(state.workspaces) do
-      if workspace.active then state.selectedWorkspace = workspaceId(workspace) break end
-    end
-    if state.selectedWorkspace == nil then state.selectedWorkspace = workspaceId(state.workspaces[1]) end
-  end
-
-  local workspaces = orderedWorkspaces()
-  local current = selectedWorkspaceObject()
-  local summary = state.loading and "Updating compositor state…" or (tostring(#state.workspaces) .. " workspaces · " .. tostring(#state.clients) .. " windows")
-  local body = {
-    ui.row({ gap = 14, align = "center" }, {
-      ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
-        ui.label({ text = "Desktop overview", fontSize = 26, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "A live map of workspaces, outputs and windows", fontSize = 12, color = "on_surface_variant" }),
-      }),
-      ui.label({ text = summary, fontSize = 11, color = "primary" }),
-      ui.button({ glyph = "refresh", variant = "ghost", tooltip = "Refresh desktop state", onClick = refresh }),
-      ui.button({ glyph = "close", variant = "ghost", tooltip = "Close desktop overview", onClick = function() panel.close() end }),
-    }),
-    ui.row({ gap = 14, flexGrow = 1, align = "stretch" }, {
-      ui.column({ width = 206, gap = 10, padding = 12, radius = 16, fill = "surface_container/0.48", align = "stretch" }, {
-        ui.label({ text = "NAVIGATE", fontSize = 10, fontWeight = "bold", color = "on_surface_variant" }),
-        workspaceRail(workspaces),
-      }),
-      ui.column({ flexGrow = 1, gap = 10, padding = 16, radius = 16, fill = "surface_container/0.34", align = "stretch" }, {
-        selectedWorkspaceContent(current),
-      }),
+  local host = state.view and state.view.host
+  local bounds = model.monitorBounds(host)
+  local width = math.min(920, (bounds and bounds.w or 900) - 30)
+  local height = bounds and bounds.h or 768
+  local wide = width >= 660
+  local workspace = current()
+  local children = {
+    ui.row({ gap = 8, align = "center" }, {
+      label("Desktop overview", 24, { fontWeight = "bold", flexGrow = 1 }),
+      ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh window positions",
+        onClick = refreshOverview }),
+      ui.button({ glyph = "close", variant = "ghost", controlSize = "sm", tooltip = "Close overview",
+        onClick = function() panel.close() end }),
     }),
   }
-  if state.error ~= "" then
-    table.insert(body, ui.label({ text = state.error, fontSize = 11, color = "error", maxLines = 2 }))
+  local err = state.fetchError or state.error
+  if err then table.insert(children, label(err, 13, { color = "error", maxLines = 2 })) end
+  if workspace then
+    local mapWidth = math.max(180, width - (wide and 272 or 68))
+    local mapHeight = math.max(130, math.min(266, height * 0.29))
+    if wide then
+      table.insert(children, ui.row({ gap = 20, align = "stretch", flexGrow = 1 }, {
+        ui.scroll({ key = "workspaces", width = 186, gap = 5, align = "stretch", revealKey = "workspace:" .. workspace.key },
+          rail(186)),
+        ui.scroll({ key = "overview", gap = 8, flexGrow = 1, align = "stretch", revealKey = state.window and "list:" .. state.window or "open-workspace" },
+          details(workspace, wide, mapWidth, mapHeight)),
+      }))
+    else
+      local compact = rail(math.max(180, width - 58))
+      table.insert(compact, ui.separator({ color = "outline_variant" }))
+      for _, child in ipairs(details(workspace, wide, mapWidth, mapHeight)) do table.insert(compact, child) end
+      table.insert(children, ui.scroll({ key = "overview", gap = 8, flexGrow = 1, align = "stretch" }, compact))
+    end
+    local prompt = "↑ ↓ Workspaces    ← → Windows    Enter Open"
+    table.insert(children, label(prompt, 11, { color = "on_surface_variant", maxLines = 2 }))
+  elseif not err then
+    table.insert(children, label(state.pending and "Loading workspaces…" or "No workspaces available.", 14))
+  else
+    table.insert(children, ui.button({ text = "Try again", onClick = refreshOverview, controlSize = "sm", variant = "outline" }))
   end
-  panel.render(ui.column({ fill = "surface_container/0.96", gap = 14, padding = 22, radius = 24, border = "outline_variant/0.45", borderWidth = 1, align = "stretch" }, body))
+  panel.render(ui.column({ gap = 12, padding = 16, align = "stretch", flexGrow = 1 }, children))
 end
 
-function onOpen(_context)
+function onKey(chord, pressed)
+  if not pressed or not state.view then return end
+  local workspace = current()
+  if not workspace then return end
+  if chord == "up" or chord == "down" then
+    local workspaces = state.view.workspaces
+    for i, item in ipairs(workspaces) do
+      if item == workspace then
+        choose(workspaces[math.max(1, math.min(#workspaces, i + (chord == "up" and -1 or 1)))])
+        return
+      end
+    end
+  elseif chord == "left" or chord == "right" then
+    if #workspace.windows == 0 then return end
+    local index = chord == "right" and 0 or #workspace.windows + 1
+    for i, window in ipairs(workspace.windows) do
+      if state.window == model.token(window) then index = i; break end
+    end
+    chooseWindow(workspace.windows[math.max(1, math.min(#workspace.windows, index + (chord == "right" and 1 or -1)))])
+  elseif chord == "Return" then
+    local window = selectedWindow(workspace)
+    if window then act("focus", window) else act("workspace", nil, workspace) end
+  end
+end
+
+local relevant = { workspacev2 = true, focusedmon = true, activewindowv2 = true,
+  openwindow = true, closewindow = true, movewindowv2 = true, fullscreen = true,
+  monitoraddedv2 = true, monitorremoved = true, monitorlayout = true, configreloaded = true,
+  changefloatingmode = true, windowtitlev2 = true, createworkspacev2 = true, destroyworkspacev2 = true,
+  renameworkspace = true, moveworkspacev2 = true, activespecialv2 = true }
+
+function onOpen()
   state.open = true
-  state.error = ""
+  state.generation = state.generation + 1
+  state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
+  state.pending, state.actionPending, state.refreshAgain = false, false, false
+  state.subscription = noctalia.compositor.subscribe({}, function(event)
+    if event == "reset" then state.view = nil end
+    if event == "reset" or relevant[event] then refreshOverview() end
+  end)
+  refreshOverview()
   render()
-  refresh()
 end
 
 function onClose()
   state.open = false
-  state.selectedWindow = nil
+  state.generation = state.generation + 1
+  if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
+  state.subscription, state.view = nil, nil
 end
 
 function onConfigChanged()
   if state.open then render() end
 end
-
-local relevantEvents = {
-  workspace = true,
-  focusedmon = true,
-  activewindow = true,
-  openwindow = true,
-  closewindow = true,
-  movewindow = true,
-  fullscreen = true,
-  monitoradded = true,
-  monitorremoved = true,
-  monitorlayout = true,
-}
-
-noctalia.compositor.subscribe({}, function(event, _data)
-  if event == "reset" then
-    state.workspaces = {}
-    state.clients = {}
-    state.monitors = {}
-    state.error = "The compositor connection was reset; refreshing…"
-    if state.open then refresh() end
-  elseif relevantEvents[event] and state.open then
-    refresh()
-  end
-end)

@@ -59,11 +59,19 @@ restores typed compositor options. Both session-recovery runs passed on
 two outputs, including interruption and later preference preservation.
 No live handover, login changes or owner profile edits.
 
-## B/C · next
+## B/C · spatial and application review
 
-Use the real launcher in the private harness with isolated application
-profiles. Verify the input path to Guide and the gallery. The older
+Session ownership commit `7dc768e`. Firefox, Dolphin, Kate, Kitty,
+Alacritty and Zenity all appeared as real clients inside the privately
+networked, Bubblewrap-isolated application fixture. Current spatial review
+captures are under `beta-candidate/spatial-development/v2`. Viaduct at
+1366×768 and portrait 1080×1920 (physical, scale 1.25) passed.
+The map uses measured geometry and separate states for selected, focused
+and visible workspaces. Pointer and keyboard exercised the bar entry,
+focus, movement to a different output, Escape and exact close. The terminal
+did not receive navigation input. No image captures are scheduled by the map.
+
+Next, integrate the Guide with the installed application roles and current
+bindings. Test the dock gallery and fullscreen independently. The older
 persistent profile predates Guide, so expose the owned panels without
-replacing a saved bar. The baseline Overview is a metadata list. Develop
-geometry and identity tests before extending actions. Preserve the native
-gallery and test cancellation, event delivery and focus.
+replacing a saved bar. Continue with Studio recovery, media and staging.

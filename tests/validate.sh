@@ -30,9 +30,10 @@ rg -q '^id = "guide_panel"$' "$plugin_dir/plugin.toml"
 test -s "$plugin_dir/guide.luau"
 test -s "$plugin_dir/guide_panel.luau"
 test -s "$plugin_dir/spatial_overview.luau"
-rg -q 'windowSelector' "$plugin_dir/spatial_overview.luau"
-rg -q 'hl\.dsp\.focus' "$plugin_dir/spatial_overview.luau"
-rg -q 'hl\.dsp\.window\.close' "$plugin_dir/spatial_overview.luau"
+test -s "$plugin_dir/workspace-model.luau"
+if command -v lua >/dev/null; then
+  (cd "$repo_dir" && lua tests/workspace-model.lua)
+fi
 ! rg -q '"focuswindow"|"closewindow"' "$plugin_dir/spatial_overview.luau" "$plugin_dir/guide_panel.luau"
 rg -q 'field guide' "$plugin_dir/guide_panel.luau"
 rg -q 'settings-open' "$plugin_dir/guide_panel.luau"

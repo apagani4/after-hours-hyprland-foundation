@@ -1,0 +1,120 @@
+-- Projection from Hyprland's physical mode and logical client rectangles.
+local model = {}
+
+function model.monitorBounds(monitor)
+  local scale = tonumber(monitor and monitor.scale)
+  local w = tonumber(monitor and monitor.width)
+  local h = tonumber(monitor and monitor.height)
+  local x = tonumber(monitor and monitor.x)
+  local y = tonumber(monitor and monitor.y)
+  if not (scale and scale > 0 and w and w > 0 and h and h > 0 and x and y) then return nil end
+  if (tonumber(monitor.transform) or 0) % 2 == 1 then w, h = h, w end
+  return { x = x, y = y, w = w / scale, h = h / scale }
+end
+
+function model.project(client, display, width, height)
+  if not display or client.hidden or not client.at or not client.size then return nil end
+  local x, y = tonumber(client.at[1]), tonumber(client.at[2])
+  local w, h = tonumber(client.size[1]), tonumber(client.size[2])
+  if not (x and y and w and w > 0 and h and h > 0) then return nil end
+  local left = math.max(0, x - display.x)
+  local top = math.max(0, y - display.y)
+  local right = math.min(display.w, x - display.x + w)
+  local bottom = math.min(display.h, y - display.y + h)
+  if left >= right or top >= bottom then return nil end
+  return { x = left * width / display.w, y = top * height / display.h,
+    w = (right - left) * width / display.w, h = (bottom - top) * height / display.h }
+end
+
+function model.token(client)
+  if not client or type(client.address) ~= "string" or not client.address:match("^0x[%da-fA-F]+$")
+      or type(client.pid) ~= "number" or client.pid < 1 or client.pid % 1 ~= 0
+      or not client.mapped or type(client.initialClass) ~= "string" then return nil end
+  return client.address .. ":" .. tostring(client.pid) .. ":" .. client.initialClass
+end
+
+function model.workspaceKey(workspace)
+  local id = workspace and workspace.id
+  if type(id) ~= "number" or id % 1 ~= 0 or id == 0 then return nil end
+  return tostring(id)
+end
+
+function model.snapshot(monitors, workspaces, clients, active)
+  local view = { monitors = {}, workspaces = {}, focused = active and active.address }
+  local byId = {}
+  for _, monitor in ipairs(monitors) do
+    if not monitor.disabled and (not monitor.mirrorOf or monitor.mirrorOf == "none") then
+      view.monitors[monitor.name] = monitor
+      if monitor.focused then view.host = monitor end
+    end
+  end
+  local function add(workspace, monitor, special)
+    local key = model.workspaceKey(workspace)
+    if not key then return end
+    local entry = byId[key]
+    if not entry then
+      entry = { id = workspace.id, key = key, name = workspace.name, monitor = monitor,
+        special = special, fullscreen = workspace.hasfullscreen == true, windows = {} }
+      byId[key] = entry
+      table.insert(view.workspaces, entry)
+    end
+    return entry
+  end
+  for _, workspace in ipairs(workspaces) do
+    add(workspace, view.monitors[workspace.monitor], workspace.type == "special")
+  end
+  for _, monitor in pairs(view.monitors) do
+    local normal = add(monitor.activeWorkspace, monitor, false)
+    local special = add(monitor.specialWorkspace, monitor, true)
+    if normal then normal.active = true end
+    if special then special.active = true end
+    if monitor.focused then view.current = (special or normal or {}).key end
+  end
+  for _, window in ipairs(clients) do
+    local item = byId[model.workspaceKey(window.workspace)]
+    if item and model.token(window) then table.insert(item.windows, window) end
+  end
+  table.sort(view.workspaces, function(a, b)
+    if a.monitor ~= b.monitor then
+      if not a.monitor then return false end
+      if not b.monitor then return true end
+      if a.monitor.x ~= b.monitor.x then return a.monitor.x < b.monitor.x end
+      if a.monitor.y ~= b.monitor.y then return a.monitor.y < b.monitor.y end
+      return a.monitor.name < b.monitor.name
+    end
+    return a.id < b.id
+  end)
+  return view
+end
+
+-- Quote bytes as decimal escapes so even class strings containing Lua syntax,
+-- controls, or non-ASCII text remain data in a fixed compositor expression.
+local function quote(value)
+  return '"' .. (value:gsub(".", function(c) return string.format("\\%03d", string.byte(c)) end)) .. '"'
+end
+
+function model.action(verb, window, workspace)
+  local dest
+  if verb == "workspace" or verb == "move" then
+    local key = model.workspaceKey(workspace)
+    if not key or workspace.special then return nil end
+    dest = "local ws=hl.get_workspace(" .. key .. "); assert(ws and ws.id==" .. key
+      .. " and ws.name==" .. quote(workspace.name or key) .. ',"Workspace changed"); '
+    if verb == "workspace" then
+      return dest .. "hl.dispatch(hl.dsp.focus({workspace=ws.id}))"
+    end
+  end
+  if not model.token(window) then return nil end
+  local selector = '"address:' .. window.address .. '"'
+  local identity = "local w=hl.get_window(" .. selector .. "); assert(w and w.mapped and w.pid=="
+    .. tostring(window.pid) .. " and w.initial_class==" .. quote(window.initialClass)
+    .. ',"Window changed"); '
+  if verb == "focus" then return identity .. "hl.dispatch(hl.dsp.focus({window=" .. selector .. "}))" end
+  if verb == "close" then return identity .. "hl.dispatch(hl.dsp.window.close({window=" .. selector .. "}))" end
+  if verb == "move" then
+    return dest .. identity .. "hl.dispatch(hl.dsp.window.move({window=" .. selector .. ",workspace=ws.id,follow=false}))"
+  end
+  return nil
+end
+
+return model

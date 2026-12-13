@@ -48,17 +48,21 @@ entry = "theme_picker.luau"
 id = "guide"
 entry = "guide.luau"
 
+[[widget]]
+id = "overview"
+entry = "overview.luau"
+
 [[panel]]
 id = "spatial_overview"
 entry = "spatial_overview.luau"
-width = "fill"
-height = "fill"
+width = 920
+height = 580
 placement = "floating"
 position = "center"
 open_near_click = false
 dismiss_on_outside_click = true
-keyboard_focus = "on_demand"
-capture_keys = ["up", "down", "left", "right", "Return", "ctrl+Return"]
+keyboard_focus = "exclusive"
+capture_keys = ["up", "down", "left", "right", "Return"]
 
 [[panel]]
 id = "theme_picker_panel"

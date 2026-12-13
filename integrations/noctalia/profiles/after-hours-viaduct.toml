@@ -81,7 +81,7 @@ end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient
 
 [[bar.viaduct.capsule_group]]
 id = "navigation"
-members = ["workspaces"]
+members = ["workspaces", "after-hours/ambient-instrument:overview"]
 fill = "surface_container"
 foreground = "on_surface"
 capsule_thickness = 0.75
