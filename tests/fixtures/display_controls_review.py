@@ -83,7 +83,19 @@ def main():
             status = display("status")
         s.verify_shutdown()
         capture(evidence / "03-pantallas-restauradas-sin-runtime.png")
-        print("PASS two-output UI preview/keep, undo, rotated fractional screen, vertical offset, stale/invalid input and expiry after runtime crash")
+        # A separate compositor writer must keep control of changes it made
+        # after the preview. Neither Keep nor a stale Undo may overwrite them.
+        display("preview", baseline["layout"], "Review-B", "Review-A", "right", "0")
+        mutate("eval", 'hl.monitor({output="Review-A",position="0x32"})')
+        until(lambda: display("status")["monitors"]["Review-A"]["y"] == 32, "External layout did not apply")
+        peer_layout = display("status")["monitors"]
+        check("outside" in display("keep", fail=True), "Kept a superseded preview")
+        check("outside" in display("revert", fail=True), "Reverted an external edit")
+        status = display("status")
+        check(status["monitors"] == peer_layout and not status["pending"], "External edit was not preserved")
+        check("changed" in display("preview", baseline["layout"], "Review-B", "Review-A", "left", "0", fail=True),
+              "Accepted a stale layout token")
+        print("PASS UI preview/keep, undo, rotated fractional screen, offset, failure, expiry after runtime crash and external writer")
     finally:
         if s.process and s.process.poll() is None:
             s.stop()
