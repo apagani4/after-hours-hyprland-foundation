@@ -65,9 +65,11 @@ runtime_file="$state_root/runtime.path"
 experimental_runtime_file="$state_root/runtime.experimental.path"
 lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.active"
+super_record_file="$state_root/super-launcher.active"
 export_path=
 window_treatment=0
 app_colors=0
+super_launcher=0
 ready_fd=${AFTER_HOURS_READY_FD:-}
 unset AFTER_HOURS_READY_FD
 [[ -z "$ready_fd" || "$ready_fd" =~ ^[0-9]+$ && "$ready_fd" -gt 2 && "$ready_fd" != 7 && "$ready_fd" != 9 ]] || exit 2
@@ -103,6 +105,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --app-colors)
             app_colors=1
+            shift
+            ;;
+        --super-launcher)
+            super_launcher=1
             shift
             ;;
         --mode)
@@ -284,6 +290,38 @@ restore_window_treatment() {
     window_treatment_command restore || return 1
     rm -f -- "$window_record_file"
     printf 'Restored unchanged window options.\n'
+}
+
+super_launcher_command() {
+    local action=$1 quoted='""' code
+    if [[ "$action" == apply ]]; then
+        # A fixed argv for the shell command, then quote it as a Lua string.
+        quoted=$(jq -an --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')
+    fi
+    code=$(<"$repo_dir/scripts/super-launcher.lua")
+    session_guard check || return 1
+    hyprctl eval "(function(...) $code
+end)(\"$action\",$quoted)" | grep -Fxq ok
+}
+
+apply_super_launcher() {
+    local binds
+    binds=$(hyprctl -j binds) || return 1
+    if ! jq -e 'all(.[]; .submap != "" or
+        (((.key // "") | ascii_downcase) as $key | $key != "super_l" and $key != "super_r")
+        and .keycode != 133 and .keycode != 134)' <<< "$binds" >/dev/null; then
+        printf 'Super already has a standalone binding. Keeping the existing binding.\n'
+        return 0
+    fi
+    printf '%s\n' "$HYPRLAND_INSTANCE_SIGNATURE" > "$super_record_file"
+    super_launcher_command apply
+}
+
+restore_super_launcher() {
+    [[ -f "$super_record_file" ]] || return 0
+    [[ "$(<"$super_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
+    super_launcher_command restore || return 1
+    rm -f -- "$super_record_file"
 }
 
 backup_profile() {
@@ -481,6 +519,7 @@ recover_record() {
     session_guard check || return 1
     stop_noctalia || return 1
     local result=0
+    restore_super_launcher || result=1
     restore_window_treatment || result=1
     session_guard restore || result=1
     return "$result"
@@ -542,7 +581,7 @@ restore_all() {
         echo 'A legacy recovery record exists. Run restore from the launcher version that created it.' >&2
         return 4
     fi
-    [[ -e "$record_file" || -e "$window_record_file" || -e "$pid_file" ]] || {
+    [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" || -e "$pid_file" ]] || {
         printf 'No active experimental session record.\n'
         return
     }
@@ -565,7 +604,7 @@ status_cmd() {
     else
         printf 'Recorded Noctalia PID: none\n'
     fi
-    if [[ -e "$record_file" || -e "$window_record_file" ]]; then
+    if [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ]]; then
         printf 'Session or recovery record present.\n'
     fi
 }
@@ -591,7 +630,7 @@ start_cmd() {
     resolve_runtime >/dev/null
     acquire_lock
     session_guard check
-    if [[ -e "$pid_file" || -e "$record_file" || -e "$window_record_file" ||
+    if [[ -e "$pid_file" || -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
           -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
         echo "A previous session record exists. Restore it with the matching launcher first." >&2
         exit 4
@@ -631,6 +670,8 @@ start_cmd() {
             # and the saved widget state returns when this session exits.
             "$runtime_path" msg desktop-widgets-hide >/dev/null ||
                 echo 'Warning: could not hide desktop widgets for gaming mode.' >&2
+        elif [[ "$super_launcher" == 1 ]]; then
+            apply_super_launcher || echo 'Warning: could not enable the temporary Super launcher.' >&2
         fi
     else
         echo 'Noctalia did not answer its IPC readiness check.' >&2

@@ -33,8 +33,8 @@ CONTENTS = (
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/window-treatment.lua",
 )
-OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py",)
-RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active")
+OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua")
+RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
 
 
 def need(ok, message):
@@ -287,6 +287,7 @@ def main():
     parser.add_argument("--mode", choices=("everyday", "ambient", "gaming"), default="everyday")
     parser.add_argument("--app-colors", action="store_true")
     parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
+    parser.add_argument("--no-super", action="store_true", help="leave standalone Super untouched")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -394,6 +395,8 @@ def main():
                 "--runtime", str(current / RUNTIME_BIN)]
         if args.app_colors:
             argv.append("--app-colors")
+        if not args.no_super and (current / "scripts/super-launcher.lua").is_file():
+            argv.append("--super-launcher")
         if not args.foreground:
             detached_start(launcher, argv, env, profile)
             return

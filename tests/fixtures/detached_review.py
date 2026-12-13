@@ -82,7 +82,6 @@ def main():
     s = select_release(revision)
     pid, master = fish_terminal(script, "start", "--app-colors")
     try:
-        runtime_ready(s)
         os.set_blocking(master, False)
         receipt = bytearray()
 
@@ -94,6 +93,7 @@ def main():
             return b"After Hours is ready." in receipt
 
         until(ready_receipt, "Detached start did not return to Fish")
+        runtime_ready(s)
     finally:
         end_terminal(pid, master)
 
