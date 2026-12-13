@@ -739,7 +739,7 @@ appearance change was introduced.
       full-resolution application captures; the current result remains
       Functional / Experimental, not Accepted.
 
-## Development recovery and spatial desktop — current
+## Development recovery and spatial desktop — historical checkpoint
 
 - [x] Recover a real nested Wayland review path after the `CBackend::create()`
       failure by using the existing parent Wayland socket, a short private
@@ -756,13 +756,34 @@ appearance change was introduced.
       `build/group-panel` artifact after detecting that the previous binary
       lacked the 0002 schema at runtime; validate the application target and
       record the missing temporary test prefix separately.
-- [ ] Recreate the isolated nlohmann-json dependency prefix before claiming a
-      complete Ninja test-graph rebuild; no package installation is authorized
-      for this recovery.
-- [ ] Complete owner-presence pointer and keyboard acceptance in the isolated
-      alpha. The current nested child exposes `.socket2.sock` but not the
-      Hyprland command socket, so `hyprctl` mutation routes and a spatial
-      geometry overview are not claimed as validated here.
-- [ ] Implement a spatial overview only after a stable command/geometry path
-      is available; the native window switcher is a useful interim route, not
-      an overview replacement.
+- This checkpoint ended with a missing header prefix and only the event
+  socket available. The private beta review below supersedes those findings.
+
+## Private beta technical candidate — current
+
+- [x] Replay ten runtime patches from the pinned Noctalia tag, audit the
+      release and assets, and run all 207 Meson tests. Keep the separately
+      registered CachyOS package and previous experimental builds.
+- [x] Verify private child IPC and real keyboard, pointer, application and
+      output identities. Test abrupt review exit and exact session recovery.
+- [x] Use live layouts for overview, switch workspace, activate, move and
+      close exact clients. Retain the native dock gallery's budgeted,
+      paginated thumbnail capture.
+- [x] Open actual applications, Settings and native services through
+      discoverable routes. Review Guide in Spanish at high contrast and
+      expanded text size. Verify Kitty and Alacritty opt-in color treatment.
+- [x] Distinguish Studio draft from applied state and exercise independent
+      composition, failure, interruption, conditional undo and persistence.
+- [x] Verify fullscreen, everyday, ambient and gaming behavior with
+      synthetic clients. Measure runtime and stack CPU and memory separately.
+- [x] Exercise local staging, update, user preferences, rollback and opt-in
+      recovery. Keep the configuration and experimental release outside the
+      checkout.
+- [ ] Complete physical interaction and artistic review with the owner.
+- [ ] Extend display, disabled-capture, accessibility and i18n coverage.
+- [ ] Validate compatible hardware, lock, login, peripherals and real games
+      separately, with the necessary authorization.
+- [ ] Test a clean Arch install and review licensing for external distribution.
+
+See the [technical gate](audit/private-beta-candidate.md) and
+[Fish staging commands](development/beta-stage.md).

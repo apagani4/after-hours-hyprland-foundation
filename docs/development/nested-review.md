@@ -15,7 +15,10 @@ sockets. Sorting signatures or linking sockets is unsafe.
 ```
 
 The runner stops the command and compositor groups on exit. Interrupt with
-Ctrl-C. The private D-Bus ends with the runner and does not search the host's
+Ctrl-C. The compositor and command leader also have a Linux parent-death
+signal. `python3 tests/fixtures/nested_lifetime_review.py` verifies abrupt
+supervisor exit without sending input or modifying the parent compositor.
+The private D-Bus ends with the runner and does not search the host's
 service activation directories. Its system bus address points nowhere.
 The printed scratch path contains logs for local diagnosis only. Keep the
 persistent evidence separately, after inspection. Use isolated profiles for

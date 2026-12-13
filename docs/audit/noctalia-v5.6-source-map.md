@@ -38,6 +38,29 @@ focused capsule tests were then enabled and passed.
 | Panel focus | `src/shell/panel/panel_manager.cpp` | Owns keyboard focus modes and attached/floating panel lifecycle. |
 | Group contextual action | `src/shell/bar/widget.cpp`, `Widget::installGestureHandlers` | Patch 0002 gives a capsule group one explicit primary panel action while reusing the bar callback and `PanelManager`. |
 
+## Private beta boundary
+
+The [audited private release](private-beta-candidate.md) now replays ten
+patches on the same tag. The official package remains separately registered.
+
+| Area | Source | Current boundary |
+| --- | --- | --- |
+| Dock search, app and window identity | `src/shell/dock/dock.cpp`, `dock_context_menu.cpp` | Native app IDs and compositor identities. The popup revalidates the handle and exact ID before acting. |
+| Image lifetime | `src/capture/toplevel_thumbnail_capture.cpp`, `dock_context_menu.cpp` | Capture one outstanding request for the active page, at up to 512×320 per successful image. Closing or paging releases the queue and textures. |
+| Overview | After Hours `workspace-model.luau` and `spatial_overview.luau` | Read live Hyprland layout when open. Work in logical coordinates, including the output transform. Guard exact client operations inside the compositor's Lua evaluation. |
+| MPRIS data | `src/dbus/mpris/mpris_service.cpp` and `src/scripting/luau_host.cpp` | Native service owns player discovery and transport. Patch 0009 makes the current player's capability flags available to the plugin so controls can show unsupported states. |
+| Window selection feedback | `src/shell/switcher/window_switcher_tile.cpp` | Patch 0010 adjusts gallery hover and selection styling while retaining the window switcher's native behavior. |
+| General settings | `src/config/config_service.cpp`, `src/shell/panel/panel_manager.cpp` | Settings owns preferences; Studio submits native configuration commands and journals only its own intended operations. |
+
+Noctalia owns session audio controls, MPRIS discovery, tray, notifications,
+clipboard, wallpaper and native panels during the experimental session.
+PipeWire, WirePlumber and application MPRIS publishers remain separate
+providers. Brightness, network, Bluetooth, energy and lock actions exposed
+by the runtime still depend on the target system and its authorization.
+The experimental supervisor only stops services declared in verified local
+ownership records. Registered recovery services and the existing desktop
+are preserved when launching inside a child compositor.
+
 ## Concrete limitation selected for investigation
 
 `BarConfig::capsuleThickness` is a single bar-level fraction. In

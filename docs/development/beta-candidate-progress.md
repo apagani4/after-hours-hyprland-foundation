@@ -87,6 +87,54 @@ the previous mode with the saved favorites and widgets intact. The journal
 checks the current effective value before undo. Native IPC can materialize
 an override for a previously inherited value. It has no reset-key operation.
 
-Next, stage install/update/rollback in an isolated prefix. Evaluate
-applications with session-only settings, run audio/media and fullscreen
-regressions, and record the remaining beta gates.
+Studio recovery commit `f439a24`. The real application of twenty changes
+combined Paper colors, Observatory wallpaper and the left dock. A later
+draft alignment fix holds the navigation row in place when a draft appears.
+Commit `a7626ac` adds local staging. The clean stage/update/rollback test
+passed from `a7626ac` with the eight-patch runtime to `bfb9f0b` with the
+ten-patch runtime. It retained favorites, widget layout, and dock size.
+
+The ten-patch build from `a5444b9` passed 207/207 Meson tests. Runtime
+SHA-256 `2f1c691eaf507cf27835d6a40235ea16e65e92812e94e9d8dfd80317a131cbba`.
+The media controls use the mirrored MPRIS capabilities and tick once per
+second only while open. The isolated test showed encoded local artwork and
+proved pause/next over the bus. Gallery pointer/keyboard, stale-client and
+multi-output checks passed on release 10. The isolated PipeWire graph
+proved output volume and a default-device change. Clipboard, notification
+and fullscreen test passed on release 10 as well.
+
+Commit `40a54e7` adds per-launch Kitty and Alacritty colors. Verified with
+simultaneous Paper and Viaduct terminals, using the same synthetic archive.
+The host templates' service-wide Kitty signal and GTK preference writes
+remain outside the session integration.
+
+## Final candidate checkpoint
+
+The UI revision `5e8cf05` and release 10 passed the full isolated review.
+The prior staged release with eight patches was the update and rollback
+control. The ten-patch release opened Guide and Overview from the packaged
+bar through actual input. Live Settings, Clipboard and Studio routes passed.
+Matched CPU, RSS and PSS samples include idle, occupied, overview,
+fullscreen and multimedia. A second sampler covers gallery capture.
+
+The retried Overview close test passed in a dedicated session. Studio's
+interrupted apply and three-category draft ran again on release 10.
+Ambient Instrument rendered both modes and returned to idle. Haruna played
+a local test file and received the MPRIS pause. Its video decode warning
+still appears in the isolated player. The synthetic MPRIS test covers
+capability changes and artwork independently. Guide's shorter Spanish
+launch label fits at 960×540 with 115% text and high contrast.
+
+Interrupted test runs left two isolated compositors. Their PID, ownership,
+private root and all three listening sockets were checked before teardown.
+The review supervisor now gives direct children a Linux parent-death signal.
+A pidfd-based test killed the verified supervisor and observed the child's
+exit. Final session recovery again passed all nine decoration values,
+runtime crash, supervisor interruption, stale PID and digest rejection and
+preservation of later edits and the official registration.
+
+Continue from the [candidate audit](../audit/private-beta-candidate.md).
+The remaining product gates are physical acceptance, capture-disabled
+review, assistive technology, target hardware and a clean second platform.
+Keep historic evidence, the official runtime and the previous staged
+release available. The owner's independent review is still pending.

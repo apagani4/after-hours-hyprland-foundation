@@ -1,0 +1,55 @@
+# Private beta technical review
+
+The local candidate combines Noctalia v5.6.0 with patches 0001–0010
+and leaves the official CachyOS runtime and historical shell available.
+Verified on CachyOS x86-64, Hyprland 0.57.2 and Aquamarine 0.16.0.
+The [development log](../development/beta-candidate-progress.md) preserves
+the initial state and the evidence chain.
+
+| Area | Quality | Evidence and limits |
+| --- | --- | --- |
+| A · Build and test boundary | Functional | Clean pinned replay. 207 of 207 Meson tests. Independently checked private display, command socket, event socket, bus, output and client identity. |
+| B · Daily use and dock | Functional | Guide to actual apps. Launcher search, native app identity, grouped windows, real thumbnail pagination, exact window action, keyboard, Escape and click outside. Other compositors and capture absence need deliberate review. |
+| C · Overview | Functional | Window geometry and workspace changes observed on landscape and rotated fractional outputs. Activation, movement, close and empty workspaces tested. Overview shows geometry and metadata. Thumbnails belong to the separate on-demand gallery. |
+| D/E · Visual treatment and Studio | Functional | Stable draft controls, independent palette, wallpaper and dock changes, real application and durable undo record. The isolated test interrupted Apply before the second write and recovered. Native same-value ownership and inherited-scope sharp edges remain. |
+| F · Application integration | Functional for supported terminals | New Kitty and Alacritty launches from Guide can opt in to the active custom palette. Other apps keep their native appearance. Existing windows keep their own colors. |
+| G · Services | Functional within the tested boundary | Private notification and clipboard calls, two dummy PipeWire sinks, real Haruna on a local clip and synthetic MPRIS artwork, capability and empty states. Lock, logout, hardware audio and portal permissions need owner-led testing. |
+| H · Stability and fullscreen | Functional in nested review | Tested runtime/supervisor interruption, per-output fullscreen and widget modes. Three 6 s samples per measured phase. CPU, RSS and PSS refer to the nested setup. GPU, frame times and games are outside these results. |
+| I · Access and locale | Experimental | Spanish Guide at 960×540 with high contrast, 115% text and animations off. Visible Tab focus and Escape. Studio at 931×511. Remaining translation and assistive-technology coverage is open. |
+| J · Private staging | Functional locally | Dry-run, clean launch, update, user preferences, failed activation with running session, rollback and verified restore. Local compatibility matrix in [the staging procedure](../development/beta-stage.md). |
+| K · Private beta | Candidate | Suitable for opt-in technical review on the validated platform. Physical interaction, artistic acceptance, licensing for wider distribution and a clean second machine remain open. |
+
+## Defects and disposition
+
+- Critical · Nested tests could inherit the wrong identity. The current runner
+  verifies socket ownership and distinguishes verified synthetic clients.
+  Stale target tests fail closed. Runtime recovery also checks process identity.
+- High · Interrupted Studio apply could leave mismatched theme settings.
+  The intent journal now records its writes and offers recovery. Recovery is
+  conditional on the values that are still present. Noctalia's config IPC
+  materializes an override when the prior value was inherited.
+- High · The installed runtime cannot be identified by a build directory
+  name. An executable digest, checked source replay, patch series and
+  asset manifest now accompany the release.
+- Medium · The dock once gave competing focus cues. Current selection has
+  a thinner outline and compositor focus has a text label. Paged captures
+  have a bounded queue and are discarded on page change and dismissal.
+- Medium · The upstream golden file emitted five different decimal strings
+  with toml++ 3.5. Patch 0008 verifies the expected bytes for that library and
+  checks the original numeric data independently.
+- Medium · Guide and Studio ran out of space on small outputs. Compact
+  controls, stable alignment and a shorter Spanish action label were checked
+  again on real outputs. Keyboard semantics and long translations still
+  need broader coverage.
+
+## Continuation
+
+1. Review the staged candidate manually with the owner on the local platform.
+   Record physical keyboard and pointer feedback separately from nested fixtures.
+2. Test the capture-disabled path, long-text/localization edge cases, screen
+   readers and unusual output changes in isolation.
+3. Validate PipeWire devices, portal sharing, suspend/resume and locking with
+   the necessary permission. Keep fullscreen synthetic evidence separate
+   from any later gaming review.
+4. Rebuild and stage on clean Arch. Review a project-wide license and
+   distributable dependency notices before any external distribution.
