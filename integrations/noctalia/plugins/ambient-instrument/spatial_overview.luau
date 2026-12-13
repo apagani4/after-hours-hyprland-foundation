@@ -113,6 +113,9 @@ function refreshOverview()
       if snapshot == nil or snapshot ~= state.snapshot or not state.view then
         state.snapshot = snapshot
         state.view = snapshot and readSnapshot(snapshot) or nil
+        if state.view and not state.view.monitors[state.viewportMonitor] and state.view.host then
+          state.viewportMonitor = state.view.host.name
+        end
         state.fetchError = not state.view and "Workspace information is unavailable." or nil
         render()
       end
@@ -292,7 +295,10 @@ local function details(workspace, wide, mapWidth, mapHeight)
 end
 
 function render()
-  local host = state.view and state.view.host
+  -- Follow live focus in the map, but keep the dimensions of the output
+  -- that opened this panel. Moving focus to another display must not move
+  -- the action row underneath the pointer.
+  local host = state.view and state.view.monitors[state.viewportMonitor]
   local bounds = model.monitorBounds(host)
   local width = math.min(920, (bounds and bounds.w or 900) - 30)
   local height = bounds and bounds.h or 768
@@ -370,6 +376,7 @@ function onOpen()
   state.open = true
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
+  state.viewportMonitor = nil
   state.pending, state.actionPending, state.refreshAgain = false, false, false
   state.snapshot = nil
   -- The event stream does not report every floating move or resize.
