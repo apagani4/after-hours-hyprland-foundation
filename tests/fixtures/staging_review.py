@@ -24,6 +24,10 @@ def main():
     pre = root / "data/after-hours/private-beta"
     profile = root / "state/after-hours/private-beta-session"
 
+    def build_revision(build):
+        manifest = json.loads((Path(build) / "after-hours-manifest.json").read_text())
+        return manifest["after_hours"]
+
     def stage_cmd(*args, fail=False):
         inspect()
         p = sp.run(["./scripts/beta-stage.py", *args], text=True, capture_output=True, timeout=30)
@@ -53,9 +57,10 @@ def main():
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
         session.verify_shutdown()
 
-    stage_cmd("plan", "--build", old, "--revision", "a7626ac")
+    old_revision = build_revision(old)
+    stage_cmd("plan", "--build", old, "--revision", old_revision)
     check(not pre.exists() and not profile.exists(), "Dry-run wrote user files")
-    initial = stage(old, "a7626ac")
+    initial = stage(old, old_revision)
     candidate = stage(new, revision)
     stage_cmd("activate", initial.name)
     s = start(initial)

@@ -25,6 +25,10 @@ def main():
     profile = root / "state/after-hours/private-beta-session"
     script = "./scripts/beta-stage.py"
 
+    def build_revision(build):
+        manifest = json.loads((Path(build) / "after-hours-manifest.json").read_text())
+        return manifest["after_hours"]
+
     def stage(*args, fail=False):
         inspect()
         p = sp.run([script, *args], text=True, capture_output=True, timeout=40)
@@ -67,7 +71,7 @@ def main():
         check(decoration() == before, "Compositor treatment not restored")
 
     # Reproduce the original dependency using its actual archived launcher.
-    old = select_release(baseline, "6c22797")
+    old = select_release(baseline, build_revision(baseline))
     pid, master = fish_terminal(script, "start", "--foreground")
     try:
         runtime_ready(old)
