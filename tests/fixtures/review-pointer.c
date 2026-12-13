@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
+#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -75,19 +76,27 @@ int main(int argc, char **argv)
 {
     const char *runtime = getenv("XDG_RUNTIME_DIR");
     const char *display_name = getenv("WAYLAND_DISPLAY");
+    const char *review = getenv("AH_REVIEW_RUNTIME");
+    const char *expected = getenv("AH_REVIEW_PID");
     char socket[PATH_MAX];
     struct stat info;
 
     /* Accept only the disposable compositor's local socket. */
-    if ((argc != 5 && argc != 2) || !runtime || strncmp(runtime, "/tmp/ah-review.", 15) != 0 ||
+    if ((argc != 5 && argc != 2) || !review || !expected || !runtime || strcmp(runtime, review) ||
+        strncmp(runtime, "/tmp/ah-review.", 15) != 0 || strlen(runtime) != 21 ||
+        strchr(runtime + 15, '/') || getenv("WAYLAND_SOCKET") ||
         !display_name || strncmp(display_name, "wayland-", 8) != 0 ||
         strchr(display_name, '/') ||
         snprintf(socket, sizeof socket, "%s/%s", runtime, display_name) >= (int)sizeof socket ||
         lstat(socket, &info) != 0 || !S_ISSOCK(info.st_mode) || info.st_uid != getuid())
         return EXIT_FAILURE;
 
-    unsigned long coordinates[4];
-    for (int i = 0; i < argc - 1; ++i) {
+    /* A motion changes hover and may move a dock. Button actions never
+       move it implicitly. The caller must recheck the new target first. */
+    const unsigned button = argc == 2 && !strcmp(argv[1], "left") ? BTN_LEFT
+        : argc == 2 && !strcmp(argv[1], "right") ? BTN_RIGHT : 0;
+    unsigned long coordinates[4] = {0};
+    for (int i = 0; !button && i < argc - 1; ++i) {
         char *end;
         coordinates[i] = strtoul(argv[i + 1], &end, 10);
         if (end == argv[i + 1] || *end != '\0' || coordinates[i] > 32768)
@@ -99,6 +108,13 @@ int main(int argc, char **argv)
     struct wl_display *display = wl_display_connect(socket);
     if (!display)
         return EXIT_FAILURE;
+    struct ucred owner;
+    socklen_t len = sizeof owner;
+    if (getsockopt(wl_display_get_fd(display), SOL_SOCKET, SO_PEERCRED, &owner, &len) ||
+        owner.uid != getuid() || owner.pid != strtol(expected, NULL, 10)) {
+        wl_display_disconnect(display);
+        return EXIT_FAILURE;
+    }
     struct wl_registry *registry = wl_display_get_registry(display);
     const struct wl_registry_listener listener = { global, removed };
     wl_registry_add_listener(registry, &listener, NULL);
@@ -108,7 +124,7 @@ int main(int argc, char **argv)
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     uint32_t ms = (uint32_t)(now.tv_sec * 1000UL + now.tv_nsec / 1000000);
-    if (argc == 2) {
+    if (argc == 2 && !button) {
         int result = send_keys(display, ms, coordinates[0]);
         wl_display_disconnect(display);
         return result;
@@ -117,16 +133,18 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     struct zwlr_virtual_pointer_v1 *pointer =
         zwlr_virtual_pointer_manager_v1_create_virtual_pointer(manager, NULL);
-    zwlr_virtual_pointer_v1_motion_absolute(pointer, ms, coordinates[0],
-        coordinates[1], coordinates[2], coordinates[3]);
-    zwlr_virtual_pointer_v1_frame(pointer);
-    if (wl_display_roundtrip(display) < 0)
-        return EXIT_FAILURE;
-    zwlr_virtual_pointer_v1_button(pointer, ms, BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
-    zwlr_virtual_pointer_v1_frame(pointer);
-    zwlr_virtual_pointer_v1_button(pointer, ms + 1, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+    if (button) {
+        zwlr_virtual_pointer_v1_button(pointer, ms, button, WL_POINTER_BUTTON_STATE_PRESSED);
+        zwlr_virtual_pointer_v1_frame(pointer);
+        zwlr_virtual_pointer_v1_button(pointer, ms + 1, button, WL_POINTER_BUTTON_STATE_RELEASED);
+    } else {
+        zwlr_virtual_pointer_v1_motion_absolute(pointer, ms, coordinates[0],
+            coordinates[1], coordinates[2], coordinates[3]);
+    }
     zwlr_virtual_pointer_v1_frame(pointer);
     int result = wl_display_roundtrip(display);
+    zwlr_virtual_pointer_v1_destroy(pointer);
+    wl_display_roundtrip(display);
     wl_display_disconnect(display);
     return result < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

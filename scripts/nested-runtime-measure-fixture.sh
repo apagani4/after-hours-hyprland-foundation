@@ -11,6 +11,7 @@ runtime_dev_root=${3:-}
 [[ -x "$runtime" && -n "$output" && -n "$runtime_dev_root" ]] || exit 2
 
 export AFTER_HOURS_NOCTALIA_RUNTIME_DEV_ROOT="$runtime_dev_root"
+python3 "$AH_REVIEW_REPO/tests/fixtures/nested_session.py" --verify
 mkdir -p "$(dirname -- "$output")"
 noctalia_pid=
 cleanup() {
@@ -48,9 +49,11 @@ sample_phase() {
 }
 
 sample_phase idle
+python3 "$AH_REVIEW_REPO/tests/fixtures/nested_session.py" --verify
 "$runtime" msg panel-toggle 'after-hours/ambient-instrument:spatial_overview' >/dev/null
 sleep 1
 sample_phase overview_open
+python3 "$AH_REVIEW_REPO/tests/fixtures/nested_session.py" --verify
 "$runtime" msg panel-toggle 'after-hours/ambient-instrument:spatial_overview' >/dev/null
 sleep 1
 sample_phase overview_closed

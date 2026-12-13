@@ -43,7 +43,8 @@ runtime_path=${1:-${AFTER_HOURS_NOCTALIA_RUNTIME:-}}
     exit 3
 }
 
-version=$($runtime_path --version 2>/dev/null | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1 || true)
+python3 "$repo_dir/tests/fixtures/nested_session.py" --verify
+version=$("$runtime_path" --version 2>/dev/null | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1 || true)
 case "$version" in
     5.6.*) ;;
     *) echo "Unsupported nested runtime version: ${version:-unknown}" >&2; exit 3 ;;
@@ -75,6 +76,7 @@ toml_quote() {
     printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
     printf '[plugin_settings."after-hours/ambient-instrument"]\n'
     printf 'asset_root = %s\n\n' "$(toml_quote "$asset_root")"
+    printf '[shell]\noffline_mode = true\n\n'
     printf '[notification]\n'
     printf 'enable_daemon = false\n\n'
     printf '[desktop_widgets]\n'

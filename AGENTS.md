@@ -141,11 +141,13 @@ host snapshots. Local commits are allowed; remote publication is not.
 - For Hyprland 0.57 nested reviews, use `scripts/nested-review.sh` (or an
   equivalent harness) with a short disposable `/tmp/ah-review.XXXXXX` state
   root, an absolute parent Wayland socket, direct Hyprland execution and a
-  private D-Bus session. On this host the parent runtime is needed only for
-  Aquamarine's Wayland transport; XDG config/state/data/cache, compositor
-  identity and IPC actions remain child-scoped. Verify the exact child
-  signature and IPC directory before every operation. Never symlink sockets or
-  mutate the personal compositor to work around startup limitations.
+  private D-Bus session without host service activation. Only Aquamarine
+  receives the absolute parent Wayland socket. Keep XDG_RUNTIME_DIR, XDG
+  config/state/data/cache and both IPC sockets in the private tree. Verify
+  the compositor lock, signature and socket peer identities before input
+  or mutations. Never link to the host sockets or discover a target by
+  sorting compositor instances. Separate pointer motion from clicks and
+  recheck the target after hover, magnification, focus or layout changes.
 - Capture only isolated synthetic or explicitly authorized content. Do not
   manipulate personal browser profiles or attempt automatic window recovery.
 

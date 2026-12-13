@@ -1,0 +1,54 @@
+# Private Alpha to Beta Candidate
+
+This log records the last verified state and the next executable check. Use
+the owner's external development brief and AGENTS.md when resuming. Keep
+local reports, session data, screenshots and build trees outside Git.
+
+## Starting point
+
+The clean experimental worktree started at `09b512a`. Historical main remains
+at `d2a7b37`. Noctalia 5.6.0 is opt-in. The registered release matches the
+recorded SHA-256 `f60e8f205ae51e271a84c49198bc580e5271f5c2d04fd948492b979698b44863`.
+The clean upstream checkout and the seven-patch source both point at
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`. The two persistent header
+fingerprints and working diff match the previous build record. Keep the
+official package, experimental registration, historical shell and recovery
+services separate. The Quickshell/Qt mismatch remains open.
+
+Earlier evidence includes the metadata overview and Guide at 931×1040,
+Studio's clipped footer at 931×511, a real multi-page gallery, and
+Viaduct/Paper with applications. These are comparison points only. The last
+fixture exercised dispatchers directly rather than the plugin's input path.
+The existing harness takes the last sorted signature and inherits the host
+runtime directory. Do not send input or mutations through that discovery path.
+
+## Work queue and handoff
+
+| Priority | Scope | Validation required |
+|---|---|---|
+| A | Runtime provenance, upstream golden, isolated test harness | Reapply every patch, compare against clean build, verify socket owners, child-only clients, input and outputs |
+| B, C | Everyday use, dock gallery, workspace navigation | Real selection, focus, cancellation, safe actions and geometry across outputs |
+| D, E, I | Visual review, Guide, Studio and accessibility | Adaptation, keyboard, applied vs draft, recovery, no lost preferences |
+| F, G | Application integration, services and media | Isolated app profiles, dark/light, MPRIS lifecycle, service ownership |
+| H | Stability and resource use | Repeated measurements, hotplug and fullscreen, recovery |
+| J, K | Local staging, update, rollback, private beta assessment | Clean isolated journey, release evidence, checks, product gaps and handoff |
+
+## A · current checkpoint
+
+Last stable project commit `09b512a`. The seven-patch replay matches the
+previous release diff. The clean tag reproduces the same five shorter
+decimal strings with toml++ 3.5.1 as the previous build. All 158 lines
+decode identically in an independent TOML parser. Test-only 0008 pins both
+the exact 3.5 spellings and the original decoded values. Release rebuild
+with tests enabled is running in the external beta-candidate build tree.
+
+The private runtime root and no-activation D-Bus passed boot, child socket
+peer checks and a three-client baseline including address-specific focus
+and close. Two virtual outputs, negative origin, transform 1 and scale 1.25
+worked. Next, run the complete suite and verify patch/artifact provenance.
+Negative checks rejected a wrong signature, bus, display, XDG state root,
+socket PID and stale click. A rotated fractional output yielded a real
+2560×1440 image. See [the review procedure](nested-review.md).
+Before launching the real session helper under test, scope its global
+process handling to prevent cross-session changes. The first baseline
+still uses the legacy fixture, with wallpaper off and IPC panel opens.
