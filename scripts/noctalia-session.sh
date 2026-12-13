@@ -142,6 +142,7 @@ case "$behavior_mode" in
 esac
 
 source "$repo_dir/scripts/noctalia-assets.sh"
+source "$repo_dir/scripts/desktop-roles.sh"
 
 session_guard() {
     python3 "$repo_dir/scripts/session-guard.py" "$1" "$state_root" "${@:2}"
@@ -222,6 +223,8 @@ with_xdg() {
     export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}:$data_dirs"
     export NOCTALIA_APP_ASSETS_DIR="$runtime_assets_dir"
     export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
+    export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+    export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else
@@ -302,33 +305,17 @@ ensure_seed() {
     for palette in "$repo_dir"/integrations/noctalia/palettes/*.json; do
         atomic_copy "$palette" "$config_root/palettes/$(basename -- "$palette")"
     done
-}
-
-desktop_id_available() {
-    local id=$1 data_dir
-    local -a data_dirs=()
-    data_dirs+=("${XDG_DATA_HOME:-$HOME/.local/share}")
-    IFS=: read -r -a data_dirs_from_env <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-    data_dirs+=("${data_dirs_from_env[@]}")
-    for data_dir in "${data_dirs[@]}"; do
-        [[ -f "$data_dir/applications/$id.desktop" ]] && return 0
+    mkdir -p "$data_home/applications"
+    local entry
+    for entry in "$repo_dir"/integrations/noctalia/applications/*.desktop; do
+        atomic_copy "$entry" "$data_home/applications/$(basename -- "$entry")"
     done
-    return 1
 }
 
 default_favorite_ids() {
-    local id
-    # Keep the first installed item from each everyday role. The list is
-    # resolved from desktop entries, so a missing browser or file manager does
-    # not become a dead placeholder in the portable configuration.
-    for id in kitty Alacritty org.kde.konsole; do
-        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
-    done
-    for id in org.kde.dolphin org.gnome.Nautilus thunar Thunar pcmanfm; do
-        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
-    done
-    for id in firefox brave-browser chromium org.chromium.Chromium; do
-        if desktop_id_available "$id"; then printf '%s\n' "$id"; break; fi
+    local role
+    for role in terminal files browser; do
+        desktop_role_id "$role" || continue
     done
 }
 

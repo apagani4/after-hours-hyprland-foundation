@@ -104,9 +104,8 @@ keyboard_focus = "on_demand"
 [[panel]]
 id = "guide_panel"
 entry = "guide_panel.luau"
-width = 680
-height = "content"
-max_height = 470
+width = 560
+height = 484
 placement = "floating"
 position = "center"
 open_near_click = false

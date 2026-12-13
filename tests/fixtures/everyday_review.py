@@ -1,0 +1,93 @@
+"""Verify daily entry points from a freshly seeded Viaduct desktop."""
+from pathlib import Path
+import subprocess as sp
+import sys
+import time
+
+from review import Input, capture, check, inspect, mutate, outputs, read
+from review_apps import prepare
+from review_session import Session
+from spatial_review import until
+
+
+def main():
+    exe, binary, evidence = sys.argv[1:]
+    evidence = Path(evidence)
+    evidence.mkdir(parents=True, exist_ok=True)
+    s = Session(exe)
+    inp = Input(binary)
+    outputs((1366, 768, 1, 0, 0, 0))
+    prepare()
+    s.start("--theme", "viaduct")
+    guide_id = "after-hours/ambient-instrument:guide_panel"
+
+    def click(x, y):
+        inp.move(x, y)
+        inp.click()
+        time.sleep(.36)
+
+    def shown(panel_id):
+        until(lambda: s.status()["activePanelId"] == panel_id, "Expected " + panel_id)
+
+    def guide():
+        click(1285, 31)
+        shown(guide_id)
+
+    def cancel():
+        inp.key(1)
+        until(lambda: not s.status()["panelOpen"], "Panel did not close with Escape")
+
+    try:
+        # Descriptions are read from the actual fixture compositor, including
+        # modifiers and named actions. No key is sent to any other compositor.
+        mutate("eval", 'hl.bind("ALT + F4", hl.dsp.window.close(), {description="Close the focused window"})')
+        mutate("eval", 'hl.bind("SUPER + 2", hl.dsp.focus({workspace=2}), {description="Go to workspace 2"})')
+        mutate("eval", 'hl.bind("SUPER + SHIFT + 2", hl.dsp.window.move({workspace=2}),'
+               ' {description="Move window to workspace 2"})')
+        capture(evidence / "01-desktop.png")
+        guide()
+        capture(evidence / "02-guide-apps.png")
+        click(685, 242)
+        capture(evidence / "03-guide-keys.png")
+        click(468, 242)
+        click(535, 319)
+        shown("launcher")
+        for code in (33, 23, 19, 18, 33, 24, 45):  # firefox
+            inp.key(code)
+        time.sleep(.47)
+        capture(evidence / "04-launcher-search.png")
+        inp.key(28)
+        until(lambda: any(c["class"] == "firefox" for c in inspect()[1]), "Launcher did not open the isolated browser")
+        guide()
+        click(498, 378)
+        until(lambda: any(c["class"] == "kitty" for c in inspect()[1]), "Guide did not open Terminal")
+        guide()
+        click(498, 437)
+        until(lambda: any(c["class"] == "org.kde.dolphin" for c in inspect()[1]), "Guide did not open Files")
+        capture(evidence / "05-applications.png")
+        guide()
+        click(618, 242)
+        capture(evidence / "06-guide-system.png")
+        click(493, 319)
+        shown("control-center")
+        capture(evidence / "07-audio.png")
+        cancel()
+        guide()
+        click(618, 242)
+        click(493, 378)
+        shown("control-center")
+        capture(evidence / "08-notifications.png")
+        cancel()
+        guide()
+        click(538, 242)
+        click(501, 319)
+        shown("after-hours/ambient-instrument:spatial_overview")
+        cancel()
+        check({c["class"] for c in inspect()[1]} == {"kitty", "firefox", "org.kde.dolphin"}, "Unexpected application")
+        print("PASS Guide route via pointer, shortcuts, launcher search via keyboard, Terminal, Files, Audio, Notifications, Overview")
+    finally:
+        s.stop()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Overview
+Name[es]=Vista de escritorios
+Icon=view-grid
+Exec=noctalia msg panel-toggle after-hours/ambient-instrument:spatial_overview
+Terminal=false
+Categories=Utility;

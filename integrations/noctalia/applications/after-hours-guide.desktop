@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=After Hours Guide
+Name[es]=Guía de After Hours
+Icon=help-browser
+Exec=noctalia msg panel-toggle after-hours/ambient-instrument:guide_panel
+Terminal=false
+Categories=Utility;

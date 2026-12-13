@@ -35,13 +35,13 @@ if command -v lua >/dev/null; then
   (cd "$repo_dir" && lua tests/workspace-model.lua)
 fi
 ! rg -q '"focuswindow"|"closewindow"' "$plugin_dir/spatial_overview.luau" "$plugin_dir/guide_panel.luau"
-rg -q 'field guide' "$plugin_dir/guide_panel.luau"
+rg -q 'guide\.' "$plugin_dir/guide_panel.luau"
 rg -q 'settings-open' "$plugin_dir/guide_panel.luau"
-rg -q 'panel-toggle.*launcher' "$plugin_dir/guide_panel.luau"
+rg -q 'panelRoute\("launcher"\)' "$plugin_dir/guide_panel.luau"
 rg -q 'workspace-switch.*next' "$plugin_dir/guide_panel.luau"
 rg -q 'spatial_overview' "$plugin_dir/guide_panel.luau"
 ! rg -q 'view-grid' "$plugin_dir/guide_panel.luau"
-rg -F -q '"noctalia", "msg", "window-switcher" })' "$plugin_dir/guide_panel.luau"
+rg -F -q 'ipc("window-switcher")' "$plugin_dir/guide_panel.luau"
 if rg -F -q '"window-switcher", "open"' "$plugin_dir/guide_panel.luau"; then
   printf 'Field guide uses the unsupported window-switcher open argument.\n' >&2
   exit 1

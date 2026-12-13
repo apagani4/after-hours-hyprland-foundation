@@ -1,185 +1,178 @@
--- After Hours field guide for everyday desktop use.
---
--- This surface is a route map for real Noctalia and Hyprland actions. It does
--- not duplicate Settings, store preferences, or execute user-provided text.
--- Every launched command below is a fixed, reviewed argument list.
+local page, bindings, message = 1, nil, nil
+local opening = 0
 
-local statusText = ""
-
-local function safe(value, fallback)
-  if value == nil or tostring(value) == "" then return fallback or "—" end
-  return tostring(value)
+local function tr(key)
+  return noctalia.tr("guide." .. key)
 end
 
-local function closeAndRun(label, argv)
+local function fail(key)
+  message = tr(key)
+  render()
+end
+
+local function ipc(...)
+  local args = { "noctalia", "msg", ... }
   panel.close()
-  noctalia.runAsync(argv, function(result)
+  if not noctalia.runAsync(args, function(result)
+    if result.exitCode ~= 0 then noctalia.notify(tr("title"), tr("unavailable")) end
+  end) then
+    noctalia.notify(tr("title"), tr("unavailable"))
+  end
+end
+
+local function launch(role)
+  local helper = noctalia.getenv("AFTER_HOURS_OPEN_ROLE")
+  if not helper or helper == "" then fail("unavailable"); return end
+  if not noctalia.runAsync({ helper, role }, function(result)
     if result.exitCode ~= 0 then
-      noctalia.notify("After Hours", label .. " is not available in this session.")
+      fail("app_missing")
+    else
+      panel.close()
     end
-  end)
+  end) then fail("app_missing") end
 end
 
-function openLauncher()
-  closeAndRun("Launcher", { "noctalia", "msg", "panel-toggle", "launcher" })
+local function panelRoute(id)
+  noctalia.togglePanel(id)
 end
 
-function openTerminal()
-  closeAndRun("Terminal", { "kitty" })
+local function action(title, description, glyph, activate, enabled)
+  return { title = title, description = description, glyph = glyph, activate = activate, enabled = enabled ~= false }
 end
 
-function openFiles()
-  closeAndRun("Files", { "dolphin" })
+local function actionsFor(index)
+  if index == 1 then
+    return {
+      action("launcher", "launcher_tip", "search", function() panelRoute("launcher") end),
+      action("terminal", "terminal_tip", "terminal-2", function() launch("terminal") end),
+      action("files", "files_tip", "folders", function() launch("files") end),
+      action("browser", "browser_tip", "world", function() launch("browser") end),
+    }
+  elseif index == 2 then
+    return {
+      action("overview", "overview_tip", "layout-grid", function()
+        panelRoute("after-hours/ambient-instrument:spatial_overview")
+      end),
+      action("switch", "switch_tip", "app-window", function() ipc("window-switcher") end),
+      action("previous", "previous_tip", "arrow-left", function() ipc("workspace-switch", "previous") end),
+      action("next", "next_tip", "arrow-right", function() ipc("workspace-switch", "next") end),
+    }
+  end
+  return {
+    action("audio", "audio_tip", "volume", function() ipc("panel-toggle", "control-center", "audio") end),
+    action("notifications", "notifications_tip", "bell", function() ipc("panel-toggle", "control-center", "notifications") end),
+    action("clipboard", "clipboard_tip", "clipboard", function() panelRoute("clipboard") end,
+      noctalia.getSetting("shell.clipboard_enabled") == true),
+    action("settings", "settings_tip", "settings", function() ipc("settings-open") end),
+    action("studio", "studio_tip", "palette", function() panelRoute("after-hours/ambient-instrument:theme_picker_panel") end),
+  }
 end
 
-function openBrowser()
-  closeAndRun("Browser", { "firefox" })
+local function row(item)
+  local detail = item.enabled and tr(item.description) or tr("disabled")
+  return ui.row({ gap = 13, align = "center", paddingV = 4 }, {
+    ui.button({ key = "guide:" .. item.title, text = tr(item.title), glyph = item.glyph, width = 193,
+      contentAlign = "start", controlSize = "md",
+      variant = "ghost", enabled = item.enabled, onClick = item.activate }),
+    ui.label({ text = detail, fontSize = 12, color = "on_surface_variant", flexGrow = 1,
+      maxWidth = 260, maxLines = 2 }),
+  })
 end
 
-function openAudio()
-  closeAndRun("Audio", { "noctalia", "msg", "panel-toggle", "control-center", "audio" })
+local modifiers = { {64, "Super"}, {4, "Ctrl"}, {8, "Alt"}, {1, "Shift"},
+  {2, "Caps Lock"}, {16, "Num Lock"}, {32, "Mod3"}, {128, "Mod5"} }
+
+local known = { close = "key_close", cycle_next = "key_cycle", fullscreen = "key_fullscreen",
+  focus = "key_focus", move = "key_move", float = "key_float" }
+
+local function chord(bind)
+  local parts = {}
+  local mask = tonumber(bind.modmask) or 0
+  for _, modifier in ipairs(modifiers) do
+    if bit32.band(mask, modifier[1]) ~= 0 then table.insert(parts, modifier[2]) end
+  end
+  local key = bind.key
+  if not key or key == "" then
+    local code = tonumber(bind.keycode)
+    if not code or code <= 0 then return nil end
+    key = tr("key_code") .. " " .. code
+  end
+  table.insert(parts, key)
+  return table.concat(parts, " + ")
 end
 
-function openNotifications()
-  closeAndRun("Notifications", { "noctalia", "msg", "panel-toggle", "control-center", "notifications" })
+local function parseBindings(binds)
+  local result = {}
+  for _, bind in ipairs(binds) do
+    local command = type(bind.dispatcher) == "string" and bind.dispatcher:match("^HL%.Dispatcher%(([%w_]+)%)$")
+    local name = bind.description
+    if not name or name == "" then name = command and known[command] and tr(known[command]) end
+    local key = not bind.mouse and not bind.catch_all and chord(bind)
+    if name and key and #result < 100 then
+      if bind.submap and bind.submap ~= "" then name = name .. " · " .. bind.submap end
+      table.insert(result, { name = name, key = key })
+    end
+  end
+  return result
 end
 
-function openClipboard()
-  closeAndRun("Clipboard", { "noctalia", "msg", "panel-toggle", "clipboard" })
-end
-
-function openSettings()
-  closeAndRun("Settings", { "noctalia", "msg", "settings-open" })
-end
-
-function openStudio()
-  panel.close()
-  noctalia.togglePanel("after-hours/ambient-instrument:theme_picker_panel")
-end
-
-function nextWorkspace()
-  closeAndRun("Next workspace", { "noctalia", "msg", "workspace-switch", "next" })
-end
-
-function previousWorkspace()
-  closeAndRun("Previous workspace", { "noctalia", "msg", "workspace-switch", "previous" })
-end
-
-function closeFocusedWindow()
-  closeAndRun("Close window", { "hyprctl", "dispatch", "hl.dsp.window.close()" })
-end
-
-function openWindowSwitcher()
-  closeAndRun("Window switcher", { "noctalia", "msg", "window-switcher" })
-end
-
-function openSpatialOverview()
-  panel.close()
-  noctalia.togglePanel("after-hours/ambient-instrument:spatial_overview")
+local function shortcuts()
+  if not bindings or #bindings == 0 then
+    return { ui.label({ text = tr(bindings and "no_keys" or "loading_keys"), fontSize = 13, maxLines = 3 }) }
+  end
+  local rows = {}
+  for index, bind in ipairs(bindings) do
+    table.insert(rows, ui.row({ key = "shortcut:" .. index, gap = 10, paddingV = 4, align = "center" }, {
+      ui.label({ text = bind.name, fontSize = 13, flexGrow = 1, maxLines = 2 }),
+      ui.label({ text = bind.key, fontSize = 12, fontWeight = "bold", color = "primary", maxLines = 2, maxWidth = 170 }),
+    }))
+  end
+  return rows
 end
 
 function render()
-  local compositor = safe(noctalia.compositor.name(), "unknown compositor")
-  local bar = safe(noctalia.getSetting("bar.order[0]"), "native bar")
-  local dock = safe(noctalia.getSetting("dock.position"), "native dock")
-  local theme = safe(noctalia.getSetting("theme.mode"), "system")
-  local clipboard = noctalia.getSetting("shell.clipboard_enabled") == true and "available" or "disabled"
-
-  local function sectionTitle(text)
-    return ui.label({ text = text, fontSize = 11, fontWeight = "bold", color = "primary" })
+  local pages = {}
+  for index, key in ipairs({ "applications", "windows", "desktop", "keys" }) do
+    table.insert(pages, ui.button({ key = "guide-page:" .. key, text = tr(key),
+      variant = page == index and "secondary" or "ghost", controlSize = "sm",
+      onClick = function() page, message = index, nil; render() end }))
   end
-
-  local function action(text, glyph, callback, variant)
-    local options = {
-      text = text,
-      onClick = callback,
-      variant = variant or "ghost",
-      controlSize = "md",
-    }
-    -- Only pass glyphs that are part of Noctalia's known theme set. A missing
-    -- glyph renders as a warning marker and makes the guide look unfinished.
-    if glyph ~= nil then options.glyph = glyph end
-    return ui.button(options)
+  local list = {}
+  if page == 4 then
+    list = shortcuts()
+  else
+    for index, item in ipairs(actionsFor(page)) do
+      if index > 1 then table.insert(list, ui.separator({ color = "outline_variant/0.55" })) end
+      table.insert(list, row(item))
+    end
   end
-
-  local function shortcut(key, title, detail)
-    return ui.row({ gap = 12, align = "center" }, {
-      ui.label({ text = key, fontSize = 11, fontWeight = "bold", color = "primary", width = 116 }),
-      ui.label({ text = title, fontSize = 13, color = "on_surface", width = 190 }),
-      ui.label({ text = detail, fontSize = 11, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
-    })
-  end
-
-  panel.render(ui.column({ height = 470, gap = 10, padding = 18, align = "stretch" }, {
-    ui.row({ gap = 14, align = "center" }, {
-      ui.column({ gap = 2, align = "start", flexGrow = 1 }, {
-        ui.label({ text = "Field guide", fontSize = 25, fontWeight = "bold", color = "on_surface" }),
-        ui.label({ text = "Start here · everyday actions stay visible", fontSize = 12, color = "on_surface_variant" }),
-      }),
-      ui.button({ glyph = "close", variant = "ghost", tooltip = "Close field guide", onClick = function() panel.close() end }),
+  panel.render(ui.column({ gap = 14, padding = 18, align = "stretch", flexGrow = 1 }, {
+    ui.row({ gap = 9, align = "center" }, {
+      ui.label({ text = tr("title"), fontSize = 26, fontWeight = "bold", flexGrow = 1 }),
+      ui.button({ glyph = "close", tooltip = tr("dismiss"), variant = "ghost", controlSize = "sm",
+        onClick = function() panel.close() end }),
     }),
-    ui.column({ fill = "surface_container/0.48", radius = 10, padding = 10, gap = 2, align = "start" }, {
-      ui.label({
-        text = string.format("%s · %s bar · %s dock", compositor, bar, dock),
-        fontSize = 11, color = "on_surface", maxWidth = 600, maxLines = 1,
-      }),
-      ui.label({
-        text = string.format("%s theme · clipboard %s", theme, clipboard),
-        fontSize = 11, color = "on_surface_variant", maxWidth = 600, maxLines = 1,
-      }),
-    }),
-    ui.scroll({ height = 286, align = "stretch", key = "field-guide" }, {
-      ui.column({ gap = 10, align = "stretch" }, {
-        sectionTitle("OPEN"),
-        ui.row({ gap = 8, align = "center" }, {
-          action("Launcher", "search", "openLauncher", "secondary"),
-          action("Terminal", nil, "openTerminal"),
-          action("Files", nil, "openFiles"),
-          action("Browser", nil, "openBrowser"),
-        }),
-        ui.separator({ color = "outline_variant/0.45" }),
-        sectionTitle("MOVE AND FOCUS"),
-        ui.row({ gap = 8, align = "center" }, {
-          action("Previous workspace", nil, "previousWorkspace"),
-          action("Next workspace", nil, "nextWorkspace"),
-          action("Window switcher", nil, "openWindowSwitcher", "secondary"),
-        }),
-        ui.row({ gap = 8, align = "center" }, {
-          action("Workspace overview", nil, "openSpatialOverview", "secondary"),
-          action("Close window", "close", "closeFocusedWindow"),
-        }),
-        ui.separator({ color = "outline_variant/0.45" }),
-        sectionTitle("TUNE THE SESSION"),
-        ui.row({ gap = 8, align = "center" }, {
-          action("Audio", nil, "openAudio"),
-          action("Notifications", nil, "openNotifications"),
-          action("Clipboard", nil, "openClipboard"),
-        }),
-        ui.row({ gap = 8, align = "center" }, {
-          action("Settings", "settings", "openSettings"),
-          action("STUDIO", "palette", "openStudio", "secondary"),
-        }),
-        ui.separator({ color = "outline_variant/0.45" }),
-        sectionTitle("KEYBOARD"),
-        shortcut("Super + Space", "Find an application", "Open Launcher"),
-        shortcut("Super + Q", "Open a terminal", "Start Kitty"),
-        shortcut("Super + E", "Open files", "Start Dolphin"),
-        shortcut("Alt + Tab", "Move between windows", "Cycle focus"),
-        shortcut("Alt + F4", "Close focused window", "Graceful close"),
-        shortcut("Super + F", "Fullscreen", "Toggle focused window"),
-        shortcut("Super + 1…0", "Choose a workspace", "Super + Shift moves the window"),
-      }),
-    }),
-    ui.row({ gap = 10, align = "center" }, {
-      ui.label({ text = statusText ~= "" and statusText or "The same actions are available from the bar, dock and launcher.", fontSize = 11, color = "on_surface_variant", maxWidth = 500, maxLines = 2, flexGrow = 1 }),
-      ui.button({ text = "Settings", variant = "ghost", controlSize = "sm", onClick = "openSettings" }),
-    }),
+    ui.row({ gap = 3, align = "center" }, pages),
+    message and ui.label({ text = message, fontSize = 12, color = "error", maxLines = 2 }) or ui.box({ height = 1 }),
+    ui.scroll({ key = "guide-list:" .. page, flexGrow = 1, gap = 6, align = "stretch" }, list),
   }))
 end
 
-function onOpen(_context)
-  statusText = ""
+function onOpen()
+  opening = opening + 1
+  local current = opening
+  page, bindings, message = 1, nil, nil
+  if not noctalia.runAsync({ "hyprctl", "-j", "binds" }, function(result)
+    if current ~= opening then return end
+    local value = result.exitCode == 0 and noctalia.json.decode(result.stdout or "") or nil
+    bindings = value and parseBindings(value) or {}
+    if page == 4 then render() end
+  end) then bindings = {} end
   render()
+end
+
+function onClose()
+  opening = opening + 1
 end
 
 function onConfigChanged()

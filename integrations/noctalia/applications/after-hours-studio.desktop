@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=After Hours Studio
+Name[es]=After Hours Studio
+Icon=preferences-desktop-theme
+Exec=noctalia msg panel-toggle after-hours/ambient-instrument:theme_picker_panel
+Terminal=false
+Categories=Utility;

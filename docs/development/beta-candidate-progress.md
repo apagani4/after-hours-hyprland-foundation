@@ -71,7 +71,14 @@ and visible workspaces. Pointer and keyboard exercised the bar entry,
 focus, movement to a different output, Escape and exact close. The terminal
 did not receive navigation input. No image captures are scheduled by the map.
 
-Next, integrate the Guide with the installed application roles and current
-bindings. Test the dock gallery and fullscreen independently. The older
-persistent profile predates Guide, so expose the owned panels without
-replacing a saved bar. Continue with Studio recovery, media and staging.
+Spatial implementation commit `6485996`. Guide now has browsable sections,
+installed application roles, current Hyprland bindings and localized
+English/Spanish strings. Private launcher entries make Guide, Studio and
+Overview discoverable with a saved bar. The everyday fixture passed pointer
+and keyboard search, Firefox, Terminal, Files, Audio, Notifications and
+Overview at 1366×768. Its screenshots are in
+`beta-candidate/everyday-development/v1`. No physical input was inferred.
+
+Next, review the dock gallery and fullscreen independently, preserve
+Studio's recoverable operations across a shell interruption, and stage
+and validate install/update/rollback in an isolated prefix.
