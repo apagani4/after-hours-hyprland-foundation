@@ -585,6 +585,7 @@ start_cmd() {
     printf 'Starting Noctalia %s (%s runtime, %s mode) with native settings under the isolated profile.\n' \
         "$("$runtime_path" --version | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n1)" "$runtime_variant" "$behavior_mode"
     (
+        exec 7>&-
         exec 9>&-
         with_xdg
         exec python3 "$repo_dir/scripts/session-guard.py" run "$state_root" "$runtime_path"

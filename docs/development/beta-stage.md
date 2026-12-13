@@ -1,0 +1,76 @@
+# Local staging for private review
+
+This procedure stages a release from the current After Hours checkout and a
+locally audited Noctalia release build. It checks the current Hyprland, tool
+availability, executable digest and architecture, linked libraries, the
+pinned source and patch series, and both asset trees. It runs without a
+package manager. The initial configuration is applied on the first start.
+The opt-in supervisor keeps the previous shell and services recoverable.
+
+Run the commands from the experimental checkout in Fish. Choose the build
+you have audited with `scripts/noctalia-build.py audit` and saved as
+`after-hours-manifest.json` in the build directory.
+
+```fish
+set ah_state ~/.local/state
+if set -q XDG_STATE_HOME
+    set ah_state "$XDG_STATE_HOME"
+end
+set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/beta-candidate"
+./scripts/beta-stage.py plan --build "$ah_build" --appearance viaduct
+./scripts/beta-stage.py stage --build "$ah_build" --appearance viaduct
+./scripts/beta-stage.py activate RELEASE_PRINTED_BY_STAGE
+./scripts/beta-stage.py start
+```
+
+Recover in a second terminal or interrupt the foreground supervisor.
+
+```fish
+./scripts/beta-stage.py restore
+```
+
+The staging prefix uses XDG data. The profile uses XDG state. `--root` and
+`--profile` allow disposable tests. Keep the same arguments across
+commands. The release identity uses both the project revision and the
+runtime digest. After staging a newer checkout, restore the active
+session and activate the new release. Activation saves the existing
+configuration and state under the private beta profile's `backups/`. It
+keeps the existing native Settings, widgets, favorites and appearance.
+Select another initial appearance only for a new profile.
+
+```fish
+./scripts/beta-stage.py status
+./scripts/beta-stage.py rollback
+./scripts/beta-stage.py start
+```
+
+`remove RELEASE` removes an inactive published-to-the-local-prefix release
+whose files match the staged manifest. The current and previous links stay
+available. Preferences are stored separately and survive removal. A
+modified release is left in place for inspection. Use `plan` to check a
+proposed version before writing anything. The staging tool neither enables
+a user service nor edits a login configuration.
+
+## Compatibility and rights
+
+| Platform | Status |
+| --- | --- |
+| CachyOS x86-64, Hyprland 0.57.2, matching dynamic libraries | Tested locally |
+| Arch Linux x86-64 | Source/build approach applicable. Full session unverified |
+| Other Linux distributions and aarch64 | Unverified. Build with the target dependencies |
+| CachyOS official Noctalia 5.6.0-2.1 | Preserved as a separate fallback. Package uses x86_64_v4 |
+
+Disabling native optimizations removes the build's native-CPU requirement.
+The binary still depends on the target dynamic libraries. Build locally
+for another platform. Compiler and Meson are development dependencies
+only. A Wayland/Hyprland session and the linked services and libraries are
+needed at runtime. Notifications, audio and peripherals depend on the
+components available to that session.
+
+The local payload retains Noctalia's MIT notice and the embedded
+dependency notices for Luau/Lua, fzy, Wuffs, Material Color Utilities and
+Tabler. No site or publication uses this payload. The artwork source files
+retain NASA Observatory provenance and the generated Viaduct record. The
+plugin manifest declares MIT for Ambient Instrument. The project root has
+no explicit project-wide license grant. A distribution decision needs the
+owner's grant and a review of every redistributed dependency and asset.
