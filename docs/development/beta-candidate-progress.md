@@ -264,3 +264,19 @@ is `super-reload-final`, and the display UI regression is `display-controls-3`.
 Intermediate failed captures are retained for diagnosis but are not product
 evidence. Workspace assignment remains read-only and Hyprbars remains
 uninstalled and permission-gated.
+
+## Final continuation handoff · `13e4424`
+
+Commit `13e4424` clarifies orientation labels in the Displays panel and was
+validated by reopening the real panel in the nested compositor. The current
+persistent evidence pointer is `after-hours/previews/latest`, resolving to
+`window-management/13e4424/final`. It includes the launcher/dock Super route,
+Overview actions, Super after reload, the staged Overview and the scrolled
+native display settings surface.
+
+The release was prepared without touching the active default beta prefix. A
+separate user-owned prefix is staged as
+`13e44247852d-4a39ceadd29b`, with its profile stopped and ready for an
+explicit `beta-stage.py start --root ... --profile ...`. A read-only status
+check confirmed the existing default prefix remains the owner's supervised
+`d2c95cac25aa-4a39ceadd29b` session. No nested process remains.
