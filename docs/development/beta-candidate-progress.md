@@ -162,3 +162,16 @@ documents lifetime and output writes. Pending user review includes physical
 output changes, optional title bars with separate plugin approval, recoverable
 minimization and deliberate widget repositioning. Continue from the local
 report and the latest verified evidence index.
+
+Final staged comparison uses `d2c95cac25aa-4a39ceadd29b`. The update
+and rollback fixture preserved favorite apps, dock size and widgets. The real
+Fish/PTY fixture verified request/confirmation, runtime failure, inner
+supervisor failure and independent recovery after loss of the detached parent.
+`c141dd6` adds verified external display edit protection and the native
+widget clone placement trip through Done and restart. The external writer
+test kept the user's new arrangement and rejected the obsolete preview token.
+
+Persistent evidence index `after-hours/previews/everyday-controls/d2c95ca`
+relative to XDG state. `latest` points there. Its image manifest includes
+both runtime and configuration revisions. The live private-beta selection
+stays on the existing release until the owner stages and activates this one.
