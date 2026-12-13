@@ -5,6 +5,7 @@ from pathlib import Path
 import select
 import signal
 import socket
+import stat
 import struct
 import subprocess as sp
 import sys
@@ -111,8 +112,13 @@ def unit_pid(role):
     return systemctl("show", "-p", "MainPID", "--value", UNITS[role], check=False)
 
 
-def ipc_owner():
-    path = Path(os.environ["XDG_RUNTIME_DIR"]) / ("noctalia-" + os.environ["WAYLAND_DISPLAY"] + ".sock")
+def socket_path(kind):
+    require(kind in ("noctalia", "noctalia-dmenu"), "Unexpected socket type")
+    return Path(os.environ["XDG_RUNTIME_DIR"]) / (kind + "-" + os.environ["WAYLAND_DISPLAY"] + ".sock")
+
+
+def ipc_owner(kind="noctalia"):
+    path = socket_path(kind)
     if not path.exists():
         return None
     with socket.socket(socket.AF_UNIX) as sock:
@@ -124,6 +130,15 @@ def ipc_owner():
         pid, uid, _ = struct.unpack("3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
         require(uid == os.getuid(), "Unexpected IPC owner")
         return pid
+
+
+def socket_stamp(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    require(stat.S_ISSOCK(info.st_mode) and info.st_uid == os.getuid(), "Unexpected socket path")
+    return [info.st_dev, info.st_ino]
 
 
 def capture():
@@ -215,7 +230,12 @@ if __name__ == "__main__":
         os.execv(exe, [str(exe)])
     elif action == "stop":
         if runtime_pid.exists():
-            terminate(load(runtime_pid)["runtime"], runtime=True)
+            data = load(runtime_pid)
+            terminate(data["runtime"], runtime=True)
+            for kind, stamp_at_start in data.get("sockets", {}).items():
+                path = socket_path(kind)
+                if ipc_owner(kind) is None and socket_stamp(path) == stamp_at_start:
+                    path.unlink(missing_ok=True)
             runtime_pid.unlink(missing_ok=True)
     elif action == "restore":
         restore()
@@ -226,5 +246,11 @@ if __name__ == "__main__":
         record = load(runtime_pid)["runtime"]
         require(ipc_owner() == record["pid"] and identity(Path("/proc") / str(record["pid"])) == record,
                 "IPC is not owned by the launched runtime")
+        sockets = {}
+        for kind in ("noctalia", "noctalia-dmenu"):
+            fingerprint = socket_stamp(socket_path(kind))
+            if fingerprint and ipc_owner(kind) == record["pid"]:
+                sockets[kind] = fingerprint
+        save(runtime_pid, {"runtime": record, "sockets": sockets})
     else:
         raise SystemExit("Unknown session operation")
