@@ -16,7 +16,7 @@ from spatial_review import until
 
 
 def main():
-    baseline, candidate, revision, evidence = sys.argv[1:]
+    baseline, candidate, revision, evidence, *optional = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0))
@@ -71,7 +71,8 @@ def main():
         check(decoration() == before, "Compositor treatment not restored")
 
     # Reproduce the original dependency using its actual archived launcher.
-    old = select_release(baseline, build_revision(baseline))
+    old_revision = optional[0] if optional else build_revision(baseline)
+    old = select_release(baseline, old_revision)
     pid, master = fish_terminal(script, "start", "--foreground")
     try:
         runtime_ready(old)
