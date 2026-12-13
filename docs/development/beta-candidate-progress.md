@@ -201,3 +201,34 @@ the current tree produced series hash
 does not replace the registered official CachyOS runtime. Traditional title-bar
 buttons remain pending because Hyprbars is an uninstalled third-party
 compositor plugin requiring explicit permission and a matching build.
+
+## Window management and release handoff
+
+Commits `d204d7c` and `4e2071b` add the original opt-in
+`after-hours/window-tools` plugin. It provides recoverable minimization through
+an isolated special workspace, bounded origin metadata, exact address/PID
+validation, dock/Guide access, restore-all and stale-client cleanup. The
+feature remains Functional / Experimental; it is not a title-bar substitute
+and does not promise tiled-geometry restoration after topology changes.
+
+Commits `c0e1158`, `0852436` and `b427a65` harden the private release fixtures
+to select baseline revisions compatible with each audited artifact instead of
+trusting historical directory names or stale hashes. The final nested release
+review passed clean stage/start, update, user-state preservation, rollback,
+Fish hangup survival, runtime and supervisor recovery, and manual restore.
+The final everyday review passed Guide, launcher search, Terminal, Files,
+Audio, Notifications, Clipboard, Settings, Studio and Overview. The final
+minimization review passed exact restore, restore-all and stale-client cleanup;
+the display reviews passed explicit save, compatibility checks, confirmation
+preview, watchdog restoration, fractional/rotated output handling and
+external-writer protection.
+
+The current audited runtime is `everyday-release-v13`, Noctalia v5.6.0 on
+upstream `a5444b9`, with thirteen patches, build id
+`aeea50387db35bd07f101ebd46acdc818c91dcd5` and runtime digest
+`4a39ceadd29b2b9556121a06d2cba72ea4a47607978af8c479b1ca209d5de867`.
+The current replay/source-diff hash is
+`d6df11bf88c827eba514d0eb90e66f6b1a149883ef008010704b2c55d75cd39f`.
+Persistent evidence for the final nested review is under
+`after-hours/previews/window-management/b427a65/final`; `latest` points to
+that directory. The personal session was not used for input or mutation.
