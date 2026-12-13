@@ -12,7 +12,7 @@ handles = {}
 _G.after_hours_super_launcher = handles
 local function toggle_launcher()
     local workspace = hl.get_active_special_workspace() or hl.get_active_workspace()
-    if workspace and workspace.fullscreen_mode == 2 then return end
+    if workspace and workspace.fullscreen_mode >= 2 then return end
     hl.dispatch(hl.dsp.exec_cmd(command))
 end
 for _, key in ipairs({ "Super_L", "Super_R" }) do

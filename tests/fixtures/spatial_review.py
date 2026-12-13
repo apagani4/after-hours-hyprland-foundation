@@ -106,7 +106,7 @@ def main():
         inp.key(106)
         time.sleep(.36)
         capture(evidence / "08-close-target.png")
-        click(842, 494, captured)
+        click(757, 536, captured)
         until(lambda: all(c["address"] != addr for c in inspect()[1]), "Overview did not close the selected window")
         check([c["class"] for c in inspect()[1]] == ["org.kde.dolphin"], "An unrelated window changed")
         capture(evidence / "09-after-close.png")

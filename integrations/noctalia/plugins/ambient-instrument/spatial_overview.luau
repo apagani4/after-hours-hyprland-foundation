@@ -213,7 +213,7 @@ local function windowList(workspace, wide)
   for _, window in ipairs(workspace.windows) do
     local selected = model.token(window) == state.window
     local focused = window.address == state.view.focused
-    local loc = window.fullscreen == 2 and "Fullscreen" or window.fullscreen == 1 and "Maximized"
+    local loc = (window.fullscreen or 0) >= 2 and "Fullscreen" or window.fullscreen == 1 and "Maximized"
       or (window.floating and "Floating" or "Tiled")
     if focused then loc = "Focused · " .. loc end
     table.insert(result, ui.row({ gap = 9, align = "center", paddingH = 7 }, {

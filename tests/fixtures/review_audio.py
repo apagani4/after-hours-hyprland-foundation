@@ -75,7 +75,11 @@ class Audio:
             self.start_process("wireplumber")
             for _ in range(30):
                 devices = self.wp("status")
-                if "Review Speakers" in devices and "Review Headphones" in devices:
+                # The dummy nodes come from PipeWire itself. Seeing them before
+                # WirePlumber has published a default sink is not readiness.
+                default = sp.run(["wpctl", "inspect", "@DEFAULT_AUDIO_SINK@"],
+                                 stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=5)
+                if default.returncode == 0 and "Review Speakers" in devices and "Review Headphones" in devices:
                     return
                 time.sleep(.10)
             raise RuntimeError("Private dummy audio graph did not appear")
