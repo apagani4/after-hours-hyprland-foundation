@@ -1,0 +1,14 @@
+{
+  "window_tools.title": "Ventanas minimizadas",
+  "window_tools.restore": "Restaurar ventana",
+  "window_tools.restore_all": "Restaurar todas",
+  "window_tools.close": "Cerrar",
+  "window_tools.empty": "No hay ventanas minimizadas",
+  "window_tools.hint": "Las ventanas vuelven a su espacio original si todavía existe.",
+  "window_tools.unavailable": "La ventana cambió antes de poder restaurarla.",
+  "window_tools.widget.tooltip": "Ventanas minimizadas",
+  "window_tools.settings.restore_to.label": "Restaurar ventanas minimizadas en",
+  "window_tools.settings.restore_to.description": "Usa el espacio original si sigue disponible o el espacio actual.",
+  "window_tools.settings.restore_to.origin": "Espacio original",
+  "window_tools.settings.restore_to.current": "Espacio actual"
+}

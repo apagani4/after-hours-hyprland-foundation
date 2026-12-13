@@ -1,0 +1,289 @@
+-- After Hours recoverable minimization.
+--
+-- Hyprland has no general minimize dispatcher. This service uses a private
+-- special workspace and keeps only bounded, validated origin metadata. It is
+-- intentionally independent from the community minimize plugin.
+
+local MINIMIZED_WORKSPACE = "special:after-hours-minimized"
+local MAX_TITLE = 180
+local MAX_CLASS = 120
+local SAFETY_REFRESH_MS = 8000
+local state = { windows = {}, order = {}, origins = {}, busy = false, pending = nil,
+  lastRefresh = 0, generation = 0, subscription = nil }
+
+local function validAddress(value)
+  return type(value) == "string" and #value <= 20 and value:match("^0x[%da-fA-F]+$") ~= nil
+end
+
+local function validId(value)
+  return type(value) == "number" and value == value and value >= 1 and value <= 2147483647
+    and value % 1 == 0
+end
+
+local function clean(value, limit)
+  if type(value) ~= "string" then return "" end
+  value = value:gsub("%c", " "):gsub("[/\\]", "")
+  if #value > limit then value = value:sub(1, limit) end
+  return value
+end
+
+local function decode(text)
+  if type(text) ~= "string" or text == "" then return nil end
+  local value = noctalia.json.decode(text)
+  return type(value) == "table" and value or nil
+end
+
+local function run(args, callback)
+  return noctalia.runAsync(args, callback, 4000)
+end
+
+local function ipc(action, payload)
+  local args = { "noctalia", "msg", "plugin", "after-hours/window-tools:minimize", "all", action }
+  if payload ~= nil then table.insert(args, payload) end
+  return run(args, function(result)
+    if result.exitCode ~= 0 then noctalia.log("window-tools action failed: " .. action) end
+  end)
+end
+
+local dataDir = noctalia.pluginDataDir()
+local originsFile = dataDir and dataDir .. "/origins.json" or nil
+
+local function loadOrigins()
+  if not originsFile or not noctalia.fileExists(originsFile) then return end
+  local value = decode(noctalia.readFile(originsFile))
+  if type(value) ~= "table" then return end
+  for address, origin in pairs(value) do
+    if validAddress(address) and type(origin) == "table" and validId(origin.workspaceId) then
+      state.origins[address] = {
+        workspaceId = origin.workspaceId,
+        workspaceName = clean(origin.workspaceName, 100),
+        monitor = clean(origin.monitor, 80),
+        pid = validId(origin.pid) and origin.pid or nil,
+        floating = origin.floating == true,
+      }
+    end
+  end
+end
+
+local function saveOrigins()
+  if originsFile then noctalia.writeFile(originsFile, noctalia.json.encode(state.origins) or "{}") end
+end
+
+local function entry(client, origin)
+  local class = clean(client.class ~= "" and client.class or client.initialClass, MAX_CLASS)
+  return {
+    address = client.address,
+    pid = client.pid,
+    class = class,
+    title = clean(client.title, MAX_TITLE),
+    workspaceName = MINIMIZED_WORKSPACE,
+    originWorkspace = origin and clean(origin.workspaceName, 100) or "",
+    originMonitor = origin and clean(origin.monitor, 80) or "",
+  }
+end
+
+local function publish()
+  local encoded = noctalia.json.encode(state.windows) or "[]"
+  if encoded ~= state.published then
+    state.published = encoded
+    noctalia.state.set("windows", encoded)
+  end
+end
+
+local function refresh()
+  if state.busy then state.pending = true; return end
+  state.busy = true
+  local generation = state.generation
+  if not run({ "hyprctl", "-j", "clients" }, function(result)
+    if generation ~= state.generation then return end
+    state.busy = false
+    if result.exitCode == 0 then
+      local clients = decode(result.stdout)
+      if clients then
+        local present, byAddress = {}, {}
+        for _, client in ipairs(clients) do
+          if validAddress(client.address) and client.mapped ~= false then
+            byAddress[client.address] = client
+            if client.workspace and client.workspace.name == MINIMIZED_WORKSPACE then
+              present[client.address] = client
+            end
+          end
+        end
+        local nextWindows, nextOrder = {}, {}
+        for _, address in ipairs(state.order) do
+          if present[address] then
+            table.insert(nextWindows, entry(present[address], state.origins[address]))
+            table.insert(nextOrder, address)
+          end
+        end
+        for address, client in pairs(present) do
+          if not table.find(nextOrder, address) then
+            table.insert(nextWindows, entry(client, state.origins[address]))
+            table.insert(nextOrder, address)
+          end
+        end
+        for address in pairs(state.origins) do
+          if not byAddress[address] then state.origins[address] = nil end
+        end
+        state.windows, state.order = nextWindows, nextOrder
+        state.lastRefresh = noctalia.nowMs()
+        saveOrigins()
+        publish()
+      end
+    end
+    if state.pending then state.pending = nil; refresh() end
+  end) then
+    state.busy = false
+  end
+end
+
+local function findClient(address, callback)
+  if not validAddress(address) then return end
+  local generation = state.generation
+  run({ "hyprctl", "-j", "clients" }, function(result)
+    if generation ~= state.generation or result.exitCode ~= 0 then return end
+    local clients = decode(result.stdout)
+    if not clients then return end
+    for _, client in ipairs(clients) do
+      if client.address == address then callback(client); return end
+    end
+  end)
+end
+
+local function remember(address, client)
+  local workspace = client.workspace or {}
+  if not validId(workspace.id) or type(workspace.name) ~= "string" or workspace.name:match("^special:") then
+    return false
+  end
+  state.origins[address] = {
+    workspaceId = workspace.id,
+    workspaceName = clean(workspace.name, 100),
+    monitor = clean(client.monitorName, 80),
+    pid = validId(client.pid) and client.pid or nil,
+    floating = client.floating == true,
+  }
+  saveOrigins()
+  return true
+end
+
+local function expression(address, action, workspaceId, pid)
+  local selector = '"address:' .. address .. '"'
+  local identity = 'local w=hl.get_window(' .. selector .. '); assert(w and w.mapped and w.pid==' .. tostring(pid)
+    .. ',"Window changed"); '
+  if action == "minimize" then
+    return identity .. 'assert(w.workspace and not w.workspace.name:match("^special:"),"Window is already hidden"); '
+      .. 'hl.dispatch(hl.dsp.window.move({window=' .. selector .. ',workspace="' .. MINIMIZED_WORKSPACE .. '",follow=false}))'
+  end
+  return identity .. 'assert(w.workspace and w.workspace.name=="' .. MINIMIZED_WORKSPACE .. '","Window is not minimized"); '
+    .. 'hl.dispatch(hl.dsp.window.move({window=' .. selector .. ',workspace=' .. tostring(workspaceId) .. ',follow=false})); '
+    .. 'hl.dispatch(hl.dsp.focus({window=' .. selector .. '}))'
+end
+
+local function dispatch(address, action, workspaceId, pid, done)
+  local code = expression(address, action, workspaceId, pid)
+  run({ "hyprctl", "eval", code }, function(result)
+    if done then done(result.exitCode == 0) end
+  end)
+end
+
+local function activeWorkspace(callback)
+  run({ "hyprctl", "-j", "activeworkspace" }, function(result)
+    local value = result.exitCode == 0 and decode(result.stdout) or nil
+    callback(value and validId(value.id) and value.id or nil)
+  end)
+end
+
+local function minimize(address)
+  local function target(client)
+    if not client or not validAddress(client.address) or client.mapped == false then return end
+    if not remember(client.address, client) then return end
+    local origin = state.origins[client.address]
+    dispatch(client.address, "minimize", origin.workspaceId, client.pid, function(ok)
+      if not ok then state.origins[client.address] = nil; saveOrigins() end
+      refresh()
+    end)
+  end
+  if validAddress(address) then findClient(address, target); return end
+  run({ "hyprctl", "-j", "activewindow" }, function(result)
+    if result.exitCode == 0 then target(decode(result.stdout)) end
+  end)
+end
+
+local function isMinimized(address)
+  for _, window in ipairs(state.windows) do if window.address == address then return window end end
+  return nil
+end
+
+local function restore(address)
+  local known = isMinimized(address)
+  if not known then return end
+  local origin = state.origins[address]
+  local function withDestination(destination)
+    if not validId(destination) then return end
+    findClient(address, function(client)
+      if not client or client.mapped == false or not client.workspace
+          or client.workspace.name ~= MINIMIZED_WORKSPACE then refresh(); return end
+      local pid = client.pid
+      dispatch(address, "restore", destination, pid, function(ok)
+        if ok then state.origins[address] = nil; saveOrigins() end
+        refresh()
+      end)
+    end)
+  end
+  if noctalia.getConfig("restore_to") == "origin" and origin and validId(origin.workspaceId) then
+    run({ "hyprctl", "-j", "workspaces" }, function(result)
+      local workspaces = result.exitCode == 0 and decode(result.stdout) or {}
+      for _, workspace in ipairs(workspaces) do
+        if workspace.id == origin.workspaceId then withDestination(origin.workspaceId); return end
+      end
+      activeWorkspace(withDestination)
+    end)
+  else
+    activeWorkspace(withDestination)
+  end
+end
+
+local function restoreAll()
+  local addresses = {}
+  for _, window in ipairs(state.windows) do table.insert(addresses, window.address) end
+  for _, address in ipairs(addresses) do restore(address) end
+end
+
+local function handle(action, payload)
+  if action == "minimize" then minimize(payload)
+  elseif action == "restore" then restore(payload)
+  elseif action == "restore-last" then restore(state.order[1])
+  elseif action == "restore-all" then restoreAll()
+  elseif action == "panel" then noctalia.togglePanel("after-hours/window-tools:minimized_panel") end
+end
+
+function onIpc(action, payload) handle(action, payload) end
+
+local relevant = { openwindow = true, closewindow = true, movewindowv2 = true, activewindowv2 = true,
+  workspacev2 = true, monitorremoved = true, monitoraddedv2 = true, monitorlayout = true,
+  configreloaded = true }
+state.subscription = noctalia.compositor.subscribe({}, function(event, data)
+  if event == "reset" then refresh(); return end
+  if event == "activewindowv2" and noctalia.getConfig("restore_on_focus") ~= false
+      and validAddress("0x" .. tostring(data or "")) and isMinimized("0x" .. tostring(data)) then
+    restore("0x" .. tostring(data))
+  elseif relevant[event] then
+    refresh()
+  end
+end)
+
+loadOrigins()
+refresh()
+noctalia.setUpdateInterval(1500)
+
+function update()
+  local now = noctalia.nowMs()
+  if now - state.lastRefresh >= SAFETY_REFRESH_MS then refresh() end
+end
+
+function onOutputsChanged() refresh() end
+function onConfigChanged() refresh() end
+function onExit()
+  state.generation = state.generation + 1
+  if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
+end

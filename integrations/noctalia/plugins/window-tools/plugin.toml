@@ -1,0 +1,47 @@
+id = "after-hours/window-tools"
+name = "After Hours Window Tools"
+version = "0.1.0"
+plugin_api = 55
+author = "After Hours"
+license = "MIT"
+icon = "arrows-diagonal-minimize-2"
+description = "Recoverable window actions for the After Hours private beta."
+tags = ["windows", "hyprland", "utility"]
+
+[[setting]]
+key = "restore_to"
+type = "select"
+label_key = "window_tools.settings.restore_to.label"
+description_key = "window_tools.settings.restore_to.description"
+default = "origin"
+options = [
+  { value = "origin", label_key = "window_tools.settings.restore_to.origin" },
+  { value = "current", label_key = "window_tools.settings.restore_to.current" },
+]
+
+[[setting]]
+key = "restore_on_focus"
+type = "bool"
+label_key = "window_tools.settings.restore_on_focus.label"
+description_key = "window_tools.settings.restore_on_focus.description"
+default = true
+
+[[service]]
+id = "minimize"
+entry = "minimize-service.luau"
+
+[[widget]]
+id = "minimized"
+entry = "minimized-widget.luau"
+
+[[panel]]
+id = "minimized_panel"
+entry = "minimized-panel.luau"
+width = 470
+height = 360
+placement = "attached"
+position = "auto"
+open_near_click = true
+dismiss_on_outside_click = true
+keyboard_focus = "on_demand"
+capture_keys = ["up", "down", "Return"]

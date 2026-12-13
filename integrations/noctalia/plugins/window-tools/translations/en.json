@@ -1,0 +1,14 @@
+{
+  "window_tools.title": "Minimized windows",
+  "window_tools.restore": "Restore window",
+  "window_tools.restore_all": "Restore all",
+  "window_tools.close": "Close",
+  "window_tools.empty": "No minimized windows",
+  "window_tools.hint": "Windows return to their original workspace when it still exists.",
+  "window_tools.unavailable": "The window changed before it could be restored.",
+  "window_tools.widget.tooltip": "Minimized windows",
+  "window_tools.settings.restore_to.label": "Restore minimized windows to",
+  "window_tools.settings.restore_to.description": "Use the original workspace when it is still available, or the current workspace.",
+  "window_tools.settings.restore_to.origin": "Original workspace",
+  "window_tools.settings.restore_to.current": "Current workspace"
+}
