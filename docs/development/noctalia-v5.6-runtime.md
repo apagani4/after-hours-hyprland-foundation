@@ -13,6 +13,8 @@ runtime.
 - Patches 0003–0006: grouped dock picker, contextual widget visibility, window metadata and dock gallery
 - Patch 0007: owner-scoped suppression of dock tooltips while the gallery is open
 - Patch 0008: test only, byte-exact toml++ 3.5 golden plus original decoded values
+- Patch 0009: expose existing MPRIS transport capabilities in the plugin snapshot
+- Patch 0010: separate actual focus, keyboard selection and hover in the dock gallery
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current

@@ -1,0 +1,63 @@
+diff --git a/assets/translations/en.json b/assets/translations/en.json
+index 7bebae3..e76b642 100644
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -782,7 +782,7 @@
+     }
+   },
+   "dock": {
+-    "gallery": { "empty": "No open windows" },
++    "gallery": { "empty": "No open windows", "focused": "Focused" },
+     "actions": {
+       "close": "Close",
+       "close-all": "Close All",
+diff --git a/assets/translations/es.json b/assets/translations/es.json
+index 7f09975..b9a815a 100644
+--- a/assets/translations/es.json
++++ b/assets/translations/es.json
+@@ -705,7 +705,7 @@
+     }
+   },
+   "dock": {
+-    "gallery": { "empty": "No hay ventanas abiertas" },
++    "gallery": { "empty": "No hay ventanas abiertas", "focused": "En foco" },
+     "actions": {
+       "close": "Cerrar",
+       "close-all": "Cerrar todo",
+diff --git a/src/shell/dock/dock_context_menu.cpp b/src/shell/dock/dock_context_menu.cpp
+index 388db0b..9b9145b 100644
+--- a/src/shell/dock/dock_context_menu.cpp
++++ b/src/shell/dock/dock_context_menu.cpp
+@@ -290,7 +290,8 @@ namespace shell::dock {
+         const bool isFocused =
+             (id && focused == id) || (active && window.handle != nullptr && active->handle == window.handle);
+         if (isFocused) {
+-          location += location.empty() ? "●" : " · ●";
++          const auto state = i18n::tr("dock.gallery.focused");
++          location += location.empty() ? state : " · " + state;
+         }
+         const auto image = images.find(index);
+         WindowSwitcherEntry entry{
+diff --git a/src/shell/switcher/window_switcher_tile.cpp b/src/shell/switcher/window_switcher_tile.cpp
+index 55145cf..ddb0f5e 100644
+--- a/src/shell/switcher/window_switcher_tile.cpp
++++ b/src/shell/switcher/window_switcher_tile.cpp
+@@ -329,11 +329,15 @@ bool WindowSwitcherTile::refreshIcon(Renderer& renderer) {
+ void WindowSwitcherTile::applyVisualState() {
+   if (m_selected) {
+     m_frame->setFill(colorSpecFromRole(ColorRole::Surface));
+-    m_frame->setBorder(colorSpecFromRole(ColorRole::Primary), Style::emphasizedBorderWidth);
++    m_frame->setBorder(
++        colorSpecFromRole(ColorRole::Primary),
++        m_integratedCaption ? Style::borderWidth * 1.5F : Style::emphasizedBorderWidth
++    );
+     m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
+   } else if (m_pointerHovered) {
+-    m_frame->setFill(colorSpecFromRole(ColorRole::Surface));
+-    m_frame->setBorder(colorSpecFromRole(ColorRole::Hover), Style::emphasizedBorderWidth);
++    m_frame->setFill(colorSpecFromRole(m_integratedCaption ? ColorRole::SurfaceContainerHigh : ColorRole::Surface));
++    m_frame->setBorder(colorSpecFromRole(ColorRole::Hover),
++        m_integratedCaption ? Style::borderWidth : Style::emphasizedBorderWidth);
+     m_previewHost->setFill(colorSpecFromRole(ColorRole::SurfaceContainer));
+   } else {
+     m_frame->setFill(colorSpecFromRole(ColorRole::Surface));

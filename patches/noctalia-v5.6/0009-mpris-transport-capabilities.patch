@@ -1,0 +1,49 @@
+diff --git a/src/app/application_services.cpp b/src/app/application_services.cpp
+index 5dc2daa..8266b1a 100644
+--- a/src/app/application_services.cpp
++++ b/src/app/application_services.cpp
+@@ -1782,4 +1782,9 @@ void Application::initSessionBusServices() {
+                 .lengthMs = static_cast<double>(player->lengthUs) / 1000.0,
+                 .rate = player->rate,
++                .canControl = player->canControl,
++                .canPlay = player->canPlay,
++                .canPause = player->canPause,
++                .canGoNext = player->canGoNext,
++                .canGoPrevious = player->canGoPrevious,
+                 .sampledAt = std::chrono::steady_clock::now(),
+             })
+diff --git a/src/scripting/luau_host.cpp b/src/scripting/luau_host.cpp
+index dfaae81..7584d05 100644
+--- a/src/scripting/luau_host.cpp
++++ b/src/scripting/luau_host.cpp
+@@ -1047,5 +1047,5 @@ namespace {
+     }
+ 
+-    lua_createtable(L, 0, 13);
++    lua_createtable(L, 0, 18);
+     setTableString(L, "busName", player->busName);
+     setTableString(L, "identity", player->identity);
+@@ -1068,4 +1068,9 @@ namespace {
+     setTableNumber(L, "lengthMs", player->lengthMs);
+     setTableNumber(L, "rate", player->rate);
++    setTableBool(L, "canControl", player->canControl);
++    setTableBool(L, "canPlay", player->canPlay);
++    setTableBool(L, "canPause", player->canPause);
++    setTableBool(L, "canGoNext", player->canGoNext);
++    setTableBool(L, "canGoPrevious", player->canGoPrevious);
+     return 1;
+   }
+diff --git a/src/scripting/script_api_context.h b/src/scripting/script_api_context.h
+index bf5cc45..a3d9682 100644
+--- a/src/scripting/script_api_context.h
++++ b/src/scripting/script_api_context.h
+@@ -66,4 +66,9 @@ namespace scripting {
+     double lengthMs = 0.0; // 0 when unknown
+     double rate = 1.0;
++    bool canControl = false;
++    bool canPlay = false;
++    bool canPause = false;
++    bool canGoNext = false;
++    bool canGoPrevious = false;
+     std::chrono::steady_clock::time_point sampledAt;
+   };

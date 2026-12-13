@@ -41,15 +41,17 @@ def dbus_value(value: Any) -> Any:
 
 
 class DemoPlayer(dbus.service.Object):
-    def __init__(self, bus: dbus.Bus, art_url: str | None) -> None:
+    def __init__(self, bus: dbus.Bus, art_url: str | None, args: argparse.Namespace) -> None:
         super().__init__(bus, OBJECT_PATH)
         self.art_url = art_url or ""
         self.status = "Playing"
         self.position = 0
         self.track_index = 0
+        self.args = args
         self.tracks = [
             ("Night Transit", "After Hours Demo", "A controlled MPRIS rehearsal"),
-            ("Warm Signal", "After Hours Demo", "A second track for change events"),
+            ("Warm Signal — an extended radio session from the station on the northern coast",
+             "After Hours Demo", "A second track for change events"),
         ]
 
     @property
@@ -59,12 +61,17 @@ class DemoPlayer(dbus.service.Object):
     def metadata(self) -> dict[str, Any]:
         title, artist, album = self.track
         result: dict[str, Any] = {
-            "mpris:trackid": dbus.ObjectPath(TRACK_PATH),
-            "mpris:length": dbus.Int64(214_000_000),
+            "mpris:trackid": dbus.ObjectPath(TRACK_PATH + str(self.track_index)),
             "xesam:title": dbus.String(title),
             "xesam:artist": dbus.Array([dbus.String(artist)], signature="s"),
             "xesam:album": dbus.String(album),
         }
+        if not self.args.unknown_length:
+            result["mpris:length"] = dbus.Int64(214_000_000)
+        if self.args.incomplete:
+            result.pop("xesam:title")
+            result.pop("xesam:artist")
+            result.pop("xesam:album")
         if self.art_url:
             result["mpris:artUrl"] = dbus.String(self.art_url)
         return dbus.Dictionary(result, signature="sv")
@@ -87,7 +94,7 @@ class DemoPlayer(dbus.service.Object):
                 "CanQuit": dbus.Boolean(False),
                 "CanRaise": dbus.Boolean(False),
                 "HasTrackList": dbus.Boolean(False),
-                "Identity": dbus.String("After Hours Demo Player"),
+                "Identity": dbus.String(self.args.identity),
                 "DesktopEntry": dbus.String("after-hours-demo"),
                 "SupportedUriSchemes": dbus.Array([], signature="s"),
                 "SupportedMimeTypes": dbus.Array([], signature="s"),
@@ -103,12 +110,12 @@ class DemoPlayer(dbus.service.Object):
                 "Position": dbus.Int64(self.position),
                 "MinimumRate": dbus.Double(1.0),
                 "MaximumRate": dbus.Double(1.0),
-                "CanGoNext": dbus.Boolean(True),
-                "CanGoPrevious": dbus.Boolean(True),
-                "CanPlay": dbus.Boolean(True),
-                "CanPause": dbus.Boolean(True),
-                "CanSeek": dbus.Boolean(True),
-                "CanControl": dbus.Boolean(True),
+                "CanGoNext": dbus.Boolean(not self.args.read_only),
+                "CanGoPrevious": dbus.Boolean(not self.args.read_only),
+                "CanPlay": dbus.Boolean(not self.args.read_only),
+                "CanPause": dbus.Boolean(not self.args.read_only),
+                "CanSeek": dbus.Boolean(not self.args.read_only and not self.args.unknown_length),
+                "CanControl": dbus.Boolean(not self.args.read_only),
             }, signature="sv")
         raise dbus.exceptions.DBusException("org.freedesktop.DBus.Error.UnknownInterface")
 
@@ -168,7 +175,7 @@ class DemoPlayer(dbus.service.Object):
 
     @dbus.service.method("org.mpris.MediaPlayer2.Player", in_signature="ox")
     def SetPosition(self, track_id: dbus.ObjectPath, position: int) -> None:
-        if str(track_id) == TRACK_PATH:
+        if str(track_id) == TRACK_PATH + str(self.track_index):
             self.position = max(0, min(214_000_000, int(position)))
             self.emit({"Position": self.position})
 
@@ -184,6 +191,11 @@ class DemoPlayer(dbus.service.Object):
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--art", type=pathlib.Path, help="optional local artwork file")
+    parser.add_argument("--identity", default="After Hours Demo Player")
+    parser.add_argument("--secondary", action="store_true")
+    parser.add_argument("--read-only", action="store_true")
+    parser.add_argument("--unknown-length", action="store_true")
+    parser.add_argument("--incomplete", action="store_true")
     return parser.parse_args()
 
 
@@ -193,11 +205,18 @@ if args.art and not args.art.is_file():
     raise SystemExit(f"artwork does not exist: {args.art}")
 
 bus = dbus.SessionBus()
-name = dbus.service.BusName(BUS_NAME, bus)
+name = dbus.service.BusName(BUS_NAME + ("_second" if args.secondary else ""), bus)
 art_url = args.art.resolve().as_uri() if args.art else None
-player = DemoPlayer(bus, art_url)
+player = DemoPlayer(bus, art_url, args)
 loop = GLib.MainLoop()
 signal.signal(signal.SIGTERM, lambda *_: loop.quit())
 signal.signal(signal.SIGINT, lambda *_: loop.quit())
 print("MPRIS demo publisher ready", flush=True)
+
+def tick() -> bool:
+    if player.status == "Playing":
+        player.position += 500_000
+    return True
+
+GLib.timeout_add(500, tick)
 loop.run()
