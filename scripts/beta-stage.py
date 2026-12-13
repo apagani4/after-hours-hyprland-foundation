@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import platform
 import re
+import secrets
+import select
 import shutil
 import stat
 import subprocess as sp
@@ -32,6 +34,7 @@ CONTENTS = (
     "scripts/session-guard.py", "scripts/window-treatment.lua",
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py",)
+RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active")
 
 
 def need(ok, message):
@@ -173,7 +176,7 @@ def profile_root(args):
 
 
 def idle(profile):
-    for name in ("noctalia.pid", "session-state.json", "window-treatment.active"):
+    for name in RECOVERY_RECORDS:
         need(not (profile / name).exists(), "Restore the running session before changing releases")
 
 
@@ -209,6 +212,68 @@ def references_release(profile, release):
     return any(path.is_file() and prefix in path.read_bytes() for path in tracked)
 
 
+def detached_start(launcher, argv, env, profile):
+    """Keep the original supervisor and lease under a terminal-free parent."""
+    need("AFTER_HOURS_READY_FD" in Path(launcher).read_text(),
+         "This staged release needs an update or start --foreground")
+    profile.mkdir(parents=True, exist_ok=True)
+    owned(profile)
+    path = profile / "supervisor.log"
+    with open(path, "ab", opener=lambda name, flags: os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)) as log:
+        need(stat.S_ISREG(os.fstat(log.fileno()).st_mode), "Expected a regular supervisor log")
+        os.set_blocking(log.fileno(), True)
+        read_fd, write_fd = os.pipe()
+        try:
+            ready_fd = fcntl.fcntl(write_fd, fcntl.F_DUPFD_CLOEXEC, 10)
+        finally:
+            os.close(write_fd)
+        try:
+            worker = os.fork()
+        except OSError:
+            os.close(read_fd)
+            os.close(ready_fd)
+            raise
+        if worker == 0:
+            result = 1
+            os.close(read_fd)
+            try:
+                # A session leader has no controlling terminal. Keep stdout
+                # and stderr open only on the private log, including errors.
+                os.setsid()
+                with open(os.devnull, "rb") as null:
+                    os.dup2(null.fileno(), 0)
+                os.dup2(log.fileno(), 1)
+                os.dup2(log.fileno(), 2)
+                env["AFTER_HOURS_READY_FD"] = str(ready_fd)
+                lease = secrets.token_hex(16)
+                env["AFTER_HOURS_LEASE"] = lease
+                print(f"Starting detached supervisor (PID {os.getpid()})", flush=True)
+                with sp.Popen(argv, env=env, pass_fds=(7, ready_fd)) as supervisor:
+                    os.close(ready_fd)
+                    result = supervisor.wait()
+                record = profile / "session-state.json"
+                try:
+                    own_session = json.loads(record.read_text()).get("lease") == lease
+                except FileNotFoundError:
+                    own_session = False
+                if result and own_session:
+                    print(f"Supervisor exited with status {result}; attempting recovery", flush=True)
+                    env.pop("AFTER_HOURS_READY_FD")
+                    recovery = sp.run([launcher, "restore"], env=env, timeout=30)
+                    if recovery.returncode:
+                        print("Recovery needs an explicit restore from the original session", flush=True)
+            except BaseException as error:
+                print(f"Detached supervisor: {error}", file=sys.stderr, flush=True)
+            finally:
+                os._exit(result if result >= 0 else 128 - result)
+        os.close(ready_fd)
+        with os.fdopen(read_fd, "rb", buffering=0) as ready:
+            readable, _, _ = select.select([ready], [], [], 30)
+            need(readable, f"Still starting or recovering. Check status and {path}")
+            need(ready.read(6) == b"ready\n", f"Could not start After Hours. See {path}")
+        print(f"After Hours is ready. Supervisor PID {worker}. Log: {path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "stage", "activate", "start", "restore", "rollback", "remove", "status"))
@@ -221,6 +286,7 @@ def main():
     parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal"), default="viaduct")
     parser.add_argument("--mode", choices=("everyday", "ambient", "gaming"), default="everyday")
     parser.add_argument("--app-colors", action="store_true")
+    parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -264,6 +330,22 @@ def main():
             print("Current:", current.name if current else "none")
             print("Previous:", previous.name if previous else "none")
             print("Profile:", profile)
+            operation = profile / "session.lock"
+            if operation.is_file():
+                with operation.open("r") as profile_lock:
+                    try:
+                        fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        print("Session: supervised (starting, running or restoring)")
+                    else:
+                        if any((profile / name).exists() for name in RECOVERY_RECORDS):
+                            print("Session: recovery pending")
+                        else:
+                            print("Session: stopped")
+                if (profile / "supervisor.log").exists():
+                    print("Supervisor log:", profile / "supervisor.log")
+            else:
+                print("Session: stopped")
             return
         if command_name == "activate":
             idle(profile)
@@ -302,6 +384,8 @@ def main():
     # keeps the shared release lock across exec until the launcher exits.
     launcher = str(current / "scripts/noctalia-session.sh")
     env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile)}
+    env.pop("AFTER_HOURS_READY_FD", None)
+    env.pop("AFTER_HOURS_LEASE", None)
     if "AH_REVIEW_RUNTIME" in env:
         env["AH_REVIEW_REPO"] = str(REPO)
     if command_name == "start":
@@ -310,6 +394,9 @@ def main():
                 "--runtime", str(current / RUNTIME_BIN)]
         if args.app_colors:
             argv.append("--app-colors")
+        if not args.foreground:
+            detached_start(launcher, argv, env, profile)
+            return
     else:
         argv = [launcher, "restore"]
     os.execve(launcher, argv, env)

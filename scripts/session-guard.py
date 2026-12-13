@@ -141,7 +141,7 @@ def capture():
         services[role] = {"managed": managed, "identity": identity(proc)}
     require(not (services.get("quickshell", {}).get("managed") and "hyprpaper" not in services),
             "Quickshell service would start an unowned wallpaper process.")
-    save(ownership, {"services": services, "review": review})
+    save(ownership, {"services": services, "review": review, "lease": os.environ.get("AFTER_HOURS_LEASE")})
     for role, item in services.items():
         if item["managed"]:
             require(unit_pid(role) == str(item["identity"]["pid"]), "Service owner changed")

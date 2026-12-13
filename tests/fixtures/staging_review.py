@@ -36,7 +36,7 @@ def main():
     def start(release):
         inspect()
         with (root / "stage-start.log").open("ab") as out:
-            proc = sp.Popen(["./scripts/beta-stage.py", "start"], stdout=out, stderr=sp.STDOUT)
+            proc = sp.Popen(["./scripts/beta-stage.py", "start", "--foreground"], stdout=out, stderr=sp.STDOUT)
         session = Session(release / "runtime/bin/noctalia", repo=release, profile=profile)
         session.process = proc
         until(lambda: proc.poll() is not None or (

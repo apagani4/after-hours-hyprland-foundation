@@ -68,6 +68,9 @@ window_record_file="$state_root/window-treatment.active"
 export_path=
 window_treatment=0
 app_colors=0
+ready_fd=${AFTER_HOURS_READY_FD:-}
+unset AFTER_HOURS_READY_FD
+[[ -z "$ready_fd" || "$ready_fd" =~ ^[0-9]+$ && "$ready_fd" -gt 2 && "$ready_fd" != 7 && "$ready_fd" != 9 ]] || exit 2
 runtime_assets_dir=
 runtime_library_assets_dir=
 
@@ -610,6 +613,7 @@ start_cmd() {
     (
         exec 7>&-
         exec 9>&-
+        if [[ -n "$ready_fd" ]]; then exec {ready_fd}>&-; fi
         with_xdg
         exec python3 "$repo_dir/scripts/session-guard.py" run "$state_root" "$runtime_path"
     ) >"$log_file" 2>&1 &
@@ -631,6 +635,12 @@ start_cmd() {
     else
         echo 'Noctalia did not answer its IPC readiness check.' >&2
         return 1
+    fi
+    if [[ -n "$ready_fd" ]]; then
+        # The initiating terminal may have closed while we were starting.
+        # SIGPIPE on the receipt must never kill the session supervisor.
+        (trap '' PIPE; printf 'ready\n' >&"$ready_fd") 2>/dev/null || true
+        exec {ready_fd}>&-
     fi
     local rc=0
     wait "$pid" || rc=$?
