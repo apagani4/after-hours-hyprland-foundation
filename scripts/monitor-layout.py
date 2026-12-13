@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Preview position-only output changes with the Hyprland Wayland output manager."""
+"""Safely preview and persist reversible Hyprland output arrangements.
+
+Position-only changes use the Wayland output-management protocol.  Changes to
+mode, scale or transform use the host Lua configuration API exposed by the
+experimental session.  Neither path edits the user's Hyprland configuration
+file or applies a layout automatically at login.
+"""
 from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -65,10 +72,57 @@ def context():
     return runtime, display, instance, pid
 
 
+MODE_RE = re.compile(r"^(\d+)x(\d+)@([0-9]+(?:\.[0-9]+)?)Hz$")
+
+
+def mode_values(mode):
+    match = MODE_RE.fullmatch(str(mode))
+    require(match is not None, "Invalid monitor mode")
+    width, height, refresh = int(match.group(1)), int(match.group(2)), float(match.group(3))
+    require(320 <= width <= 16384 and 320 <= height <= 16384
+            and math.isfinite(refresh) and 1 <= refresh <= 1000,
+            "Invalid monitor mode")
+    return width, height, refresh
+
+
+def canonical_mode(mode):
+    width, height, refresh = mode_values(mode)
+    return f"{width}x{height}@{refresh:g}Hz"
+
+
+def current_mode(monitor):
+    modes = monitor.get("availableModes") or []
+    for mode in modes:
+        try:
+            width, height, refresh = mode_values(mode)
+        except RuntimeError:
+            continue
+        if width == monitor["width"] and height == monitor["height"] \
+                and abs(refresh - monitor["refreshRate"]) < 0.02:
+            return canonical_mode(mode)
+    return f'{monitor["width"]}x{monitor["height"]}@{monitor["refreshRate"]:g}Hz'
+
+
+def mode_for_hyprland(mode):
+    # hl.monitor follows Hyprland's monitor-rule spelling and does not use
+    # the "Hz" suffix returned by `monitors -j`.
+    width, height, refresh = mode_values(mode)
+    return f"{width}x{height}@{refresh:g}"
+
+
 def monitors():
     result = json.loads(sp.check_output(["hyprctl", "-j", "monitors"], timeout=4))
-    return {m["name"]: {key: m[key] for key in ("id", "x", "y", "width", "height",
-            "scale", "transform", "refreshRate", "mirrorOf")} for m in result}
+    snapshot = {}
+    for monitor in result:
+        values = {key: monitor[key] for key in ("id", "x", "y", "width", "height",
+                   "scale", "transform", "refreshRate", "mirrorOf")}
+        modes = monitor.get("availableModes") or []
+        require(isinstance(modes, list) and all(isinstance(mode, str) for mode in modes),
+                "Invalid monitor capabilities")
+        values["availableModes"] = modes
+        values["mode"] = current_mode(monitor)
+        snapshot[monitor["name"]] = values
+    return snapshot
 
 
 def logical_size(monitor):
@@ -200,7 +254,7 @@ def saved_file():
 
 def save_layout(snapshot):
     file = saved_file()
-    record = {"version": 1, "monitors": snapshot}
+    record = {"version": 2, "monitors": snapshot}
     write(file, record)
     file.chmod(0o600)
 
@@ -213,7 +267,7 @@ def load_layout():
     require(metadata.st_uid == os.getuid() and stat.S_IMODE(metadata.st_mode) & 0o077 == 0,
             "Unverified persistent display state")
     record = json.loads(file.read_text())
-    require(record.get("version") == 1 and isinstance(record.get("monitors"), dict),
+    require(record.get("version") in (1, 2) and isinstance(record.get("monitors"), dict),
             "Invalid saved display layout")
     monitors_saved = record["monitors"]
     require(monitors_saved and all(isinstance(name, str) and isinstance(value, dict)
@@ -224,15 +278,137 @@ def load_layout():
                 and -10000000 <= value["x"] <= 10000000
                 and -10000000 <= value["y"] <= 10000000
                 for value in monitors_saved.values()), "Invalid saved display coordinates")
+    if record["version"] == 2:
+        for value in monitors_saved.values():
+            mode = value.get("mode")
+            require(isinstance(mode, str), "Invalid saved display mode")
+            mode_values(mode)
+            scale = value.get("scale")
+            require(isinstance(scale, (int, float)) and not isinstance(scale, bool)
+                    and math.isfinite(float(scale)) and .5 <= float(scale) <= 4,
+                    "Invalid saved display scale")
+            transform = value.get("transform")
+            require(isinstance(transform, int) and not isinstance(transform, bool)
+                    and 0 <= transform <= 7, "Invalid saved display transform")
     return monitors_saved
 
 
 def compatible_layout(current, saved):
     if set(current) != set(saved):
         return False
-    immutable = ("width", "height", "scale", "transform", "refreshRate", "mirrorOf")
-    return all(all(current[name].get(key) == saved[name].get(key) for key in immutable)
-               for name in current)
+    old_immutable = ("width", "height", "scale", "transform", "refreshRate", "mirrorOf")
+    for name in current:
+        present = saved[name]
+        if "mode" not in present:
+            if not all(current[name].get(key) == present.get(key) for key in old_immutable):
+                return False
+            continue
+        try:
+            wanted_mode = canonical_mode(present["mode"])
+            available = {canonical_mode(mode) for mode in current[name].get("availableModes", [])}
+            if wanted_mode not in available and wanted_mode != canonical_mode(current[name]["mode"]):
+                return False
+            scale = float(present["scale"])
+            if not math.isfinite(scale) or not .5 <= scale <= 4:
+                return False
+            transform = present["transform"]
+            if not isinstance(transform, int) or not 0 <= transform <= 7:
+                return False
+            if present.get("mirrorOf", current[name].get("mirrorOf")) != current[name].get("mirrorOf"):
+                return False
+        except (RuntimeError, TypeError, ValueError, KeyError):
+            return False
+    return True
+
+
+def layout_matches(current, saved):
+    if not compatible_layout(current, saved):
+        return False
+    for name, present in saved.items():
+        current_monitor = current[name]
+        if (current_monitor["x"], current_monitor["y"]) != (present["x"], present["y"]):
+            return False
+        if "mode" not in present:
+            continue
+        try:
+            if canonical_mode(current_monitor["mode"]) != canonical_mode(present["mode"]):
+                return False
+            if abs(float(current_monitor["scale"]) - float(present["scale"])) > .001:
+                return False
+            if current_monitor["transform"] != present["transform"]:
+                return False
+        except (RuntimeError, TypeError, ValueError, KeyError):
+            return False
+    return True
+
+
+def saved_target(current, saved):
+    after = {name: {**current[name], "x": saved[name]["x"], "y": saved[name]["y"]}
+             for name in current}
+    native = False
+    for name, present in saved.items():
+        if "mode" not in present:
+            continue
+        native = True
+        width, height, refresh = mode_values(present["mode"])
+        after[name].update({"mode": canonical_mode(present["mode"]), "width": width,
+                            "height": height, "refreshRate": refresh,
+                            "scale": float(present["scale"]),
+                            "transform": present["transform"]})
+    return after, native
+
+
+def non_overlapping(snapshot):
+    entries = [(name, *logical_size(monitor)) for name, monitor in snapshot.items()]
+    for index, (name, width, height) in enumerate(entries):
+        left, top = snapshot[name]["x"], snapshot[name]["y"]
+        for other, other_width, other_height in entries[index + 1:]:
+            other_left, other_top = snapshot[other]["x"], snapshot[other]["y"]
+            require(left + width <= other_left or other_left + other_width <= left
+                    or top + height <= other_top or other_top + other_height <= top,
+                    "The requested screen settings overlap another screen")
+
+
+def native_monitor_rule(name, monitor):
+    require(re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", name) is not None,
+            "Invalid monitor name")
+    mode = mode_for_hyprland(monitor["mode"])
+    position = f'{monitor["x"]}x{monitor["y"]}'
+    scale = f'{float(monitor["scale"]):g}'
+    transform = str(monitor["transform"])
+    # The payload is passed as one argv item to hyprctl; JSON quoting is safe
+    # Lua string quoting for the validated output name and numeric fields.
+    return ("hl.monitor({output=" + json.dumps(name) + ",mode=" + json.dumps(mode)
+            + ",position=" + json.dumps(position) + ",scale=" + scale
+            + ",transform=" + transform + "})")
+
+
+def apply_native(context_id, before, after, targets):
+    require(context() == context_id and monitors() == before, "Outputs changed before applying")
+    changed = [name for name in targets if before[name] != after[name]]
+    try:
+        for name in changed:
+            result = sp.run(["hyprctl", "eval", native_monitor_rule(name, after[name])],
+                            text=True, capture_output=True, timeout=5)
+            require(result.returncode == 0 and result.stdout.strip() == "ok",
+                    result.stderr.strip() or result.stdout.strip() or "Monitor settings rejected")
+        require(monitors() == after, "Compositor result differs from the preview")
+    except Exception:
+        # A mode/scale/transform update is not a transactional compositor
+        # primitive. Try to restore the complete verified snapshot before
+        # surfacing the failure; never silently leave a partial update.
+        try:
+            current = monitors()
+            for name in changed:
+                if current.get(name) != before.get(name):
+                    result = sp.run(["hyprctl", "eval", native_monitor_rule(name, before[name])],
+                                    text=True, capture_output=True, timeout=5)
+                    require(result.returncode == 0 and result.stdout.strip() == "ok",
+                            "Monitor rollback was rejected")
+            require(monitors() == before, "Monitor rollback did not restore the verified state")
+        except Exception as rollback_error:
+            raise RuntimeError(f"Monitor settings failed and rollback failed: {rollback_error}")
+        raise
 
 
 def apply(context_id, before, after, targets):
@@ -320,7 +496,7 @@ def execute(op, args):
             saved = load_layout()
             compatible = bool(saved and compatible_layout(current, saved))
             return {"monitors": current, "saved": compatible,
-                    "saved_active": bool(compatible and current == saved),
+                    "saved_active": bool(compatible and layout_matches(current, saved)),
                     "pending": bool(record and not record["kept"]),
                     "remaining": max(0, int(record["deadline"] - clock() + .99)) if record else 0,
                     "undo": bool(record and current == record["after"])}
@@ -329,7 +505,8 @@ def execute(op, args):
             require(args[0] == layout_token(current), "Outputs changed. Reopen Displays and try again")
             after = relative(current, *args[1:])
             record = {"token": secrets.token_hex(16), "deadline": clock() + SECONDS,
-                      "before": current, "after": after, "kept": False, "targets": [args[1]]}
+                      "before": current, "after": after, "kept": False, "method": "position",
+                      "targets": [args[1]]}
             write(file, record)
             with (directory / "recovery.log").open("ab") as log:
                 try:
@@ -339,6 +516,43 @@ def execute(op, args):
                     file.unlink()
                     raise
             apply(context_id, current, after, record["targets"])
+        elif op == "preview_settings":
+            require(not record or record["kept"], "Confirm or revert the current preview first")
+            require(args[0] == layout_token(current), "Outputs changed. Reopen Displays and try again")
+            target, mode, scale_text, transform_text = args[1:]
+            require(target in current, "Unknown screen")
+            require(mode in current[target].get("availableModes", [])
+                    or canonical_mode(mode) == canonical_mode(current[target]["mode"]),
+                    "This mode is not available on the selected screen")
+            width, height, refresh = mode_values(mode)
+            try:
+                scale = float(scale_text)
+            except (TypeError, ValueError):
+                raise RuntimeError("Invalid screen scale")
+            require(math.isfinite(scale) and .5 <= scale <= 4, "Invalid screen scale")
+            try:
+                transform = int(transform_text)
+            except (TypeError, ValueError):
+                raise RuntimeError("Invalid screen orientation")
+            require(0 <= transform <= 7 and str(transform) == str(transform_text),
+                    "Invalid screen orientation")
+            after = {**current, target: {**current[target], "mode": canonical_mode(mode),
+                    "width": width, "height": height, "refreshRate": refresh,
+                    "scale": scale, "transform": transform}}
+            require(after != current, "The selected screen settings are already active")
+            non_overlapping(after)
+            record = {"token": secrets.token_hex(16), "deadline": clock() + SECONDS,
+                      "before": current, "after": after, "kept": False, "method": "native",
+                      "targets": [target]}
+            write(file, record)
+            with (directory / "recovery.log").open("ab") as log:
+                try:
+                    sp.Popen([sys.executable, __file__, "expire", record["token"]], start_new_session=True,
+                             stdin=sp.DEVNULL, stdout=log, stderr=log)
+                except OSError:
+                    file.unlink()
+                    raise
+            apply_native(context_id, current, after, record["targets"])
         elif op == "keep":
             require(record and not record["kept"] and clock() < record["deadline"], "Preview expired")
             require(current == record["after"], "A screen changed outside this preview")
@@ -351,12 +565,12 @@ def execute(op, args):
             saved = load_layout()
             require(saved and compatible_layout(current, saved),
                     "No compatible saved display layout is available")
-            after = {name: {**current[name], "x": saved[name]["x"], "y": saved[name]["y"]}
-                     for name in current}
+            after, native = saved_target(current, saved)
+            non_overlapping(after)
             require(after != current, "The saved display layout is already active")
             record = {"token": secrets.token_hex(16), "deadline": clock() + SECONDS,
                       "before": current, "after": after, "kept": False,
-                      "targets": list(after)}
+                      "method": "native" if native else "position", "targets": list(after)}
             write(file, record)
             with (directory / "recovery.log").open("ab") as log:
                 try:
@@ -365,14 +579,20 @@ def execute(op, args):
                 except OSError:
                     file.unlink()
                     raise
-            apply(context_id, current, after, record["targets"])
+            if record["method"] == "native":
+                apply_native(context_id, current, after, record["targets"])
+            else:
+                apply(context_id, current, after, record["targets"])
         elif op in ("revert", "expire"):
             if not record or (op == "expire" and (record["token"] != args[0] or record["kept"])):
                 return
             if current in (record["after"], record["before"]):
                 # Reassert the old position even when no frame acknowledged
                 # the preview. This also supersedes a queued preview.
-                apply(context_id, current, record["before"], record["targets"])
+                if record.get("method") == "native":
+                    apply_native(context_id, current, record["before"], record["targets"])
+                else:
+                    apply(context_id, current, record["before"], record["targets"])
             else:
                 # Do not impose a stale layout after a hotplug or another
                 # configurator changed the outputs. A failed revert is visible.

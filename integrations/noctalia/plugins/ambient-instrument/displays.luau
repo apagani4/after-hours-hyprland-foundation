@@ -1,4 +1,5 @@
 local snapshot, notice, target, anchor, direction, offset
+local settingsMode, settingsScale, settingsTransform
 local open, busy, generation = false, false, 0
 local directions = { "left", "right", "above", "below" }
 
@@ -82,6 +83,28 @@ local function picker(key, names, current, change)
   })
 end
 
+local function displayModes(monitor)
+  local modes = {}
+  for _, mode in ipairs(monitor.availableModes or {}) do table.insert(modes, mode) end
+  if #modes == 0 then table.insert(modes, monitor.mode) end
+  if not table.find(modes, monitor.mode) then table.insert(modes, monitor.mode) end
+  table.sort(modes)
+  return modes
+end
+
+local function displayScales(monitor)
+  local values = { "1", "1.25", "1.5", "1.75", "2" }
+  local current = tostring(monitor.scale)
+  if not table.find(values, current) then table.insert(values, current) end
+  table.sort(values, function(a, b) return tonumber(a) < tonumber(b) end)
+  return values
+end
+
+local function displayTransforms(monitor)
+  local values = { "0", "1", "2", "3", "4", "5", "6", "7" }
+  return values
+end
+
 function render()
   local body, actions = {}, {}
   if not snapshot then
@@ -94,6 +117,11 @@ function render()
     if not snapshot.monitors[anchor or ""] or anchor == target then
       anchor = names[1] ~= target and names[1] or names[2]
     end
+    local selected = snapshot.monitors[target]
+    local modes, scales, transforms = displayModes(selected), displayScales(selected), displayTransforms(selected)
+    if not table.find(modes, settingsMode or "") then settingsMode = selected.mode end
+    if not table.find(scales, settingsScale or "") then settingsScale = tostring(selected.scale) end
+    if not table.find(transforms, settingsTransform or "") then settingsTransform = tostring(selected.transform) end
     local diagram = map(names)
     if diagram then table.insert(body, diagram) end
     for _, name in ipairs(names) do
@@ -112,7 +140,10 @@ function render()
     elseif #names > 1 then
       table.insert(body, ui.separator({ color = "outline_variant" }))
       table.insert(body, ui.row({ gap = 12, align = "stretch" }, {
-        picker("move", names, target, function(name) target = name end),
+        picker("move", names, target, function(name)
+          target = name
+          settingsMode, settingsScale, settingsTransform = nil, nil, nil
+        end),
         picker("relative_to", names, anchor, function(name) if name ~= target then anchor = name end end),
       }))
       local choices = {}
@@ -134,6 +165,23 @@ function render()
       end, not busy and anchor ~= nil))
     else
       table.insert(body, ui.label({ text = tr("single"), fontSize = 12, maxLines = 2 }))
+    end
+    if not snapshot.pending then
+      table.insert(body, ui.separator({ color = "outline_variant" }))
+      table.insert(body, ui.label({ text = tr("native_settings"), fontSize = 13,
+        fontWeight = "bold", maxLines = 1 }))
+      table.insert(body, ui.row({ gap = 8, align = "stretch" }, {
+        picker("mode", modes, settingsMode, function(value) settingsMode = value end),
+        picker("scale", scales, settingsScale, function(value) settingsScale = value end),
+        picker("transform", transforms, settingsTransform, function(value) settingsTransform = value end),
+      }))
+      table.insert(body, ui.label({ text = tr("native_settings_hint"), fontSize = 11,
+        color = "on_surface_variant", maxLines = 3 }))
+      table.insert(body, ui.row({ gap = 8, justify = "end", align = "center" }, {
+        button("apply_settings", "secondary", function()
+          request("preview_settings", snapshot.layout, target, settingsMode, settingsScale, settingsTransform)
+        end, not busy and settingsMode ~= nil and settingsScale ~= nil and settingsTransform ~= nil),
+      }))
     end
     if snapshot.saved then
       table.insert(body, ui.label({ text = tr("saved") .. (snapshot.saved_active and " · " .. tr("current") or ""),
@@ -166,6 +214,7 @@ function onOpen()
   generation += 1
   open, busy = true, false
   snapshot, notice, target, anchor, direction, offset = nil, nil, nil, nil, "right", "0"
+  settingsMode, settingsScale, settingsTransform = nil, nil, nil
   render()
   request("status")
 end

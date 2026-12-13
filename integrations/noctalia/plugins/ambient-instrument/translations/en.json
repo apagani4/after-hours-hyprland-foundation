@@ -87,5 +87,11 @@
   "overview.maximize_window": "Maximize",
   "overview.restore_window": "Restore",
   "displays.current": "Current arrangement",
-  "displays.preview_active": "Preview active"
+  "displays.preview_active": "Preview active",
+  "displays.native_settings": "Screen settings",
+  "displays.native_settings_hint": "Preview a supported mode, scale or orientation on the selected screen. The layout is not permanent until you keep it.",
+  "displays.mode": "Mode",
+  "displays.scale": "Scale",
+  "displays.transform": "Orientation",
+  "displays.apply_settings": "Preview screen settings"
 }

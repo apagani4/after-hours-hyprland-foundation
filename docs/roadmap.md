@@ -808,7 +808,11 @@ See the [technical gate](audit/private-beta-candidate.md) and
       client cleanup. Owner pointer acceptance remains open.
 - [x] Persist an explicit position-only display arrangement with compatibility
       checks, preview confirmation and rollback; never auto-apply it.
-- [ ] Extend display controls to supported mode, refresh, scale, orientation
-      and workspace assignment where the compositor exposes safe semantics.
+- [x] Add explicit native previews for supported mode, scale and orientation,
+      with version-2 persistence, overlap validation, exact result checks and
+      rollback; keep workspace assignment read-only until a safe compositor
+      transaction exists.
+- [x] Reapply the opt-in Super launcher after a compositor config reload by
+      event, with duplicate/conflict guards and no polling writer.
 
 [Everyday controls decisions and boundaries](decisions/0050-everyday-session-and-desktop-controls.md)

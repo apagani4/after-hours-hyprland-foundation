@@ -75,5 +75,11 @@
   "overview.maximize_window": "Maximizar",
   "overview.restore_window": "Restaurar",
   "displays.current": "Disposición actual",
-  "displays.preview_active": "Vista previa activa"
+  "displays.preview_active": "Vista previa activa",
+  "displays.native_settings": "Ajustes de pantalla",
+  "displays.native_settings_hint": "Previsualiza un modo, escala u orientación compatible en la pantalla seleccionada. No será permanente hasta conservarla.",
+  "displays.mode": "Modo",
+  "displays.scale": "Escala",
+  "displays.transform": "Orientación",
+  "displays.apply_settings": "Previsualizar ajustes"
 }

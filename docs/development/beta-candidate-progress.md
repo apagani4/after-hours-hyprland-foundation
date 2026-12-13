@@ -232,3 +232,35 @@ The current replay/source-diff hash is
 Persistent evidence for the final nested review is under
 `after-hours/previews/window-management/b427a65/final`; `latest` points to
 that directory. The personal session was not used for input or mutation.
+
+## Continuation · reload-safe Super and native screen settings
+
+The verified release remains `everyday-release-v13`, Noctalia v5.6.0 on
+upstream `a5444b9`, with runtime digest
+`4a39ceadd29b2b9556121a06d2cba72ea4a47607978af8c479b1ca209d5de867` and the
+thirteen-patch source diff recorded above. The personal session was not used
+for input or mutation.
+
+The opt-in Super launcher now listens to Noctalia's compositor reload event.
+It rechecks real standalone binds, preserves conflicts, avoids duplicates and
+replays only the verified session-scoped Lua source. `super_reload_review`
+passes reload, focus, Escape and duplicate-guard checks. The ordinary
+everyday fixture remains separate because a Hyprland reload intentionally
+rebuilds virtual outputs and invalidates stale geometry.
+
+The display helper accepts saved schema version 1 and writes schema version 2
+with supported mode, scale and transform. Position previews retain the
+Wayland output-management path. Native previews use the isolated Lua monitor
+API, exact post-apply checks, logical-overlap validation and an attempted
+rollback. `display_settings_review` passes fractional scale, rotation,
+confirmation, persistence, saved reapplication and fail-closed invalid
+mode/scale input. The existing position UI, persistence and watchdog fixtures
+also pass after the new panel controls were added.
+
+Persistent current evidence is under
+`after-hours/previews/window-management/next-super-reload/`; successful native
+display evidence is `display-settings-final`, successful Super reload evidence
+is `super-reload-final`, and the display UI regression is `display-controls-3`.
+Intermediate failed captures are retained for diagnosis but are not product
+evidence. Workspace assignment remains read-only and Hyprbars remains
+uninstalled and permission-gated.

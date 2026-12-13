@@ -23,12 +23,16 @@ metadata. It is enabled in the six existing profile overlays but remains an
 experimental user-facing option. It is not a title bar and does not provide a
 fake preview.
 
-The display helper stores only a confirmed position snapshot after an explicit
-`save` operation. `restore_saved` reuses the existing output-management
-transaction and 15-second independent watchdog. It requires the same output
-set and matching width, height, scale, transform, refresh rate and mirror
-state. A mismatch fails closed. The feature never applies automatically at
-login and does not write the main Hyprland Lua configuration.
+The display helper stores a confirmed snapshot after an explicit `save`
+operation. Version 1 position-only records remain readable. Version 2 also
+records the selected mode, available modes, scale and transform. Position
+changes reuse the output-management transaction; native settings use the
+session-scoped `hl.monitor` API with a fixed argv invocation, exact result
+check and attempted rollback. `restore_saved` and both paths use the same
+15-second independent watchdog. Unsupported modes, invalid scales,
+overlapping logical rectangles and changed connectors fail closed. The
+feature never applies automatically at login and does not write the main
+Hyprland Lua configuration.
 
 ## Alternatives
 

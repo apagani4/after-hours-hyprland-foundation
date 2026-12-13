@@ -49,8 +49,14 @@ under the isolated After Hours state, and **Previsualizar guardada** applies it
 through the same 15-second confirmation watchdog. It is never applied
 automatically at login, and a changed connector, mode, scale, transform or
 refresh rate makes the saved arrangement unavailable rather than guessing.
-Mode, scale, orientation and workspace assignment remain read-only in this
-version.
+The panel also exposes a selected screen's supported mode, fractional scale
+and orientation as a separate preview. The native path uses the session's
+`hl.monitor` API, checks the exact post-apply monitor snapshot, rejects
+overlap and unsupported modes, and attempts rollback if the compositor
+rejects a partial update. It is never applied automatically at login.
+Workspace assignment remains read-only because the current runtime does not
+expose a safe transactional assignment API. An unavailable saved mode or
+changed connector makes the arrangement unavailable rather than guessing.
 
 The optional **Ventanas minimizadas** widget is provided by the original
 `after-hours/window-tools` plugin. It moves a selected window to a private

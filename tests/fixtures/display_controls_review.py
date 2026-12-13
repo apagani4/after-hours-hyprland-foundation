@@ -49,7 +49,8 @@ def main():
         click(705, 600)  # Preview the selected Right relation.
         until(lambda: display("status")["pending"], "Preview did not start")
         pending = display("status")
-        check(pending["monitors"]["Review-B"]["x"] == 1366, "Right placement not applied")
+        check(pending["monitors"]["Review-B"]["x"] == 1366,
+              f"Right placement not applied: {pending}")
         check(pending["monitors"]["Review-B"] == {**baseline["monitors"]["Review-B"], "x": 1366},
               "Changing layout affected unrelated settings")
         time.sleep(.35)
