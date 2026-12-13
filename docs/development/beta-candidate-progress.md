@@ -138,3 +138,27 @@ The remaining product gates are physical acceptance, capture-disabled
 review, assistive technology, target hardware and a clean second platform.
 Keep historic evidence, the official runtime and the previous staged
 release available. The owner's independent review is still pending.
+
+## Everyday controls checkpoint
+
+The owner tried staged `6c22797` and approved continuing in the same
+direction. General acceptance remains separate from physical and artistic
+review. The branch preserves that release and the official package.
+
+- `bf33c14`, `919fc1e`: detached staged launch with private logs and a verified
+  terminal hangup and failure recovery route.
+- `e6cecf7`: temporary standalone Super binds with opt-out. `1b56545`,
+  `a66750d`: dock reveal and progressive, adaptive Settings.
+- `5671385`, `e399482`, `5ac7c68`: physical output position preview and
+  rollback, exact maximize and restore, and interactive regressions.
+- `21c9c98`, `628379f`, `de99408`: input verification, maximized geometry,
+  audio fixture readiness and stable overview controls.
+
+Reproducible runtime `everyday-release-v13` on upstream `a5444b9`.
+SHA-256 `4a39ceadd29b2b9556121a06d2cba72ea4a47607978af8c479b1ca209d5de867`.
+207/207 Meson tests in private Wayland/D-Bus.
+[ADR 0050](../decisions/0050-everyday-session-and-desktop-controls.md)
+documents lifetime and output writes. Pending user review includes physical
+output changes, optional title bars with separate plugin approval, recoverable
+minimization and deliberate widget repositioning. Continue from the local
+report and the latest verified evidence index.

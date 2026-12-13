@@ -16,21 +16,37 @@ set ah_state ~/.local/state
 if set -q XDG_STATE_HOME
     set ah_state "$XDG_STATE_HOME"
 end
-set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/beta-release-v10"
+set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/everyday-release-v13"
 ./scripts/beta-stage.py plan --build "$ah_build" --appearance viaduct
 ./scripts/beta-stage.py stage --build "$ah_build" --appearance viaduct
 ./scripts/beta-stage.py activate RELEASE_PRINTED_BY_STAGE
 ./scripts/beta-stage.py start
 ```
 
-Add `--app-colors` to `start` to give new Kitty and Alacritty
-windows launched from Guide the current custom palette.
+After readiness, `start` returns to the Fish prompt. Closing Fish or its
+window leaves After Hours running. Add `--app-colors` to give new Kitty and
+Alacritty windows launched from Guide the current palette. Use `--no-super`
+to keep the original standalone Super behavior, or `--mode gaming` for the
+gaming policy. `start --foreground` stays in the terminal for diagnostics and
+also works with the earlier staged beta releases. Use Ctrl-C in that mode.
 
-Recover in a second terminal or interrupt the foreground supervisor.
+Recover from a terminal in the same Hyprland session.
 
 ```fish
 ./scripts/beta-stage.py restore
 ```
+
+The profile keeps `supervisor.log` and `noctalia.log`. Use `status` for progress
+and log paths. A compositor reload clears the temporary Super binds. To
+reapply them, restore and start After Hours.
+
+Open **Organizar pantallas** from the launcher or **Pantallas** from Guide.
+Choose the screen, the reference screen, a side and a logical edge offset.
+Preview and use **Conservar** within 15 seconds or **Restaurar** immediately.
+**Deshacer disposición** undoes a kept change while the preview geometry still
+matches. This changes the layout of the running compositor. The tool does not
+save a permanent Lua profile. Mode, scale and orientation remain read-only in
+this first version.
 
 The staging prefix uses XDG data. The profile uses XDG state. `--root` and
 `--profile` allow disposable tests. Keep the same arguments across

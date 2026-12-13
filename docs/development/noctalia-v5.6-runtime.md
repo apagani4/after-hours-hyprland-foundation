@@ -15,6 +15,9 @@ runtime.
 - Patch 0008: test only, byte-exact toml++ 3.5 golden plus original decoded values
 - Patch 0009: expose existing MPRIS transport capabilities in the plugin snapshot
 - Patch 0010: separate actual focus, keyboard selection and hover in the dock gallery
+- Patch 0011: temporarily reveal an auto-hide dock with its native launcher
+- Patch 0012: use existing Settings filters for technical bar options and improve Spanish labels
+- Patch 0013: default to basic Settings and adapt filter groups and segmented controls to narrow windows
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current

@@ -787,3 +787,23 @@ appearance change was introduced.
 
 See the [technical gate](audit/private-beta-candidate.md) and
 [Fish staging commands](development/beta-stage.md).
+
+## Everyday desktop controls
+
+- [x] Reproduce the foreground terminal dependency. Verify a detached Fish
+      start, duplicate rejection, logs and process recovery.
+- [x] Connect Super and the configured dock to native search without changing
+      existing chords or persisting temporary visibility.
+- [x] Offer exact maximize/restore respecting reserved space in Overview.
+- [x] Expose relative output positions, offsets, confirmation, timed rollback
+      and undo separately from wallpapers and display-specific shell settings.
+- [x] Default to Basic when no explicit override exists. Keep Advanced and
+      native reset. Test tiled Settings in Spanish.
+- [ ] Review physical input, output topology changes on real hardware and
+      widget repositioning with the owner.
+- [ ] Evaluate optional Hyprbars with explicit permission for the compatible
+      plugin, application-specific decoration exemptions and fullscreen.
+- [ ] Design recoverable minimization through the dock and overview. Extend
+      display controls to supported mode, refresh, scale and orientation.
+
+[Everyday controls decisions and boundaries](decisions/0050-everyday-session-and-desktop-controls.md)
