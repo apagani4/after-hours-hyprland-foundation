@@ -28,7 +28,7 @@ CONTENTS = (
     "integrations/noctalia", "patches/noctalia-v5.6", "prototypes/waybar",
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
-    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
+    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-terminal.py", "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/window-treatment.lua",
 )
 
@@ -197,6 +197,16 @@ def backup(profile):
     print("Saved profile copy in", dest)
 
 
+def references_release(profile, release):
+    # Studio and Settings store explicit asset paths. Removing a staged
+    # revision can otherwise leave an active wallpaper file missing.
+    prefix = os.fsencode(str(release) + "/")
+    tracked = list((profile / "config/noctalia").glob("*.toml"))
+    tracked += [profile / "state/noctalia/settings.toml",
+                profile / "state/noctalia/plugins/data/after-hours/ambient-instrument/studio-transaction.json"]
+    return any(path.is_file() and prefix in path.read_bytes() for path in tracked)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "stage", "activate", "start", "restore", "rollback", "remove", "status"))
@@ -208,6 +218,7 @@ def main():
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal"), default="viaduct")
     parser.add_argument("--mode", choices=("everyday", "ambient", "gaming"), default="everyday")
+    parser.add_argument("--app-colors", action="store_true")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -269,6 +280,8 @@ def main():
             idle(profile)
             need(args.release and release != current and release != previous,
                  "Specify an inactive release other than current or previous")
+            need(not references_release(profile, release),
+                 "This release supplies an asset referenced by the profile. Re-select the asset before removal")
             shutil.rmtree(verify_release(release))
             print("Release removed. Profile:", profile)
             return
@@ -293,6 +306,8 @@ def main():
         seed = json.loads((current / "release.json").read_text())["appearance"]
         argv = [launcher, "private-alpha", "--theme", seed, "--mode", args.mode,
                 "--runtime", str(current / RUNTIME_BIN)]
+        if args.app_colors:
+            argv.append("--app-colors")
     else:
         argv = [launcher, "restore"]
     os.execve(launcher, argv, env)

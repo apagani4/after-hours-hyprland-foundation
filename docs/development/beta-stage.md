@@ -23,6 +23,9 @@ set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/be
 ./scripts/beta-stage.py start
 ```
 
+Add `--app-colors` to `start` to give new Kitty and Alacritty
+windows launched from Guide the current custom palette.
+
 Recover in a second terminal or interrupt the foreground supervisor.
 
 ```fish
@@ -44,9 +47,10 @@ Select another initial appearance only for a new profile.
 ./scripts/beta-stage.py start
 ```
 
-`remove RELEASE` removes an inactive published-to-the-local-prefix release
+`remove RELEASE` removes a staged inactive release
 whose files match the staged manifest. The current and previous links stay
-available. Preferences are stored separately and survive removal. A
+available. An active profile's referenced asset prevents removal of its
+release. Preferences are stored separately and survive removal. A
 modified release is left in place for inspection. Use `plan` to check a
 proposed version before writing anything. The staging tool neither enables
 a user service nor edits a login configuration.

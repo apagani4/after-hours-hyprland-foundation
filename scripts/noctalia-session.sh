@@ -28,6 +28,7 @@ Commands:
 Options:
   --theme NAME             atelier, tidal, paper, observatory or viaduct (start defaults to paper)
   --window-treatment       apply the reversible flagship window appearance during start
+  --app-colors             use the current palette for new Guide terminal launches
   --mode MODE              ambient, everyday or gaming (default: everyday)
   --experimental           use the separately registered patched runtime
   --runtime PATH           approved Noctalia binary; also accepts NOCTALIA_BIN
@@ -66,6 +67,7 @@ lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.active"
 export_path=
 window_treatment=0
+app_colors=0
 runtime_assets_dir=
 runtime_library_assets_dir=
 
@@ -94,6 +96,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --window-treatment)
             window_treatment=1
+            shift
+            ;;
+        --app-colors)
+            app_colors=1
             shift
             ;;
         --mode)
@@ -225,6 +231,7 @@ with_xdg() {
     export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
     export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
+    export AFTER_HOURS_APP_COLORS="$app_colors"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else
@@ -366,6 +373,18 @@ generate_overlay() {
 
     {
         printf '# Generated outside the repository for this experimental session.\n'
+        # A seed wallpaper is available for the first frame and for new
+        # outputs. Native wallpaper paths remain higher-priority settings.
+        local background_dir="$repo_dir/assets/backgrounds/noctalia-creative"
+        local wallpaper
+        case "$theme" in
+            viaduct) wallpaper=viaduct.jpg ;;
+            observatory) wallpaper=observatory-single.jpg ;;
+            *) wallpaper="$theme-left.svg" ;;
+        esac
+        if [[ -r "$background_dir/$wallpaper" ]]; then
+            printf '[wallpaper.default]\npath = %s\n\n' "$(toml_quote "$background_dir/$wallpaper")"
+        fi
         printf '[plugins]\n'
         printf 'enabled = ["after-hours/ambient-instrument"]\n\n'
         printf '[[plugins.source]]\n'

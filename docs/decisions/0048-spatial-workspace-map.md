@@ -21,8 +21,9 @@ bundled. [Noctalia declarative UI](https://docs.noctalia.dev/noctalia/v5.6.0/plu
 · [Caelestia workspaces](https://github.com/caelestia-dots/shell/blob/e357dfb27efd/modules/bar/components/workspaces/Workspaces.qml)
 
 Query outputs, workspaces, clients and focus together through Hyprland's
-batch IPC. Subscribe only while open. The refresh button obtains fresh
-positions for layout changes without a matching event. Dispatch in the same
+batch IPC. Subscribe only while open. A one-second refresh while visible
+covers floating moves and resizes without matching events. Skip rebuilding
+the view when the snapshot is identical. Dispatch in the same
 compositor evaluation that validates the workspace and window identity.
 The client guard checks address, PID, mapped state and initial class.
 Moves use existing normal workspaces and retain focus on the original

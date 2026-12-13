@@ -1,0 +1,101 @@
+"""Install, update and roll back real staged releases on the private display."""
+from pathlib import Path
+import json
+import os
+import subprocess as sp
+import sys
+import time
+import tomllib
+
+from review import capture, check, inspect, outputs
+from review_apps import launch, prepare
+from review_session import Session
+from spatial_review import until
+
+
+def main():
+    old, new, revision, evidence = sys.argv[1:]
+    evidence = Path(evidence)
+    evidence.mkdir(parents=True, exist_ok=True)
+    outputs((1366, 768, 1, 0, 0, 0))
+    prepare()
+    root = Path(os.environ["AH_REVIEW_RUNTIME"])
+    pre = root / "data/after-hours/private-beta"
+    profile = root / "state/after-hours/private-beta-session"
+
+    def stage_cmd(*args, fail=False):
+        inspect()
+        p = sp.run(["./scripts/beta-stage.py", *args], text=True, capture_output=True, timeout=30)
+        check((p.returncode != 0) == fail, f"{args}: {p.stdout} {p.stderr}")
+        return p.stdout if not fail else p.stderr
+
+    def stage(build, rev):
+        return Path(stage_cmd("stage", "--build", build, "--revision", rev).splitlines()[-1])
+
+    def start(release):
+        inspect()
+        with (root / "stage-start.log").open("ab") as out:
+            proc = sp.Popen(["./scripts/beta-stage.py", "start"], stdout=out, stderr=sp.STDOUT)
+        session = Session(release / "runtime/bin/noctalia", repo=release, profile=profile)
+        session.process = proc
+        until(lambda: proc.poll() is not None or (
+            (profile / "noctalia.pid").exists() and session.settings.exists()
+            and (root / ("noctalia-" + os.environ["WAYLAND_DISPLAY"] + ".sock")).is_socket()),
+            "Staged runtime did not start")
+        check(proc.poll() is None, (root / "stage-start.log").read_text())
+        time.sleep(.65)
+        check(session.status()["barVisible"], "Bar missing in staged release")
+        return session
+
+    def stop(session):
+        stage_cmd("restore")
+        check(session.process.wait(timeout=12) == 0, "Staged session exit")
+        session.verify_shutdown()
+
+    stage_cmd("plan", "--build", old, "--revision", "a7626ac")
+    check(not pre.exists() and not profile.exists(), "Dry-run wrote user files")
+    initial = stage(old, "a7626ac")
+    candidate = stage(new, revision)
+    stage_cmd("activate", initial.name)
+    s = start(initial)
+    try:
+        check("running session" in stage_cmd("activate", candidate.name, fail=True), "Activation ignored the session")
+        s.msg("config-set", "dock.pinned", '["kitty", "org.kde.dolphin"]')
+        s.msg("config-set", "dock.icon_size", "49")
+        launch("kitty", "A first launch from the clean profile")
+        until(lambda: any(c["class"] == "kitty" for c in inspect()[1]), "Client missing from staged session")
+        capture(evidence / "01-staged-previous.png")
+    finally:
+        stop(s)
+
+    stage_cmd("activate", candidate.name)
+    s = start(candidate)
+    try:
+        settings = tomllib.loads(s.settings.read_text())
+        check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
+        check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
+        check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
+        s.panel("spatial_overview")
+        capture(evidence / "02-staged-updated-overview.png")
+        s.panel("spatial_overview")
+    finally:
+        stop(s)
+    stage_cmd("rollback")
+    check((pre / "current").resolve() == initial, "Previous pointer was not restored")
+    s = start(initial)
+    try:
+        check(s.msg("config-get", "dock.icon_size") == "49", "Rollback lost edits")
+    finally:
+        stop(s)
+    check(len(list((profile / "backups").glob("release-*"))) == 2, "Release backups missing")
+    # Explicit removal cannot destroy an active fallback.
+    stage_cmd("remove", candidate.name, fail=True)
+    (evidence / "revisions.json").write_text(json.dumps({
+        "initial": initial.name, "candidate": candidate.name,
+        "rollback_verified": True, "settings_preserved": ["dock.pinned", "dock.icon_size", "desktop_widgets.widget_order"],
+    }, indent=2))
+    print("PASS clean stage/start, locked running release, update, user state, rollback, restore and release guards")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,7 @@
 """Disposable, offline real applications. No host home, profiles or desktop bus."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess as sp
 import sys
@@ -36,7 +37,7 @@ def prepare():
         check(Path("/usr/bin", exe).is_file(), f"Missing review application {exe}")
         wrapper = bindir / exe
         wrapper.write_text('#!/bin/sh\nexec /usr/bin/python3 "$AH_REVIEW_REPO/tests/fixtures/review_apps.py" ' +
-                           exe + '\n')
+                           exe + ' "$@"\n')
         wrapper.chmod(0o700)
         (desktop / (app + ".desktop")).write_text(
             f"[Desktop Entry]\nType=Application\nName={label}\nIcon={icon}\nExec={wrapper}\n"
@@ -63,8 +64,19 @@ def prepare():
     os.environ["PATH"] = str(bindir) + os.pathsep + os.environ["PATH"]
 
 
-def run(exe, title=None):
+def run(exe, *options):
     check(exe in ENTRIES, "Unexpected test client")
+    title = None
+    flags = []
+    if options and options[0] in ("--option", "--override"):
+        check(exe in ("kitty", "alacritty") and len(options) % 2 == 0, "Invalid terminal launch")
+        for flag, value in zip(options[::2], options[1::2]):
+            check(flag == ("--override" if exe == "kitty" else "--option")
+                  and re.fullmatch(r'[\w.]+=(?:#[0-9a-fA-F]{6}|"#[0-9a-fA-F]{6}")', value), "Invalid terminal color")
+        flags = list(options)
+    elif options:
+        check(len(options) == 1 and exe in ("kitty", "alacritty"), "Unexpected review options")
+        title = options[0]
     root = Path(os.environ["AH_REVIEW_RUNTIME"])
     # The alpha may intentionally pass profile-specific XDG roots.
     for role in ("config", "cache", "data", "state"):
@@ -107,7 +119,7 @@ def run(exe, title=None):
                  "--filename=/work/Archive/Edition.md", "--width=560", "--height=420"]
     else:
         label = title or ("Print proofs" if exe == "kitty" else "Archive")
-        args += ["--", "/usr/bin/" + exe, "--title", label]
+        args += ["--", "/usr/bin/" + exe, "--title", label, *flags]
         if exe == "alacritty":
             args += ["-e"]
         else:

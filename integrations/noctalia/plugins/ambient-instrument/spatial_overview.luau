@@ -108,15 +108,13 @@ function refreshOverview()
     function(result)
       if not state.open or generation ~= state.generation then return end
       state.pending = false
-      local view = result.exitCode == 0 and readSnapshot(result.stdout or "") or nil
-      if view then
-        state.view = view
-        state.fetchError = nil
-      else
-        state.view = nil
-        state.fetchError = "Workspace information is unavailable."
+      local snapshot = result.exitCode == 0 and result.stdout or nil
+      if snapshot == nil or snapshot ~= state.snapshot or not state.view then
+        state.snapshot = snapshot
+        state.view = snapshot and readSnapshot(snapshot) or nil
+        state.fetchError = not state.view and "Workspace information is unavailable." or nil
+        render()
       end
-      render()
       if state.refreshAgain then state.refreshAgain = false; refreshOverview() end
     end) then
     state.pending = false
@@ -365,6 +363,9 @@ function onOpen()
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
   state.pending, state.actionPending, state.refreshAgain = false, false, false
+  state.snapshot = nil
+  -- The event stream does not report every floating move or resize.
+  panel.setWantsSecondTicks(true)
   state.subscription = noctalia.compositor.subscribe({}, function(event)
     if event == "reset" then state.view = nil end
     if event == "reset" or relevant[event] then refreshOverview() end
@@ -375,9 +376,14 @@ end
 
 function onClose()
   state.open = false
+  panel.setWantsSecondTicks(false)
   state.generation = state.generation + 1
   if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
   state.subscription, state.view = nil, nil
+end
+
+function update()
+  refreshOverview()
 end
 
 function onConfigChanged()
