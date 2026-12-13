@@ -18,6 +18,7 @@ def main():
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     keys = Input(input_tools[0]) if input_tools else None
+    old_revision_override = input_tools[1] if len(input_tools) > 1 else None
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     root = Path(os.environ["AH_REVIEW_RUNTIME"])
@@ -57,7 +58,7 @@ def main():
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
         session.verify_shutdown()
 
-    old_revision = build_revision(old)
+    old_revision = old_revision_override or build_revision(old)
     stage_cmd("plan", "--build", old, "--revision", old_revision)
     check(not pre.exists() and not profile.exists(), "Dry-run wrote user files")
     initial = stage(old, old_revision)
