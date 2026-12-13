@@ -18,7 +18,7 @@ local function request(action, ...)
     if data then
       snapshot = data
     else
-      notice = tr("failed")
+      notice = tr(action == "status" and "unavailable" or "failed")
       if action ~= "status" then request("status"); return end
     end
     panel.setWantsSecondTicks(snapshot and snapshot.pending or false)
@@ -45,8 +45,8 @@ local function map(names)
     table.insert(entries, { name = name, x = m.x, y = m.y, w = w, h = h })
   end
   if #entries == 0 then return end
-  local scale = math.min(458 / math.max(1, right - left), 139 / math.max(1, bottom - top))
-  local tiles = {}
+  local scale = math.min(458 / math.max(1, right - left), 128 / math.max(1, bottom - top))
+  local tiles, columnOffset = {}, 0
   for _, m in ipairs(entries) do
     local w, h = m.w * scale, m.h * scale
     local picked = m.name == target
@@ -56,13 +56,15 @@ local function map(names)
         color = picked and "on_primary_container" or "on_surface" }) }
     end
     table.insert(tiles, ui.row({ key = m.name, width = w, height = h,
-      translateX = (m.x - left) * scale, translateY = (m.y - top) * scale,
+      translateX = (m.x - left) * scale, translateY = (m.y - top) * scale - columnOffset,
       fill = picked and "primary_container" or "surface_container_high", clip = true, radius = 4,
       border = picked and "primary" or "outline_variant", borderWidth = 1, align = "center",
       justify = "center" }, children))
+    columnOffset += h
   end
   return ui.column({ align = "center", paddingV = 4 }, {
-    ui.stack({ width = (right - left) * scale, height = (bottom - top) * scale }, tiles),
+    ui.column({ align = "start", clip = true, width = (right - left) * scale,
+      height = (bottom - top) * scale }, tiles),
   })
 end
 

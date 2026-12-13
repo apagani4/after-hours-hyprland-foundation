@@ -73,7 +73,8 @@ local function act(verb, window, workspace)
         panel.close()
         return
       end
-      state.window, state.moving = nil, false
+      if verb ~= "maximize" and verb ~= "restore" then state.window = nil end
+      state.moving = false
       state.error = nil
     else
       state.error = "The desktop changed. Select the window or workspace again."

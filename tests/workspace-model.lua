@@ -33,7 +33,13 @@ local sent
 local window = { mapped = true, pid = client.pid, initial_class = client.initialClass }
 local hl = {
   get_window = function(selector) assert(selector == "address:0xaaaa"); return window end,
-  dsp = { window = { close = function(args) return args.window end } },
+  dsp = { window = {
+    close = function(args) return args.window end,
+    fullscreen = function(args)
+      assert(args.window == "address:0xaaaa" and args.mode == "maximized" and not args.layout_aware)
+      return args.action
+    end,
+  } },
   dispatch = function(args) sent = args end,
 }
 local execute = assert(load(action, "test", "t", { hl = hl, assert = assert }))
@@ -42,6 +48,19 @@ assert(sent == "address:0xaaaa")
 window.pid = client.pid + 1
 sent = nil
 assert(not pcall(execute) and not sent)
+window.pid = client.pid
+client.fullscreen, window.fullscreen = 0, 0
+local maximize = assert(load(model.action("maximize", client), "test", "t", { hl = hl, assert = assert }))
+maximize()
+assert(sent == "set")
+client.fullscreen, window.fullscreen = 1, 1
+local restore = assert(load(model.action("restore", client), "test", "t", { hl = hl, assert = assert }))
+restore()
+assert(sent == "unset")
+window.fullscreen = 2
+assert(not pcall(restore))
+client.fullscreen = 2
+assert(model.action("restore", client) == nil and model.action("maximize", client) == nil)
 client.address = '0x1";x("'
 assert(model.action("close", client) == nil)
 assert(model.action("workspace", nil, { id = -8, special = true }) == nil)
