@@ -13,7 +13,8 @@ local activePalette = noctalia.getSetting("theme.custom_palette") or ""
 local activeSource = noctalia.getSetting("theme.source") or "custom"
 local applying = false
 local statusText = ""
-local lastRollback = nil
+local lastRollback, interrupted = nil, nil
+local journalPath = noctalia.pluginDataDir() .. "/studio-transaction.json"
 
 local palettes = {
   {
@@ -132,7 +133,7 @@ local function tomlValue(value)
 end
 
 local function run(args, done)
-  noctalia.runAsync(args, function(result)
+  if not noctalia.runAsync(args, function(result)
     local stdout = result.stdout or ""
     local stderr = result.stderr or ""
     if result.exitCode ~= 0 or stdout:sub(1, 6) == "error:" or stderr:sub(1, 6) == "error:" then
@@ -140,7 +141,7 @@ local function run(args, done)
       return
     end
     done(true, stdout)
-  end)
+  end) then done(false, "The command could not start.") end
 end
 
 local function outputList()
@@ -204,58 +205,143 @@ local function sameValue(a, b)
   return a == b
 end
 
-local function operation(argv, inverse, stillApplied)
-  return { argv = argv, inverse = inverse, stillApplied = stillApplied }
+local function hasField(fields, field)
+  for _, name in ipairs(fields) do if name == field then return true end end
+  return false
 end
 
-local function configOperation(path, value, previous)
-  local encoded = tomlValue(value)
-  local prior = tomlValue(previous)
-  if encoded == nil or prior == nil then return nil end
-  return operation({ "noctalia", "msg", "config-set", path, encoded },
-    { "noctalia", "msg", "config-set", path, prior },
-    function() return sameValue(noctalia.getSetting(path), value) end)
+local function validOperation(op)
+  if type(op) ~= "table" or type(op.before) ~= type(op.after) then return false end
+  if op.kind == "config" and type(op.key) == "string" then
+    local field = op.key:match("^dock%.([%w_]+)$")
+    if not field or not hasField(dockFields, field) then
+      field = op.key:match("^bar%.[%w_-]+%.([%w_]+)$")
+      if not field or not hasField(layoutFields, field) then return false end
+    end
+    return tomlValue(op.before) ~= nil and tomlValue(op.after) ~= nil
+  elseif op.kind == "wallpaper" and type(op.key) == "string" and op.key:match("^[%w_%-%.]+$") then
+    return type(op.before) == "string" and op.before:sub(1,1) == "/" and op.after:sub(1,1) == "/"
+  elseif op.kind == "mode" then
+    local modes = { light = true, dark = true, auto = true, system = true }
+    return modes[op.before] == true and modes[op.after] == true
+  elseif op.kind == "palette" then
+    return type(op.before) == "string" and #op.before <= 200 and type(op.after) == "string" and #op.after <= 200
+  end
+  return false
 end
 
-local function applyOperations(operations, index, done)
-  if index > #operations then
-    done(true)
+local function operation(kind, key, before, after)
+  local op = { kind = kind, key = key, before = before, after = after }
+  return validOperation(op) and op or nil
+end
+
+local function valueOf(op)
+  if op.kind == "config" then return noctalia.getSetting(op.key) end
+  if op.kind == "wallpaper" then return noctalia.wallpaperPath(op.key) end
+  if op.kind == "mode" then return noctalia.getSetting("theme.mode") end
+  if noctalia.getSetting("theme.source") == "custom" then return noctalia.getSetting("theme.custom_palette") end
+  return nil
+end
+
+local function invoke(op, value, done)
+  if op.kind == "wallpaper" and not validAsset(value) then done(false, "A wallpaper could not be read."); return end
+  local argv = { "noctalia", "msg" }
+  if op.kind == "config" then
+    table.insert(argv, "config-set")
+    table.insert(argv, op.key)
+    table.insert(argv, tomlValue(value))
+  elseif op.kind == "wallpaper" then
+    table.insert(argv, "wallpaper-set")
+    table.insert(argv, op.key)
+    table.insert(argv, value)
+  elseif op.kind == "mode" then
+    table.insert(argv, "theme-mode-set")
+    table.insert(argv, value)
+  else
+    table.insert(argv, "color-scheme-set")
+    table.insert(argv, "custom")
+    table.insert(argv, value)
+  end
+  run(argv, done)
+end
+
+local function saveJournal(phase, steps, count, done)
+  -- Persist intent before dispatch. Replace the small journal by rename so
+  -- interruption leaves a complete old or new record.
+  local payload = noctalia.json.encode({ version = 1, phase = phase, steps = steps, count = count })
+  local pending = journalPath .. ".new"
+  if not payload or not noctalia.writeFile(pending, payload) then done(false); return end
+  run({ "mv", "-f", "--", pending, journalPath }, done)
+end
+
+local function loadJournal()
+  local data = noctalia.readFile(journalPath)
+  if not data then return nil end
+  local record = noctalia.json.decode(data)
+  if type(record) ~= "table" or record.version ~= 1 then return nil end
+  if record.phase ~= "applying" and record.phase ~= "undoing" and record.phase ~= "applied" then return nil end
+  if type(record.steps) ~= "table" or #record.steps > 80 or type(record.count) ~= "number"
+      or record.count < 0 or record.count > #record.steps or record.count % 1 ~= 0 then return nil end
+  for _, op in ipairs(record.steps) do if not validOperation(op) then return nil end end
+  return record
+end
+
+local function applyOperations(steps, index, done)
+  if index > #steps then done(true); return end
+  local op = steps[index]
+  if not sameValue(valueOf(op), op.before) then
+    done(false, "A setting changed during Apply.", index - 1)
     return
   end
-  local current = operations[index]
-  run(current.argv, function(ok, detail)
-    if not ok then
-      done(false, detail, index - 1)
-      return
-    end
-    applyOperations(operations, index + 1, done)
+  saveJournal("applying", steps, index, function(saved)
+    if not saved then done(false, "The recovery record could not be saved.", index - 1); return end
+    invoke(op, op.after, function(ok, detail)
+      if not ok then done(false, detail, index); return end
+      applyOperations(steps, index + 1, done)
+    end)
   end)
 end
 
-local function restoreSnapshot(operations, done, count)
+local function restoreSnapshot(steps, done, count)
   local function restore(index, allRestored)
     if index == 0 then done(allRestored); return end
-    run(operations[index].inverse, function(ok)
-      restore(index - 1, ok and allRestored)
-    end)
+    local op = steps[index]
+    local current = valueOf(op)
+    if sameValue(current, op.before) then
+      restore(index - 1, allRestored)
+    elseif sameValue(current, op.after) then
+      invoke(op, op.before, function(ok) restore(index - 1, ok and allRestored) end)
+    else
+      -- A later edit is authoritative, including a removed output.
+      restore(index - 1, false)
+    end
   end
-  restore(count or #operations, true)
+  restore(count or #steps, true)
 end
 
-local function failAndRollback(state, detail, count)
-  statusText = "Restoring the previous composition…"
+local function finishRestore(restored)
+  applying = false
+  if restored then
+    lastRollback, interrupted = nil, nil
+    statusText = "Previous settings restored."
+  else
+    statusText = "Some settings could not be restored. Your later edits were kept."
+    interrupted = loadJournal()
+  end
   render()
-  restoreSnapshot(state, function(restored)
-    applying = false
-    statusText = restored and "Nothing was changed · the previous composition was restored"
-      or "Recovery was incomplete · open Settings to inspect the composition"
-    if restored then
-      noctalia.notify("STUDIO change cancelled", "The previous appearance and arrangement were restored.")
-    else
-      noctalia.notifyError("STUDIO recovery incomplete", detail or "Open Settings to inspect the appearance.")
-    end
-    render()
+end
+
+local function restoreAndSave(steps, count)
+  restoreSnapshot(steps, function(restored)
+    if not restored then finishRestore(false); return end
+    saveJournal("applied", {}, 0, finishRestore)
   end, count)
+end
+
+local function failAndRollback(steps, detail, count)
+  statusText = detail or "Restoring the previous composition…"
+  render()
+  restoreAndSave(steps, count)
 end
 
 local function wallpaperOperations(wallpaper)
@@ -268,9 +354,9 @@ local function wallpaperOperations(wallpaper)
     local prior = noctalia.wallpaperPath(output.name)
     if not validAsset(prior) then return nil, "Set a local wallpaper in Settings before replacing it here." end
     if path ~= prior then
-      table.insert(operations, operation({ "noctalia", "msg", "wallpaper-set", output.name, path },
-        { "noctalia", "msg", "wallpaper-set", output.name, prior },
-        function() return noctalia.wallpaperPath(output.name) == path end))
+      local op = operation("wallpaper", output.name, prior, path)
+      if not op then return nil, "The display name or wallpaper path is unavailable." end
+      table.insert(operations, op)
     end
   end
   if #outputs == 0 then return nil, "No active display was available." end
@@ -282,12 +368,12 @@ local function layoutOperations(layout)
   if not prior.barName then return nil end
   local operations = {}
   for _, field in ipairs(layoutFields) do
-    local op = configOperation("bar." .. prior.barName .. "." .. field, layout.bar[field], prior.bar[field])
+    local op = operation("config", "bar." .. prior.barName .. "." .. field, prior.bar[field], layout.bar[field])
     if not op then return nil end
     if not sameValue(layout.bar[field], prior.bar[field]) then table.insert(operations, op) end
   end
   for _, field in ipairs(dockFields) do
-    local op = configOperation("dock." .. field, layout.dock[field], prior.dock[field])
+    local op = operation("config", "dock." .. field, prior.dock[field], layout.dock[field])
     if not op then return nil end
     if not sameValue(layout.dock[field], prior.dock[field]) then table.insert(operations, op) end
   end
@@ -295,7 +381,7 @@ local function layoutOperations(layout)
 end
 
 local function beginApply(operations)
-  if applying then return end
+  if applying or interrupted then return end
   if operations == nil or #operations == 0 then
     statusText = "There is nothing to apply in this selection"
     render()
@@ -309,16 +395,25 @@ local function beginApply(operations)
       failAndRollback(operations, detail, count)
       return
     end
-    lastRollback = operations
-    applying = false
-    selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
-    statusText = "Changes applied."
-    render()
+    saveJournal("applied", operations, #operations, function(saved)
+      if not saved then
+        failAndRollback(operations, "The recovery record could not be saved.", #operations)
+        return
+      end
+      lastRollback = operations
+      applying = false
+      selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
+      statusText = "Changes applied."
+      render()
+    end)
   end)
 end
 
 local function applySelected()
-  if applying then return end
+  if applying or interrupted then return end
+  activeMode = noctalia.getSetting("theme.mode") or ""
+  activeSource = noctalia.getSetting("theme.source") or ""
+  activePalette = noctalia.getSetting("theme.custom_palette") or ""
   local operations = {}
   if selectedPalette ~= "" then
     local palette = findById(palettes, selectedPalette)
@@ -329,17 +424,14 @@ local function applySelected()
       return
     end
     if palette.mode ~= prior.mode then
-      table.insert(operations, operation({ "noctalia", "msg", "theme-mode-set", palette.mode },
-        { "noctalia", "msg", "theme-mode-set", prior.mode },
-        function() return noctalia.getSetting("theme.mode") == palette.mode end))
+      local op = operation("mode", "theme.mode", prior.mode, palette.mode)
+      if not op then statusText = "Choose a supported mode in Settings first."; render(); return end
+      table.insert(operations, op)
     end
     if palette.name ~= prior.palette then
-      table.insert(operations, operation({ "noctalia", "msg", "color-scheme-set", "custom", palette.name },
-        { "noctalia", "msg", "color-scheme-set", prior.source, prior.palette },
-        function()
-          return noctalia.getSetting("theme.source") == "custom"
-            and paletteId(noctalia.getSetting("theme.custom_palette")) == palette.id
-        end))
+      local op = operation("palette", "theme.custom_palette", prior.palette, palette.name)
+      if not op then statusText = "The current palette could not be read."; render(); return end
+      table.insert(operations, op)
     end
   end
   if selectedWallpaper ~= "" then
@@ -424,9 +516,15 @@ local function resetDraft()
 end
 
 function undoLast()
-  if applying or lastRollback == nil then return end
+  if applying then return end
+  if interrupted then
+    applying = true
+    restoreAndSave(interrupted.steps, interrupted.count)
+    return
+  end
+  if not lastRollback then return end
   for _, op in ipairs(lastRollback) do
-    if not op.stillApplied() then
+    if not sameValue(valueOf(op), op.after) then
       statusText = "Settings changed since Apply. Undo was skipped."
       render()
       return
@@ -435,14 +533,28 @@ function undoLast()
   applying = true
   statusText = "Restoring the previous settings…"
   render()
-  restoreSnapshot(lastRollback, function(ok)
-    applying = false
-    if ok then
-      lastRollback = nil
+  saveJournal("undoing", lastRollback, #lastRollback, function(saved)
+    if saved then
       resetDraft()
-      statusText = "Previous settings restored."
+      restoreAndSave(lastRollback, #lastRollback)
     else
-      statusText = "Some settings could not be restored. Check Settings."
+      applying = false
+      statusText = "The recovery record could not be saved."
+      render()
+    end
+  end)
+end
+
+local function keepChanges()
+  if not interrupted or applying then return end
+  applying = true
+  saveJournal("applied", {}, 0, function(saved)
+    applying = false
+    if saved then
+      interrupted, lastRollback = nil, nil
+      statusText = ""
+    else
+      statusText = "The recovery record could not be saved."
     end
     render()
   end)
@@ -567,7 +679,8 @@ function render()
   elseif section == "palette" and (applied.palette or draft.palette ~= "") then
     local swatches = {}
     for _, color in ipairs(palette.swatches) do
-      table.insert(swatches, ui.box({ width = 70, height = 88, fill = color, radius = 4 }))
+      table.insert(swatches, ui.box({ width = 70, height = 88, fill = color,
+        border = "outline_variant", borderWidth = 1, radius = 4 }))
     end
     table.insert(preview, ui.row({ gap = 5 }, swatches))
     table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and "Light" or "Dark"), 14))
@@ -581,40 +694,43 @@ function render()
   local appliedSummary = "Applied · " .. table.concat(names, " / ")
   local draftSummary = pendingSummary(applied, draft)
 
-  panel.render(ui.column({ height = 492, gap = 10, padding = 12, align = "stretch" }, {
+  local summary = { label(appliedSummary, 13, "on_surface_variant", 480) }
+  if draftSummary ~= "" then table.insert(summary, label("Draft · " .. draftSummary, 12, "primary", 480)) end
+  local body = {
     ui.row({ gap = 12, align = "center" }, {
       ui.label({ text = "Studio", fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
       button("Settings", function() noctalia.openSettings() end, not applying),
       ui.button({ glyph = "close", variant = "ghost", tooltip = "Close Studio", enabled = not applying, onClick = function() panel.close() end }),
     }),
-    ui.column({ gap = 2, align = "start" }, {
-      label(appliedSummary, 13, "on_surface_variant", 480),
-      label(draftSummary ~= "" and ("Draft · " .. draftSummary) or "No draft selected", 12,
-        draftSummary ~= "" and "primary" or "on_surface_variant", 480),
-    }),
+    ui.column({ gap = 2, align = "start" }, summary),
     ui.row({ gap = 6 }, tabs),
     ui.separator({ color = "outline_variant/0.55" }),
-    ui.scroll({ height = 222, align = "stretch", key = "page-" .. section }, {
+    ui.scroll({ flexGrow = 1, align = "stretch", key = "page-" .. section }, {
       ui.row({ gap = 18, align = "start" }, {
         ui.column({ width = 195, gap = 3, align = "start" }, options),
         ui.column({ gap = 8, align = "start" }, preview),
       }),
     }),
-    ui.spacer({ flexGrow = 1 }),
     ui.separator({ color = "outline_variant/0.55" }),
-    label(statusText ~= "" and statusText or (isPending() and "Pending changes" or "No pending changes"), 13, "on_surface_variant", 480),
     ui.row({ gap = 8, align = "center" }, {
-      button("Undo last", "undoLast", not applying and lastRollback ~= nil),
+      button(interrupted and "Try recovery" or "Undo last", "undoLast", not applying and (interrupted ~= nil or lastRollback ~= nil)),
       ui.spacer({ flexGrow = 1 }),
-      button("Discard", function() resetDraft(); statusText = ""; render() end, not applying and isPending()),
-      button("Apply changes", applySelected, not applying and isPending(), "primary"),
+      button(interrupted and "Keep current" or "Discard", interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end, not applying and (interrupted ~= nil or isPending())),
+      button("Apply changes", applySelected, not applying and not interrupted and isPending(), "primary"),
     }),
-  }))
+  }
+  if statusText ~= "" then table.insert(body, #body, label(statusText, 13, "on_surface_variant", 480)) end
+  panel.render(ui.column({ flexGrow = 1, gap = 10, padding = 12, align = "stretch" }, body))
 end
 
 function onOpen(_context)
+  if applying then render(); return end
   resetDraft()
   statusText = ""
+  local record = loadJournal()
+  interrupted = record and record.phase ~= "applied" and record or nil
+  lastRollback = record and record.phase == "applied" and #record.steps > 0 and record.steps or nil
+  if interrupted then statusText = "An interrupted change can be recovered. Review or keep the current settings." end
   refreshState()
   render()
 end

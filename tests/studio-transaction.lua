@@ -11,6 +11,7 @@ local appliedWallpaper = "/fixture/paper-left.svg"
 local rejectedAction
 local controls
 local calls = {}
+local files = {}
 
 ui = setmetatable({}, {
   __index = function()
@@ -35,15 +36,25 @@ noctalia = {
   wallpaperPath = function() return appliedWallpaper end,
   expandPath = function(path) return path end,
   fileExists = function() return true end,
+  pluginDataDir = function() return "/state" end,
+  readFile = function(path) return files[path] end,
+  writeFile = function(path, record) files[path] = record; return true end,
+  json = { encode = function(record) return record end, decode = function(record) return record end },
   notify = function() end,
   notifyError = function() end,
   runAsync = function(argv, done)
+    if argv[1] == "mv" then
+      files[argv[5]] = files[argv[4]]
+      files[argv[4]] = nil
+      done({exitCode = 0})
+      return true
+    end
     local action = argv[3]
     calls[#calls + 1] = action
     if action == rejectedAction then
       rejectedAction = nil
       done({ exitCode = 1, stderr = "error: injected rejection" })
-      return
+      return true
     end
     if action == "theme-mode-set" then
       settings["theme.mode"] = argv[4]
@@ -56,6 +67,7 @@ noctalia = {
     end
     onConfigChanged()
     done({ exitCode = 0, stdout = "ok" })
+    return true
   end,
 }
 
@@ -85,6 +97,7 @@ assert(settings["theme.mode"] == "dark" and settings["theme.custom_palette"] == 
 assert(appliedWallpaper == "/fixture/paper-left.svg")
 assert(settings["dock.pinned"] == "favorite fixture" and settings["desktop_widgets.widget.fixture.cx"] == 120)
 appliedWallpaper = "/fixture/personal-new.png"
+onOpen()
 click("Undo last")
 assert(settings["theme.mode"] == "light" and settings["theme.custom_palette"] == "Paper")
 assert(appliedWallpaper == "/fixture/personal-new.png")
@@ -96,4 +109,20 @@ onConfigChanged()
 calls = {}
 click("Undo last")
 assert(#calls == 0 and settings["theme.custom_palette"] == "Tidal")
-print("STUDIO scope, partial failure, discard and stale undo passed.")
+
+-- Restart after step one, preserving an unrelated edit made afterwards.
+settings["theme.mode"] = "dark"
+files["/state/studio-transaction.json"] = {
+  version = 1, phase = "applying", count = 2,
+  steps = {
+    {kind = "mode", key = "theme.mode", before = "light", after = "dark"},
+    {kind = "palette", key = "theme.custom_palette", before = "Paper", after = "Viaduct"},
+  },
+}
+onOpen()
+assert(not controls["Apply changes"].enabled)
+click("Try recovery")
+assert(settings["theme.mode"] == "light" and settings["theme.custom_palette"] == "Tidal")
+click("Keep current")
+assert(files["/state/studio-transaction.json"].count == 0)
+print("Studio scope, partial failure, discard, persisted undo and interrupted recovery passed")

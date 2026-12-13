@@ -79,6 +79,14 @@ and keyboard search, Firefox, Terminal, Files, Audio, Notifications and
 Overview at 1366×768. Its screenshots are in
 `beta-candidate/everyday-development/v1`. No physical input was inferred.
 
-Next, review the dock gallery and fullscreen independently, preserve
-Studio's recoverable operations across a shell interruption, and stage
-and validate install/update/rollback in an isolated prefix.
+Guide commit `1a8365b`. Grouped Kitty showed two real thumbnails and
+intercepted keyboard navigation without delivering input to the terminal.
+Studio's compact actions now fit at 931×511. The real runtime test stopped
+between a theme-mode write and the palette write, restarted, and recovered
+the previous mode with the saved favorites and widgets intact. The journal
+checks the current effective value before undo. Native IPC can materialize
+an override for a previously inherited value. It has no reset-key operation.
+
+Next, stage install/update/rollback in an isolated prefix. Evaluate
+applications with session-only settings, run audio/media and fullscreen
+regressions, and record the remaining beta gates.
