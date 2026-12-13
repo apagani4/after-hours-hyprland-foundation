@@ -1,6 +1,6 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.6.0"
+version = "0.7.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -47,6 +47,18 @@ entry = "theme_picker.luau"
 [[widget]]
 id = "guide"
 entry = "guide.luau"
+
+[[panel]]
+id = "spatial_overview"
+entry = "spatial_overview.luau"
+width = "fill"
+height = "fill"
+placement = "floating"
+position = "center"
+open_near_click = false
+dismiss_on_outside_click = true
+keyboard_focus = "on_demand"
+capture_keys = ["up", "down", "left", "right", "Return", "ctrl+Return"]
 
 [[panel]]
 id = "theme_picker_panel"

@@ -21,9 +21,18 @@ machine keeps the patched source and build under
 ## Isolated tools
 
 The tested tool versions are Meson 1.12.1, Ninja 1.13.2 and CMake 4.5.1 in a
-user-owned environment. nlohmann-json and stb are built or staged into
-temporary user prefixes; no `sudo`, pacman install or system database update
-is part of this procedure.
+user-owned environment. The header-only nlohmann-json and stb dependencies
+are staged persistently under the user-owned runtime-development tree; no
+`sudo`, pacman install or system database update is part of this procedure.
+`docs/development/nlohmann_json.pc.in` is copied into the dependency prefix
+so Meson can resolve the verified 3.12.0 header tree without a system package.
+
+The staged dependency fingerprints currently used are:
+
+- `nlohmann/json.hpp` —
+  `aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63`.
+- `stb_image.h` —
+  `dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020`.
 
 ## Reference and patched builds
 
@@ -40,6 +49,10 @@ git clone --branch v5.6.0 --depth 1 \
 git -C "$AH_SOURCE" checkout --detach \
   a5444b9a2c2bc7c1aed5c59298a268e45de14055
 
+AH_DEPS="$XDG_STATE_HOME/after-hours/runtime-development/noctalia-v5.6.0/deps"
+
+PATH="$TOOLROOT/bin:$PATH" \
+PKG_CONFIG_PATH="$AH_DEPS/nlohmann-json/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
 "$TOOLROOT/bin/meson" setup "$AH_BUILD" "$AH_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_BUILD/install"
@@ -60,17 +73,47 @@ git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0006-dock-window-gallery.patch"
 git -C "$AH_PATCHED_SOURCE" apply \
   "$REPO/patches/noctalia-v5.6/0007-dock-gallery-tooltip-ownership.patch"
+PATH="$TOOLROOT/bin:$PATH" \
+PKG_CONFIG_PATH="$AH_DEPS/nlohmann-json/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
 "$TOOLROOT/bin/meson" setup "$AH_PATCHED_BUILD" "$AH_PATCHED_SOURCE" \
   --buildtype=release -Dtests=disabled -Djemalloc=auto \
   -Dnative_optimizations=false -Dprefix="$AH_PATCHED_BUILD/install"
 PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_PATCHED_BUILD" -j4
 ```
 
-The reference build reached 861/861 targets. The current two-patch checkout
-reached 865/865 targets with tests enabled; the additional targets are the
-focused test executables. `capsule_group_style_persist_test`,
-`config_widget_test`, `capsule_group_lane_override_test` and
-`capsule_group_reconcile_test` passed directly.
+The reproducible complete variant is based on upstream
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, with seven independently hashed
+patches. The current patch-series hash is
+`314bede35b4842e7d677785cabffeb353ceb307676b2ee575e96fd9d0da3583d` and the
+source diff against upstream hashes to
+`5a8796c1585ba04a9a65a3bdd633d416d7158f16ac3a86a0aa720025258ed955`.
+No eighth After Hours runtime patch was found in the repository or the
+registered source trees. The official recovery artifact remains CachyOS
+`5.6.0-2.1`, `x86_64_v4`; it is not replaced by the locally built variant.
+
+Build the complete release graph in a fresh external tree with `tests=enabled`
+and `native_optimizations=false`, passing the persistent STB include prefix
+and the persistent nlohmann-json pkg-config prefix. Record the resulting
+`sha256sum` of `noctalia`, the `--version` output, and `ldd` output together;
+the build-directory name is not an identity.
+
+The complete release artifact validated for this review has SHA-256
+`f60e8f205ae51e271a84c49198bc580e5271f5c2d04fd948492b979698b44863`, ELF
+BuildID `cd65e059850477b57469d334c77c14e945c212e6`, and reports
+`noctalia v5.6.0 (v5.6.0-dirty)`. It was configured as release,
+`tests=enabled`, `native_optimizations=false`, `jemalloc=auto`, with the
+staged STB and nlohmann-json inputs. The official CachyOS executable remains
+registered separately as recovery.
+
+The earlier focused tests included
+`capsule_group_style_persist_test`, `config_widget_test`,
+`capsule_group_lane_override_test` and `capsule_group_reconcile_test`; each
+passed again in the complete build. With both asset variables set to the
+persistent source assets, the full graph ran 207 tests: 206 passed and one
+failed in the upstream `config_schema_roundtrip` golden comparison because of
+host floating-point formatting (`0.899999976` versus
+`0.899999976119...`). The failure is deterministic and unrelated to the
+After Hours patch series; it is not reported as a clean full-suite pass.
 
 ## Isolated execution
 

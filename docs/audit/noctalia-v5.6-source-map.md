@@ -115,9 +115,10 @@ pointer/keyboard activation remains pending.
 The package metadata lists Meson, Ninja/build tooling, `nlohmann-json`, `stb`,
 `wayland-protocols` and the runtime development libraries among its build
 requirements. Meson, Ninja and CMake were provided in a user-owned isolated
-Python environment; nlohmann-json and stb were obtained from their official
-repositories into temporary prefixes. No sudo, system package installation,
-partial update, downgrade or binary replacement was performed.
+Python environment; nlohmann-json and stb were staged into a persistent
+user-owned prefix under the external runtime-development state tree. No sudo,
+system package installation, partial update, downgrade or binary replacement
+was performed.
 
 The package metadata identifies CachyOS `5.6.0-2.1`, while its binary reports
 `v5.6.0-dirty`. The upstream reference is therefore a source/build baseline,
@@ -125,6 +126,29 @@ not a claim of byte identity with the package. The package's declared build
 environment and the upstream reference agree on the relevant major toolchain,
 but no package source patch archive was available locally to prove exact
 equivalence.
+
+## Runtime consolidation and spatial boundary
+
+The complete current After Hours source tree is upstream commit
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055` with patches `0001` through `0007`.
+The seven patch SHA-256 values and the combined series hash are recorded in
+`docs/development/noctalia-v5.6-runtime.md`. No later patch was present in the
+repository or the external source checkouts inspected for this mission.
+
+The nested review harness now waits for the command socket after a child-only
+read query. Hyprland's event stream remains `.socket2.sock`; the command socket
+is `.socket.sock` and is created lazily in this setup. The current host requires
+the parent runtime directory for Aquamarine's transport, but the child
+signature, IPC path and D-Bus/configuration state are independently checked.
+
+For a first spatial overview, the native `WindowSwitcher` and
+`ToplevelThumbnailCapture` remain the dock gallery's implementation boundary.
+The new `spatial_overview.luau` uses Noctalia's plugin compositor subscription
+plus fixed `hyprctl -j monitors/workspaces/clients` queries. It renders a live
+workspace/window navigation surface and identity-checks focus/close actions.
+It deliberately does not maintain a second thumbnail service or claim arbitrary
+absolute geometry placement; the current declarative UI is used for grouped
+workspace composition and verified geometry labels.
 
 References:
 

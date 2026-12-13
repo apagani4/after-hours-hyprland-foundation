@@ -519,6 +519,33 @@ provisional visual lead, not an accepted identity or a new default.
 Observatory and the original media widget are **Functional / Experimental**;
 they are not a new default.
 
+## Runtime consolidation and spatial workspace experience — current
+
+- [x] Reconcile the complete runtime provenance against upstream v5.6.0 and
+      the seven After Hours patches; no later runtime patch was found.
+- [x] Replace vanished temporary JSON/STB development inputs with a persistent
+      user-owned dependency prefix and document its fingerprints.
+- [x] Recover nested Hyprland command IPC by waiting for the lazy command
+      socket after a child-scoped read-only monitor probe.
+- [x] Keep nested D-Bus/configuration state private and verify the exact child
+      Wayland/Hyprland identity before actions.
+- [x] Add a first real `spatial_overview` panel using live monitors,
+      workspaces, clients and identity-checked focus/close actions.
+- [x] Build and register the complete seven-patch release variant with a
+      persistent dependency prefix and verify it in the nested compositor.
+- [x] Preserve real overview, Guide and synthetic-client evidence under the
+      persistent preview tree, including CPU/RSS/PSS samples.
+- [ ] Visually refine the overview after fresh full-resolution captures and
+      owner-presence pointer/keyboard review.
+- [ ] Add actual spatial tile placement only if the grouped live representation
+      is insufficient and a localized runtime layout extension is justified.
+- [ ] Validate multiple outputs, fullscreen, client disappearance and capture
+      budget in the isolated compositor without claiming gaming benchmarks.
+
+The consolidated runtime and overview are **Functional / Experimental**. The
+official CachyOS runtime and the historical shell remain recovery paths; this
+phase does not enable autostart or promote a visual identity.
+
 ## Noctalia desktop experience — current
 
 - [x] Correct the persistent profile mismatch that could create a second bar

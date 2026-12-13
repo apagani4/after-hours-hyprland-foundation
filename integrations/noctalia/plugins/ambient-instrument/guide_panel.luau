@@ -66,11 +66,16 @@ function previousWorkspace()
 end
 
 function closeFocusedWindow()
-  closeAndRun("Close window", { "hyprctl", "dispatch", "killactive" })
+  closeAndRun("Close window", { "hyprctl", "dispatch", "hl.dsp.window.close()" })
 end
 
 function openWindowSwitcher()
   closeAndRun("Window switcher", { "noctalia", "msg", "window-switcher" })
+end
+
+function openSpatialOverview()
+  panel.close()
+  noctalia.togglePanel("after-hours/ambient-instrument:spatial_overview")
 end
 
 function render()
@@ -140,6 +145,7 @@ function render()
           action("Window switcher", nil, "openWindowSwitcher", "secondary"),
         }),
         ui.row({ gap = 8, align = "center" }, {
+          action("Workspace overview", nil, "openSpatialOverview", "secondary"),
           action("Close window", "close", "closeFocusedWindow"),
         }),
         ui.separator({ color = "outline_variant/0.45" }),

@@ -4,6 +4,8 @@
 
 Functional / Experimental. The harness is usable for compositor and Noctalia
 surface review; owner-presence pointer/keyboard acceptance remains pending.
+Runtime provenance and the spatial overview supersede the earlier provisional
+registration notes below; see ADR 0046 for the consolidated seven-patch build.
 
 ## Context
 
@@ -27,10 +29,13 @@ Use `scripts/nested-review.sh` for future graphical review. It:
 
 1. captures and verifies the existing parent Wayland socket;
 2. creates a disposable `/tmp/ah-review.XXXXXX` runtime with mode 0700;
-3. starts Hyprland through `start-hyprland` with a minimal Lua fixture;
-4. uses a private D-Bus session and private XDG state for the child command;
-5. verifies the child Wayland socket and reports its event/command sockets;
-6. runs the requested command only against `WAYLAND_DISPLAY=wayland-1`; and
+3. starts Hyprland directly with a minimal Lua fixture because the installed
+   watchdog wrapper rewrites the nested transport on this host;
+4. uses a private D-Bus session and private XDG config/state/data/cache for the
+   child command; the parent runtime is retained only as Aquamarine transport;
+5. discovers the child Wayland socket and waits for the real command socket;
+6. verifies the child signature and runs the requested command only against
+   that child Wayland/IPC identity; and
 7. stops only the watchdog and its descendants after the command exits.
 
 The harness does not send pointer or keyboard events to the personal session,
@@ -38,11 +43,13 @@ does not stop the personal shell, and does not create persistent autostart.
 The existing `tests/fixtures/review-pointer.c` remains restricted to the
 disposable `/tmp/ah-review.` socket namespace.
 
-On the current nested launch, Aquamarine creates the output and `.socket2.sock`
-but no `.socket.sock`. Noctalia 5.6.0 still starts, binds Wayland, loads the
-patched plugin and reports the Hyprland event/workspace backend. The missing
-command socket is recorded as a harness limitation: it is not repaired with a
-symlink and it prevents claiming `hyprctl` mutation tests in this environment.
+On the current nested launch, Aquamarine creates a Wayland child output and
+`.socket2.sock`; the command socket is created lazily after a read-only
+`hyprctl monitors -j` probe. The probe now waits for that socket and verifies
+the returned monitor JSON before the caller can issue further child-scoped
+queries. No symlink is used. The IPC directory is under the parent runtime
+because that is where the compositor instance stores its socket, but the
+random child signature is checked and the parent instance is never selected.
 
 The persistent experimental runtime link now resolves to the current
 `build/group-panel/noctalia` release artifact. The older `build/patched`
@@ -91,19 +98,18 @@ unknown-setting or missing-glyph errors; expected warnings were limited to
 absent PipeWire/WirePlumber in the private bus and the disposable environment.
 The captures are stored under the persistent evidence root for this mission.
 
-The current build target `noctalia` is up to date. Rebuilding the complete
-Ninja graph is currently blocked by the missing temporary `nlohmann/json.hpp`
-prefix required by a test target; this was not repaired by installing
-packages. The native Settings open/close IPC returned `ok` in a separate
-isolated run.
+The previous missing temporary `nlohmann/json.hpp` prefix is now replaced by
+a persistent user-owned header/pkg-config prefix; the full release graph is
+being rebuilt separately with tests enabled. The native Settings open/close
+IPC returned `ok` in a separate isolated run.
 
 No physical pointer/keyboard acceptance is claimed. No personal window was
 captured or mutated.
 
 ## Reversal
 
-The code change is limited to the Guide plugin, its manifest, validation and
-the review harness. Remove `scripts/nested-review.sh` and restore the plugin
-files from the preceding commit to return to the previous repository state.
-The official Noctalia runtime, the patched runtime registration, the personal
-compositor and the historical Quickshell/Waybar shell are unchanged.
+The harness change is limited to the review procedure and does not alter the
+personal session. To reverse it, restore `scripts/nested-review.sh` and the
+Guide/overview plugin files from the preceding commit. The official Noctalia
+runtime, the patched runtime registration, the personal compositor and the
+historical Quickshell/Waybar shell are unchanged.
