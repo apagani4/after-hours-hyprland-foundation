@@ -240,6 +240,7 @@ with_xdg() {
     export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
     export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
+    export AFTER_HOURS_DISPLAY_LAYOUT="$repo_dir/scripts/monitor-layout.py"
     export AFTER_HOURS_APP_COLORS="$app_colors"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
@@ -296,7 +297,7 @@ super_launcher_command() {
     local action=$1 quoted='""' code
     if [[ "$action" == apply ]]; then
         # A fixed argv for the shell command, then quote it as a Lua string.
-        quoted=$(jq -an --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')
+        quoted=$(jq -n --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')
     fi
     code=$(<"$repo_dir/scripts/super-launcher.lua")
     session_guard check || return 1

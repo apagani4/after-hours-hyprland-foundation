@@ -1,0 +1,166 @@
+local snapshot, notice, target, anchor, direction, offset
+local open, busy, generation = false, false, 0
+local directions = { "left", "right", "above", "below" }
+
+local function tr(key) return noctalia.tr("displays." .. key) end
+
+local function request(action, ...)
+  if busy then return end
+  local exe = noctalia.getenv("AFTER_HOURS_DISPLAY_LAYOUT")
+  if not exe or exe == "" then notice = tr("unavailable"); render(); return end
+  local ticket = generation
+  busy = true
+  if action ~= "status" then notice = nil; render() end
+  if noctalia.runAsync({ exe, action, ... }, function(result)
+    if ticket ~= generation or not open then return end
+    busy = false
+    local data = result.exitCode == 0 and noctalia.json.decode(result.stdout or "") or nil
+    if data then
+      snapshot = data
+    else
+      notice = tr("failed")
+      if action ~= "status" then request("status"); return end
+    end
+    panel.setWantsSecondTicks(snapshot and snapshot.pending or false)
+    render()
+  end) then return end
+  busy = false
+  notice = tr("unavailable")
+  render()
+end
+
+local function size(m)
+  local w, h = m.width, m.height
+  if m.transform % 2 == 1 then w, h = h, w end
+  return math.round(w / m.scale), math.round(h / m.scale)
+end
+
+local function map(names)
+  local entries, left, top, right, bottom = {}, math.huge, math.huge, -math.huge, -math.huge
+  for _, name in ipairs(names) do
+    local m = snapshot.monitors[name]
+    local w, h = size(m)
+    left, top = math.min(left, m.x), math.min(top, m.y)
+    right, bottom = math.max(right, m.x + w), math.max(bottom, m.y + h)
+    table.insert(entries, { name = name, x = m.x, y = m.y, w = w, h = h })
+  end
+  if #entries == 0 then return end
+  local scale = math.min(458 / math.max(1, right - left), 139 / math.max(1, bottom - top))
+  local tiles = {}
+  for _, m in ipairs(entries) do
+    local w, h = m.w * scale, m.h * scale
+    local picked = m.name == target
+    local children = {}
+    if w >= 60 and h >= 22 then
+      children = { ui.label({ text = m.name, fontSize = 12, maxLines = 1, maxWidth = w - 10,
+        color = picked and "on_primary_container" or "on_surface" }) }
+    end
+    table.insert(tiles, ui.row({ key = m.name, width = w, height = h,
+      translateX = (m.x - left) * scale, translateY = (m.y - top) * scale,
+      fill = picked and "primary_container" or "surface_container_high", clip = true, radius = 4,
+      border = picked and "primary" or "outline_variant", borderWidth = 1, align = "center",
+      justify = "center" }, children))
+  end
+  return ui.column({ align = "center", paddingV = 4 }, {
+    ui.stack({ width = (right - left) * scale, height = (bottom - top) * scale }, tiles),
+  })
+end
+
+local function button(key, variant, fn, enabled)
+  return ui.button({ key = key, text = tr(key), controlSize = "sm", variant = variant,
+    onClick = fn, enabled = enabled ~= false })
+end
+
+local function picker(key, names, current, change)
+  local index = table.find(names, current)
+  return ui.column({ gap = 4, flexGrow = 1, align = "stretch" }, {
+    ui.label({ text = tr(key), fontSize = 12, color = "on_surface_variant" }),
+    ui.select({ key = key, options = names, selectedIndex = (index or 1) - 1, controlSize = "sm",
+      onChange = function(position) change(names[tonumber(position or 0) + 1]); render() end }),
+  })
+end
+
+function render()
+  local body, actions = {}, {}
+  if not snapshot then
+    table.insert(body, ui.label({ text = notice or tr("reading"), maxLines = 2 }))
+  else
+    local names = {}
+    for name in pairs(snapshot.monitors) do table.insert(names, name) end
+    table.sort(names)
+    if not snapshot.monitors[target or ""] then target = names[2] or names[1] end
+    if not snapshot.monitors[anchor or ""] or anchor == target then
+      anchor = names[1] ~= target and names[1] or names[2]
+    end
+    local diagram = map(names)
+    if diagram then table.insert(body, diagram) end
+    for _, name in ipairs(names) do
+      local m = snapshot.monitors[name]
+      local mode = string.format("%d × %d · %g Hz · ×%g", m.width, m.height, m.refreshRate, m.scale)
+      table.insert(body, ui.row({ gap = 8, align = "center" }, {
+        ui.label({ text = name, fontWeight = "bold", fontSize = 13, flexGrow = 1, maxLines = 1 }),
+        ui.label({ text = mode, fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
+      }))
+    end
+    if snapshot.pending then
+      table.insert(body, ui.label({ text = tr("keep_prompt") .. " " .. tostring(snapshot.remaining) .. " s",
+        fontSize = 13, fontWeight = "bold", maxLines = 2 }))
+      table.insert(actions, button("revert", "outline", function() request("revert") end, not busy))
+      table.insert(actions, button("keep", "primary", function() request("keep") end, not busy and snapshot.remaining > 0))
+    elseif #names > 1 then
+      table.insert(body, ui.separator({ color = "outline_variant" }))
+      table.insert(body, ui.row({ gap = 12, align = "stretch" }, {
+        picker("move", names, target, function(name) target = name end),
+        picker("relative_to", names, anchor, function(name) if name ~= target then anchor = name end end),
+      }))
+      local choices = {}
+      for _, side in ipairs(directions) do
+        table.insert(choices, button(side, side == direction and "secondary" or "ghost", function()
+          direction = side
+          render()
+        end))
+      end
+      table.insert(body, ui.row({ gap = 3, align = "center" }, choices))
+      table.insert(body, ui.row({ gap = 8, align = "center" }, {
+        ui.label({ text = tr("offset"), fontSize = 12, flexGrow = 1 }),
+        ui.input({ key = "offset", value = offset, width = 90, controlSize = "sm",
+          onChange = function(value) offset = value end }),
+      }))
+      if snapshot.undo then table.insert(actions, button("undo", "ghost", function() request("revert") end, not busy)) end
+      table.insert(actions, button("preview", "primary", function()
+        request("preview", snapshot.layout, target, anchor, direction, offset)
+      end, not busy and anchor ~= nil))
+    else
+      table.insert(body, ui.label({ text = tr("single"), fontSize = 12, maxLines = 2 }))
+    end
+    if notice then table.insert(body, ui.label({ text = notice, fontSize = 12, color = "error", maxLines = 3 })) end
+  end
+  table.insert(actions, 1, button("refresh", "ghost", function() request("status") end, not busy))
+  panel.render(ui.column({ gap = 12, padding = 18, align = "stretch", flexGrow = 1 }, {
+    ui.row({ gap = 8, align = "center" }, {
+      ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),
+      ui.button({ glyph = "close", tooltip = tr("dismiss"), variant = "ghost", controlSize = "sm",
+        onClick = function() panel.close() end }),
+    }),
+    ui.scroll({ flexGrow = 1, align = "stretch", gap = 8 }, body),
+    ui.row({ gap = 8, align = "center", justify = "end" }, actions),
+  }))
+end
+
+function onOpen()
+  generation += 1
+  open, busy = true, false
+  snapshot, notice, target, anchor, direction, offset = nil, nil, nil, nil, "right", "0"
+  render()
+  request("status")
+end
+
+function onClose()
+  open = false
+  generation += 1
+  panel.setWantsSecondTicks(false)
+end
+
+function update()
+  if open and snapshot and snapshot.pending then request("status") end
+end

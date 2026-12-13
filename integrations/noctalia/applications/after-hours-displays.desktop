@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Arrange displays
+Name[es]=Organizar pantallas
+Comment=Preview and confirm a monitor arrangement
+Comment[es]=Previsualiza y confirma la disposición de los monitores
+Icon=preferences-desktop-display
+Exec=noctalia msg panel-toggle after-hours/ambient-instrument:displays
+Terminal=false
+Categories=Settings;

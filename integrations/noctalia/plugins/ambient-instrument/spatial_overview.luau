@@ -212,7 +212,7 @@ local function windowList(workspace, wide)
   for _, window in ipairs(workspace.windows) do
     local selected = model.token(window) == state.window
     local focused = window.address == state.view.focused
-    local loc = window.fullscreen and window.fullscreen > 0 and "Fullscreen"
+    local loc = window.fullscreen == 2 and "Fullscreen" or window.fullscreen == 1 and "Maximized"
       or (window.floating and "Floating" or "Tiled")
     if focused then loc = "Focused · " .. loc end
     table.insert(result, ui.row({ gap = 9, align = "center", paddingH = 7 }, {
@@ -268,14 +268,21 @@ local function details(workspace, wide, mapWidth, mapHeight)
       table.insert(content, label("Move to workspace", 14, { fontWeight = "bold" }))
       for _, row in ipairs(destinationButtons(workspace, window)) do table.insert(content, row) end
     end
-    table.insert(content, ui.row({ gap = 6, align = "center", justify = "end" }, {
+    local buttons = {
       ui.button({ text = "Close window", variant = "ghost", controlSize = "sm",
         onClick = function() act("close", window) end }),
       ui.button({ text = state.moving and "Cancel move" or "Move…", variant = "ghost", controlSize = "sm",
         onClick = function() state.moving = not state.moving; render() end }),
       ui.button({ key = "focus-window", text = "Open window", variant = "primary", controlSize = "sm",
         onClick = function() act("focus", window) end }),
-    }))
+    }
+    if window.fullscreen == 0 or window.fullscreen == 1 then
+      local maximized = window.fullscreen == 1
+      table.insert(buttons, 2, ui.button({ key = "maximize-window", variant = "ghost", controlSize = "sm",
+        text = noctalia.tr(maximized and "overview.restore_window" or "overview.maximize_window"),
+        onClick = function() act(maximized and "restore" or "maximize", window) end }))
+    end
+    table.insert(content, ui.row({ gap = 6, align = "center", justify = "end" }, buttons))
   elseif count > 0 then
     table.insert(content, label("Select a window", 12, { color = "on_surface_variant" }))
   end

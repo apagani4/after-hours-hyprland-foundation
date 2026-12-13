@@ -33,7 +33,7 @@ CONTENTS = (
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/window-treatment.lua",
 )
-OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua")
+OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
 
 

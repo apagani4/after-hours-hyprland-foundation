@@ -39,25 +39,47 @@ static void removed(void *data, struct wl_registry *registry, uint32_t name)
     (void)name;
 }
 
-static int send_keys(struct wl_display *display, uint32_t ms, unsigned long key)
+struct key_action {
+    unsigned long code;
+    char kind;
+};
+
+static int send_keys(struct wl_display *display, uint32_t ms, struct key_action *actions, int count)
 {
-    if (!seat || !keyboard_manager || key > KEY_MAX)
+    if (!seat || !keyboard_manager)
         return EXIT_FAILURE;
     struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     if (!context)
         return EXIT_FAILURE;
     struct xkb_keymap *keymap = xkb_keymap_new_from_names(context, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    struct xkb_state *state = keymap ? xkb_state_new(keymap) : NULL;
     char *text = keymap ? xkb_keymap_get_as_string(keymap, XKB_KEYMAP_FORMAT_TEXT_V1) : NULL;
     int fd = memfd_create("review-keymap", MFD_CLOEXEC);
     int result = EXIT_FAILURE;
-    if (text && fd >= 0) {
+    if (text && state && fd >= 0) {
         size_t size = strlen(text) + 1;
         if (write(fd, text, size) == (ssize_t)size) {
             struct zwp_virtual_keyboard_v1 *keyboard =
                 zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(keyboard_manager, seat);
             zwp_virtual_keyboard_v1_keymap(keyboard, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, size);
-            zwp_virtual_keyboard_v1_key(keyboard, ms, key, WL_KEYBOARD_KEY_STATE_PRESSED);
-            zwp_virtual_keyboard_v1_key(keyboard, ms + 1, key, WL_KEYBOARD_KEY_STATE_RELEASED);
+            for (int i = 0; i < count; ++i) {
+                if (actions[i].kind == 'w') {
+                    if (wl_display_roundtrip(display) < 0)
+                        break;
+                    usleep(actions[i].code * 1000);
+                    ms += actions[i].code;
+                    continue;
+                }
+                const int down = actions[i].kind == 'd';
+                zwp_virtual_keyboard_v1_key(keyboard, ms++, actions[i].code,
+                    down ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
+                xkb_state_update_key(state, actions[i].code + 8, down ? XKB_KEY_DOWN : XKB_KEY_UP);
+                zwp_virtual_keyboard_v1_modifiers(keyboard,
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED),
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_LATCHED),
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_LOCKED),
+                    xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE));
+            }
             result = wl_display_roundtrip(display) < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
             zwp_virtual_keyboard_v1_destroy(keyboard);
             wl_display_roundtrip(display);
@@ -66,6 +88,8 @@ static int send_keys(struct wl_display *display, uint32_t ms, unsigned long key)
     if (fd >= 0)
         close(fd);
     free(text);
+    if (state)
+        xkb_state_unref(state);
     if (keymap)
         xkb_keymap_unref(keymap);
     xkb_context_unref(context);
@@ -82,7 +106,8 @@ int main(int argc, char **argv)
     struct stat info;
 
     /* Accept only the disposable compositor's local socket. */
-    if ((argc != 5 && argc != 2) || !review || !expected || !runtime || strcmp(runtime, review) ||
+    const int sequence = argc >= 3 && argc <= 24 && !strcmp(argv[1], "keys");
+    if ((argc != 5 && argc != 2 && !sequence) || !review || !expected || !runtime || strcmp(runtime, review) ||
         strncmp(runtime, "/tmp/ah-review.", 15) != 0 || strlen(runtime) != 21 ||
         strchr(runtime + 15, '/') || getenv("WAYLAND_SOCKET") ||
         !display_name || strncmp(display_name, "wayland-", 8) != 0 ||
@@ -96,14 +121,35 @@ int main(int argc, char **argv)
     const unsigned button = argc == 2 && !strcmp(argv[1], "left") ? BTN_LEFT
         : argc == 2 && !strcmp(argv[1], "right") ? BTN_RIGHT : 0;
     unsigned long coordinates[4] = {0};
-    for (int i = 0; !button && i < argc - 1; ++i) {
+    for (int i = 0; !button && !sequence && i < argc - 1; ++i) {
         char *end;
         coordinates[i] = strtoul(argv[i + 1], &end, 10);
         if (end == argv[i + 1] || *end != '\0' || coordinates[i] > 32768)
             return EXIT_FAILURE;
     }
-    if (argc == 5 && (coordinates[0] >= coordinates[2] || coordinates[1] >= coordinates[3]))
+    if (!sequence && argc == 5 && (coordinates[0] >= coordinates[2] || coordinates[1] >= coordinates[3]))
         return EXIT_FAILURE;
+    struct key_action actions[22];
+    int action_count = 0;
+    unsigned long total_wait = 0;
+    if (sequence) {
+        for (int i = 2; i < argc; ++i) {
+            const char kind = argv[i][0];
+            char *end;
+            if (kind != 'u' && kind != 'd' && kind != 'w')
+                return EXIT_FAILURE;
+            unsigned long code = strtoul(argv[i] + 1, &end, 10);
+            if (end == argv[i] + 1 || *end != '\0' || !code ||
+                (kind == 'w' ? code > 1800 || (total_wait += code) > 1800 : code > KEY_MAX))
+                return EXIT_FAILURE;
+            actions[action_count++] = (struct key_action){ code, kind };
+        }
+    } else if (argc == 2 && !button) {
+        if (coordinates[0] > KEY_MAX)
+            return EXIT_FAILURE;
+        actions[action_count++] = (struct key_action){ coordinates[0], 'd' };
+        actions[action_count++] = (struct key_action){ coordinates[0], 'u' };
+    }
 
     struct wl_display *display = wl_display_connect(socket);
     if (!display)
@@ -124,8 +170,8 @@ int main(int argc, char **argv)
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     uint32_t ms = (uint32_t)(now.tv_sec * 1000UL + now.tv_nsec / 1000000);
-    if (argc == 2 && !button) {
-        int result = send_keys(display, ms, coordinates[0]);
+    if (action_count) {
+        int result = send_keys(display, ms, actions, action_count);
         wl_display_disconnect(display);
         return result;
     }

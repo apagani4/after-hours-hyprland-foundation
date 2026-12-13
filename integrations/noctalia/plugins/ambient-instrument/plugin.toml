@@ -111,3 +111,14 @@ position = "center"
 open_near_click = false
 dismiss_on_outside_click = true
 keyboard_focus = "on_demand"
+
+[[panel]]
+id = "displays"
+entry = "displays.luau"
+width = 550
+height = 500
+placement = "floating"
+position = "center"
+open_near_click = false
+dismiss_on_outside_click = true
+keyboard_focus = "on_demand"

@@ -111,6 +111,13 @@ function model.action(verb, window, workspace)
     .. ',"Window changed"); '
   if verb == "focus" then return identity .. "hl.dispatch(hl.dsp.focus({window=" .. selector .. "}))" end
   if verb == "close" then return identity .. "hl.dispatch(hl.dsp.window.close({window=" .. selector .. "}))" end
+  if verb == "maximize" or verb == "restore" then
+    local expected = verb == "restore" and 1 or 0
+    if window.fullscreen ~= expected then return nil end
+    return identity .. "assert(w.fullscreen==" .. expected .. ', "Window state changed"); '
+      .. "hl.dispatch(hl.dsp.window.fullscreen({window=" .. selector .. ',mode="maximized",action="'
+      .. (expected == 0 and "set" or "unset") .. '",layout_aware=false}))'
+  end
   if verb == "move" then
     return dest .. identity .. "hl.dispatch(hl.dsp.window.move({window=" .. selector .. ",workspace=ws.id,follow=false}))"
   end
