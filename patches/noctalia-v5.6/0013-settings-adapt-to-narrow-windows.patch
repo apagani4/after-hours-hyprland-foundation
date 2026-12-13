@@ -1,0 +1,134 @@
+diff --git a/assets/translations/es.json b/assets/translations/es.json
+index 6d92bf5..e9a687a 100644
+--- a/assets/translations/es.json
++++ b/assets/translations/es.json
+@@ -1388,6 +1388,7 @@
+         "keybinds": "Atajos de teclado",
+         "launcher": "Lanzador",
+         "location": "Localización",
++        "lock-screen": "Pantalla de bloqueo",
+         "niri": "Niri",
+         "notifications": "Notificaciones",
+         "osd": "OSD",
+@@ -4749,7 +4750,7 @@
+     "window": {
+       "export-config": "Exportar configuración...",
+       "export-config-saved": "Exportación de configuración guardada.",
+-      "filter-advanced": "Opciones avanzadas",
++      "filter-advanced": "Avanzado",
+       "filter-overridden": "Solo cambios",
+       "legacy-config-warning": "Configuración heredada: {issue}. Edite esta entrada de origen; Noctalia aplicará el reemplazo solo temporalmente. Ejecute noctalia config validate para ver todos los cambios necesarios.",
+       "native-title": "Ajustes de Noctalia",
+diff --git a/src/config/config_types.h b/src/config/config_types.h
+index 2233e40..0aef2af 100644
+--- a/src/config/config_types.h
++++ b/src/config/config_types.h
+@@ -1379,7 +1379,7 @@ struct ShellConfig {
+   AnimationConfig animation;
+   std::string avatarPath;
+   bool circularAvatar = true;
+-  bool settingsShowAdvanced = true;
++  bool settingsShowAdvanced = false;
+   bool settingsExpandAllGroups = false;
+   bool settingsWindowTranslucent = false;
+   bool showLocation = true;
+diff --git a/src/shell/settings/settings_control_factory.cpp b/src/shell/settings/settings_control_factory.cpp
+index 56565bc..d8bd942 100644
+--- a/src/shell/settings/settings_control_factory.cpp
++++ b/src/shell/settings/settings_control_factory.cpp
+@@ -314,6 +314,13 @@ namespace settings {
+     tagTabFocusKey(*control, joinSettingPath(entry.path));
+     actions->addChild(std::move(control));
+ 
++    // Long segmented controls need the full row. Keeping the label above
++    // them prevents the description from shrinking to one letter per line.
++    if (selectSetting != nullptr && selectSetting->segmented && selectSetting->options.size() >= 3) {
++      copy->addChild(std::move(actions));
++      section.addChild(std::move(copy));
++      return;
++    }
+     auto row = ui::row(
+         {.align = FlexAlign::Center,
+          .justify = FlexJustify::SpaceBetween,
+diff --git a/src/shell/settings/settings_window_scene.cpp b/src/shell/settings/settings_window_scene.cpp
+index fc24c42..10b45fc 100644
+--- a/src/shell/settings/settings_window_scene.cpp
++++ b/src/shell/settings/settings_window_scene.cpp
+@@ -1287,10 +1287,13 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+     clearSettingOverrides(std::move(paths));
+   };
+ 
++  const float availableWidth = m_sceneRoot != nullptr ? m_sceneRoot->width() : 640.0F * scale;
+   auto filters = ui::row({
+       .align = FlexAlign::Center,
+       .justify = FlexJustify::Start,
+-      .gap = Style::spaceMd * scale,
++      .wrap = true,
++      .gap = Style::spaceSm * scale,
++      .fillWidth = true,
+   });
+ 
+   Input* searchInputPtr = nullptr;
+@@ -1303,7 +1306,7 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+           .controlHeight = Style::controlHeight * scale,
+           .horizontalPadding = Style::spaceSm * scale,
+           .clearButtonEnabled = true,
+-          .width = 320.0F * scale,
++          .width = std::clamp(availableWidth - 60.0F * scale, 120.0F * scale, 280.0F * scale),
+           .height = Style::controlHeight * scale,
+           .onChange = [this](const std::string& value) {
+             const bool wasSearchActive = !m_searchQuery.empty();
+@@ -1331,7 +1334,6 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+   if (searchInputPtr != nullptr && searchInputPtr->inputArea() != nullptr) {
+     searchInputPtr->inputArea()->setTabFocusKey("settings.search");
+   }
+-  filters->addChild(ui::spacer());
+ 
+   static const bool translatorMode = SysUtils::isEnvFlagOn("NOCTALIA_TRANSLATOR");
+   if (translatorMode) {
+@@ -1356,14 +1358,15 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+     );
+   }
+ 
++  auto advanced = ui::row({.align = FlexAlign::Center, .gap = Style::spaceXs * scale});
+   auto advancedLabel = makeLabel(
+       i18n::tr("settings.window.filter-advanced"), Style::fontSizeBody * scale,
+       colorSpecFromRole(ColorRole::OnSurfaceVariant),
+       FontWeight::Normal
+   );
+-  filters->addChild(std::move(advancedLabel));
++  advanced->addChild(std::move(advancedLabel));
+ 
+-  filters->addChild(
++  advanced->addChild(
+       ui::toggle({
+           .checked = m_showAdvanced,
+           .scale = scale,
+@@ -1385,13 +1388,16 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+       })
+   );
+ 
++  filters->addChild(std::move(advanced));
++
++  auto overridden = ui::row({.align = FlexAlign::Center, .gap = Style::spaceXs * scale});
+   auto overriddenLabel = makeLabel(
+       i18n::tr("settings.window.filter-overridden"), Style::fontSizeBody * scale,
+       colorSpecFromRole(ColorRole::OnSurfaceVariant), FontWeight::Normal
+   );
+-  filters->addChild(std::move(overriddenLabel));
++  overridden->addChild(std::move(overriddenLabel));
+ 
+-  filters->addChild(
++  overridden->addChild(
+       ui::toggle({
+           .checked = m_showOverriddenOnly,
+           .scale = scale,
+@@ -1409,6 +1415,8 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+       })
+   );
+ 
++  filters->addChild(std::move(overridden));
++
+   if (!resetPagePaths.empty()) {
+     const bool pendingReset = m_pendingResetPageScope == resetPageScope;
+     filters->addChild(

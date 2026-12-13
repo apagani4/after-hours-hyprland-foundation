@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import select
 import socket
 import stat
 import struct
@@ -39,9 +40,20 @@ def context():
     review = os.environ.get("AH_REVIEW_RUNTIME")
     if review or str(runtime).startswith("/tmp/ah-review."):
         require(review and Path(review) == runtime, "Invalid review runtime")
+        # The session guard puts Noctalia and its plugin helpers in a second
+        # XDG profile beneath the same private root. Verify containment before
+        # using the fixture's original discovery environment.
+        original = {f"XDG_{key.upper()}_HOME": os.environ[f"XDG_{key.upper()}_HOME"]
+                    for key in ("config", "cache", "state", "data")}
+        require(all(Path(path).resolve().is_relative_to(runtime) for path in original.values()),
+                "Display helper received external XDG paths")
         sys.path.insert(0, str(Path(os.environ["AH_REVIEW_REPO"]) / "tests/fixtures"))
         from review import inspect
-        inspect()
+        try:
+            os.environ.update({key: str(runtime / key.split("_")[1].lower()) for key in original})
+            inspect()
+        finally:
+            os.environ.update(original)
     folder = runtime / "hypr" / instance
     lock = (folder / "hyprland.lock").read_text().splitlines()
     require(len(lock) == 2 and lock[1] == display, "Display and Hyprland instance do not match")
@@ -153,18 +165,18 @@ class OutputManager:
         self.request(conf, 2)  # apply. Hyprland 0.57.2 implements 'test' as a success stub.
         woke_compositor = False
         while True:
-            try:
-                # Hyprland commits pending monitor state from render prechecks.
-                # If everything is idle (including after a shell crash), request
-                # a compositor-owned notification to schedule a frame.
-                obj, opcode, body = self.event()
-            except TimeoutError:
+            # Hyprland commits pending monitor state from render prechecks.
+            # If everything is idle (including after a shell crash), request
+            # a compositor-owned notification to schedule a frame.
+            ready, _, _ = select.select([self.transport], [], [], 2)
+            if not ready:
                 if woke_compositor:
-                    raise RuntimeError("The compositor did not acknowledge the display layout") from None
+                    raise RuntimeError("The compositor did not acknowledge the display layout")
                 sp.run(["hyprctl", "notify", "1", "800", "0", "After Hours · Display layout"],
                        check=True, stdout=sp.DEVNULL, timeout=3)
                 woke_compositor = True
                 continue
+            obj, opcode, body = self.event()
             if obj == conf:
                 require(opcode == 0, "The output configuration failed or was cancelled")
                 return
