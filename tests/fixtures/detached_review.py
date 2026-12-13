@@ -9,14 +9,14 @@ import subprocess as sp
 import sys
 import time
 
-from review import check, inspect, outputs
+from review import check, inspect, outputs, read
 from review_session import Session
 from session_recovery import decoration
 from spatial_review import until
 
 
 def main():
-    build, revision, evidence = sys.argv[1:]
+    baseline, candidate, revision, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0))
@@ -31,7 +31,7 @@ def main():
         check((p.returncode != 0) == fail, f"{args}: {p.stdout} {p.stderr}")
         return p.stdout
 
-    def select_release(rev):
+    def select_release(build, rev):
         release = Path(stage("stage", "--build", build, "--revision", rev).splitlines()[-1])
         stage("activate", release.name)
         return Session(release / "runtime/bin/noctalia", repo=release, profile=profile)
@@ -67,7 +67,7 @@ def main():
         check(decoration() == before, "Compositor treatment not restored")
 
     # Reproduce the original dependency using its actual archived launcher.
-    old = select_release("6c22797")
+    old = select_release(baseline, "6c22797")
     pid, master = fish_terminal(script, "start", "--foreground")
     try:
         runtime_ready(old)
@@ -79,7 +79,7 @@ def main():
     recovered(old, legacy=True)
     print("PASS baseline: closing the controlling PTY stops the foreground beta")
 
-    s = select_release(revision)
+    s = select_release(candidate, revision)
     pid, master = fish_terminal(script, "start", "--app-colors")
     try:
         os.set_blocking(master, False)
@@ -110,7 +110,8 @@ def main():
     recovered(s)
     print("PASS detached Fish launch, ready receipt, hangup survival, duplicate and update guards, restore")
 
-    stage("start")
+    stage("start", "--no-super")
+    check(not any(b["description"] == "After Hours launcher" for b in read("binds")), "--no-super installed a bind")
     check(s.msg("config-get", "dock.icon_size") == "47", "Lost native settings")
     kill_review_process(s.pid())
     recovered(s)
@@ -122,6 +123,17 @@ def main():
     kill_review_process(supervisor)
     recovered(s)
     print("PASS detached parent recovers an abrupt inner supervisor exit")
+
+    receipt = stage("start")
+    worker = int(receipt.split("PID ")[1].split(".")[0])
+    runtime = s.pid()
+    kill_review_process(worker)
+    try:
+        check(s.pid() == runtime and s.status()["barVisible"], "Terminal-free wrapper loss stopped the inner supervisor")
+    finally:
+        stage("restore")
+    recovered(s)
+    print("PASS independent inner supervisor and manual restore after abrupt wrapper loss")
 
     stage("restore")
     (evidence / "lifecycle-supervisor.log").write_bytes((profile / "supervisor.log").read_bytes())
