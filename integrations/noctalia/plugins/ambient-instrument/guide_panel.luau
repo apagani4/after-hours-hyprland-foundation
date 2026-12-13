@@ -64,10 +64,10 @@ local function actionsFor(index)
     action("clipboard", "clipboard_tip", "clipboard", function() panelRoute("clipboard") end,
       noctalia.getSetting("shell.clipboard_enabled") == true),
     action("settings", "settings_tip", "settings", function() ipc("settings-open") end),
+    action("studio", "studio_tip", "palette", function() panelRoute("after-hours/ambient-instrument:theme_picker_panel") end),
     action("displays", "displays_tip", "device-desktop", function()
       panelRoute("after-hours/ambient-instrument:displays")
     end),
-    action("studio", "studio_tip", "palette", function() panelRoute("after-hours/ambient-instrument:theme_picker_panel") end),
   }
 end
 

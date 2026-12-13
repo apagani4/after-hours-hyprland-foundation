@@ -141,6 +141,8 @@ function render()
   panel.render(ui.column({ gap = 12, padding = 18, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),
+      snapshot and ui.label({ text = tr(snapshot.pending and "preview_active" or "current"),
+        fontSize = 12, color = "on_surface_variant" }) or ui.box({ width = 1 }),
       ui.button({ glyph = "close", tooltip = tr("dismiss"), variant = "ghost", controlSize = "sm",
         onClick = function() panel.close() end }),
     }),

@@ -33,12 +33,14 @@ def main():
         keys.move(x, y)
         keys.click()
 
-    s.start("--theme", "paper")
+    # Keep the window treatment out of this fixture so the display watchdog
+    # is the only source of compositor writes after Noctalia dies.
+    s.start("--theme", "paper", official=True)
     try:
         s.msg("config-set", "shell.lang", '"es"')
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
         launch("kitty", "Archive")
-        launch("org.kde.dolphin")
+        launch("dolphin")
         until(lambda: len(inspect()[1]) == 2, "Two real test applications required")
         s.panel("displays")
         time.sleep(.8)
@@ -74,10 +76,11 @@ def main():
             signal.pidfd_send_signal(fd.fileno(), signal.SIGKILL)
         check(s.process.wait(timeout=12) != 0, "Runtime crash was hidden")
         end = time.monotonic() + 24
-        while display("status")["monitors"] != baseline["monitors"]:
+        status = display("status")
+        while status["monitors"] != baseline["monitors"] or status["pending"]:
             check(time.monotonic() < end, "Watchdog did not restore the layout")
             time.sleep(.5)
-        check(not display("status")["pending"], "Old transaction remains pending")
+            status = display("status")
         s.verify_shutdown()
         capture(evidence / "03-pantallas-restauradas-sin-runtime.png")
         print("PASS two-output UI preview/keep, undo, rotated fractional screen, vertical offset, stale/invalid input and expiry after runtime crash")

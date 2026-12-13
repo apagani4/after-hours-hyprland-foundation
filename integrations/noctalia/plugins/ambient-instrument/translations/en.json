@@ -79,5 +79,7 @@
   "displays.refresh": "Refresh",
   "displays.single": "Connect another display to arrange them.",
   "overview.maximize_window": "Maximize",
-  "overview.restore_window": "Restore"
+  "overview.restore_window": "Restore",
+  "displays.current": "Current arrangement",
+  "displays.preview_active": "Preview active"
 }

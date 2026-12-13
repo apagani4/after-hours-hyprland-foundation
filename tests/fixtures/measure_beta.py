@@ -118,6 +118,17 @@ def main():
                         player.terminate()
                     player.wait(timeout=5)
                 return
+            launcher_phases = {"launcher_hidden", "launcher_open", "launcher_closed"}
+            if selected and set(selected) <= launcher_phases:
+                s.msg("config-set", "dock.auto_hide", "true")
+                measure("launcher_hidden")
+                s.msg("panel-toggle", "launcher")
+                until(lambda: s.status()["activePanelId"] == "launcher", "Launcher sample did not open")
+                measure("launcher_open")
+                s.msg("panel-toggle", "launcher")
+                until(lambda: not s.status()["panelOpen"], "Launcher sample did not close")
+                measure("launcher_closed")
+                return
             measure("idle_calendar")
             s.msg("desktop-widgets-hide")
             measure("idle_no_widgets")

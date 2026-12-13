@@ -78,8 +78,7 @@ def main():
             keys.send("keys", f"d{modifier}", "d126", "d16", "u16", "u126", f"u{modifier}")
             time.sleep(.15)
             check(not s.status()["panelOpen"], "A modified right Super chord opened the launcher")
-        check(sp.check_output(["hyprctl", "eval", "return ah_test_chords"], text=True).strip() == "8",
-              "An existing chord did not execute")
+        mutate("eval", 'assert(ah_test_chords == 8, "Unexpected chord count: " .. tostring(ah_test_chords))')
         keys.send("keys", "d125", "d46", "u125", "u46")
         check(not s.status()["panelOpen"], "An unbound chord opened the launcher")
         keys.send("keys", "d125", "w1200", "u125")

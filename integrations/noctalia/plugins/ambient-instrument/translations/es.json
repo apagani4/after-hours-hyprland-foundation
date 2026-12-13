@@ -67,5 +67,7 @@
   "displays.refresh": "Actualizar",
   "displays.single": "Conecta otra pantalla para cambiar su disposición.",
   "overview.maximize_window": "Maximizar",
-  "overview.restore_window": "Restaurar"
+  "overview.restore_window": "Restaurar",
+  "displays.current": "Disposición actual",
+  "displays.preview_active": "Vista previa activa"
 }
