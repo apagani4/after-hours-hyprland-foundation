@@ -16,6 +16,7 @@ ENTRIES = {
     "alacritty": ("Alacritty", "Alacritty", "Alacritty"),
     "kate": ("org.kde.kate", "Kate", "kate"),
     "zenity": ("review-gtk", "Reader", "text-x-generic"),
+    "haruna": ("org.kde.haruna", "Haruna", "haruna"),
 }
 
 
@@ -34,6 +35,8 @@ def prepare():
     (root / "passwd").write_text(f"review:x:{os.getuid()}:{os.getgid()}:Review:/work:/bin/sh\n")
     (root / "group").write_text(f"review:x:{os.getgid()}:\n")
     for exe, (app, label, icon) in ENTRIES.items():
+        if exe == "haruna" and not Path("/usr/bin", exe).is_file():
+            continue
         check(Path("/usr/bin", exe).is_file(), f"Missing review application {exe}")
         wrapper = bindir / exe
         wrapper.write_text('#!/bin/sh\nexec /usr/bin/python3 "$AH_REVIEW_REPO/tests/fixtures/review_apps.py" ' +
@@ -117,6 +120,8 @@ def run(exe, *options):
     elif exe == "zenity":
         args += ["--", "/usr/bin/zenity", "--text-info", "--title=Reading notes",
                  "--filename=/work/Archive/Edition.md", "--width=560", "--height=420"]
+    elif exe == "haruna":
+        args += ["--", "/usr/bin/haruna", "file:///work/Archive/Review.mp4"]
     else:
         label = title or ("Print proofs" if exe == "kitty" else "Archive")
         args += ["--", "/usr/bin/" + exe, "--title", label, *flags]

@@ -71,7 +71,7 @@ def main():
         click(637, 231)
         until(lambda: control(("metadata", "xesam:title")).startswith("Warm Signal"), "Next did not reach player")
         capture(evidence / "04-ribbon-long-title.png")
-        secondary = publisher("--art", broken, "--secondary", "--read-only", "--unknown-length", "--incomplete",
+        secondary = publisher("--art", broken, "--secondary", "--read-only", "--unknown-length",
                               "--identity", "Read-only test player")
         until(lambda: "after_hours_demo_second" in players(), "Second player did not appear")
         # Noctalia's native selection chooses the remaining player.
@@ -85,6 +85,12 @@ def main():
         until(lambda: not players(), "Players remained on private bus")
         time.sleep(1.3)
         capture(evidence / "06-ribbon-no-player.png")
+        incomplete = publisher("--incomplete", "--unknown-length")
+        until(lambda: "after_hours_demo" in players(), "Incomplete player did not connect")
+        time.sleep(1.3)
+        capture(evidence / "07-incomplete-metadata.png")
+        incomplete.terminate()
+        incomplete.wait(timeout=5)
         keys.key(1)
         until(lambda: not s.status()["panelOpen"], "Media Ribbon did not dismiss")
         print("PASS Media Ribbon group click, encoded artwork, changing position, pause, next, read-only and empty states")

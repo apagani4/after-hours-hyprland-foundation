@@ -1,4 +1,5 @@
 """Identify the private Hyprland instance by its lock and listening sockets."""
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,23 @@ import struct
 import subprocess as sp
 import sys
 import time
+
+PR_SET_PDEATHSIG = 1
+
+
+def spawn(command, **kwargs):
+    # Fork only from this single-threaded supervisor. Set a death signal
+    # after setsid so an interrupted supervisor cannot orphan a compositor.
+    parent = os.getpid()
+    libc = ctypes.CDLL(None, use_errno=True)
+    prctl = libc.prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+
+    def bind_lifetime():
+        if prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != parent:
+            os._exit(125)
+
+    return sp.Popen(command, start_new_session=True, preexec_fn=bind_lifetime, **kwargs)
 
 
 def private_root():
@@ -58,9 +76,8 @@ def run(parent, command):
         raise RuntimeError("Expected dbus-run-session")
     (root / "review.bus").write_text(os.environ["DBUS_SESSION_BUS_ADDRESS"])
     with (root / "hyprland.log").open("xb") as log:
-        proc = sp.Popen(["Hyprland", "--config", repo / "tests/fixtures/review-hyprland.lua"],
-                        env={**os.environ, "WAYLAND_DISPLAY": parent}, cwd=root,
-                        stdout=log, stderr=sp.STDOUT, start_new_session=True)
+        proc = spawn(["Hyprland", "--config", repo / "tests/fixtures/review-hyprland.lua"],
+                     env={**os.environ, "WAYLAND_DISPLAY": parent}, cwd=root, stdout=log, stderr=sp.STDOUT)
     child = None
     def interrupt(*_):
         raise SystemExit(130)
@@ -84,7 +101,7 @@ def run(parent, command):
         else:
             raise RuntimeError(f"No verified child IPC. Check {root}/hyprland.log and hypr/*/hyprland.log")
         print(f"Verified child {proc.pid} · {values[1]} · {folder.name}", flush=True)
-        child = sp.Popen(command, start_new_session=True)
+        child = spawn(command)
         return child.wait()
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)

@@ -16,6 +16,9 @@ from spatial_review import until
 
 CLK_TCK = os.sysconf("SC_CLK_TCK")
 LOGICAL = os.cpu_count()
+FIELDS = ["variant", "scene", "sample", "seconds", "clk_tck", "logical_cpus",
+          "runtime_pct_one_core", "stack_pct_one_core", "stack_pct_total",
+          "runtime_rss_kib", "runtime_pss_kib", "stack_rss_kib", "stack_pss_kib", "stack_processes"]
 
 
 def sample_process(pid):
@@ -79,35 +82,57 @@ def repeat(session, src, phase, writer, windows=3, seconds=6):
 
 
 def main():
-    executable, variant, path = sys.argv[1:]
+    executable, variant, path, *selected = sys.argv[1:]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0), (1440, 900, 1, 0, 1366, 0))
     prepare()
     s = Session(executable)
 
-    with Audio(), path.open("x", newline="") as file:
+    with Audio(), path.open("x", newline="", buffering=1) as file:
         writer = csv.writer(file)
-        writer.writerow(["variant", "scene", "sample", "seconds", "clk_tck", "logical_cpus",
-                         "runtime_pct_one_core", "stack_pct_one_core", "stack_pct_total",
-                         "runtime_rss_kib", "runtime_pss_kib", "stack_rss_kib", "stack_pss_kib", "stack_processes"])
+        writer.writerow(FIELDS)
         s.start("--theme", "viaduct", official=variant == "official")
+
+        def measure(phase):
+            if not selected or phase in selected:
+                repeat(s, variant, phase, writer)
+
         try:
-            repeat(s, variant, "idle_calendar", writer)
+            if selected == ["multimedia_open"]:
+                artwork = s.repo / "assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
+                inspect()
+                player = sp.Popen([sys.executable, "tests/fixtures/mpris_demo_publisher.py", "--art", artwork],
+                                  stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+                try:
+                    def playing():
+                        inspect()
+                        return sp.run(["playerctl", "--player", "after_hours_demo", "status"], text=True,
+                                      capture_output=True, timeout=4).stdout.strip() == "Playing"
+
+                    until(playing, "MPRIS sample player missing")
+                    check(s.panel("media_ribbon").endswith(":media_ribbon"), "Media sample panel did not open")
+                    measure("multimedia_open")
+                finally:
+                    if player.poll() is None:
+                        player.terminate()
+                    player.wait(timeout=5)
+                return
+            measure("idle_calendar")
             s.msg("desktop-widgets-hide")
-            repeat(s, variant, "idle_no_widgets", writer)
+            measure("idle_no_widgets")
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
             launch("kitty", "Review sample")
             until(lambda: len(inspect()[1]) == 1, "Missing sample window")
-            repeat(s, variant, "occupied", writer)
+            measure("occupied")
             s.panel("spatial_overview")
-            repeat(s, variant, "overview_open", writer)
+            measure("overview_open")
             s.panel("spatial_overview")
-            repeat(s, variant, "overview_closed", writer)
+            measure("overview_closed")
             client = inspect()[1][0]
             mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{client["address"]}",action="set"}})',
                    client=client)
-            repeat(s, variant, "fullscreen", writer)
+            measure("fullscreen")
         finally:
             s.stop()
 

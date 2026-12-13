@@ -7,16 +7,17 @@ import sys
 import time
 import tomllib
 
-from review import capture, check, inspect, outputs
+from review import Input, capture, check, inspect, outputs
 from review_apps import launch, prepare
 from review_session import Session
 from spatial_review import until
 
 
 def main():
-    old, new, revision, evidence = sys.argv[1:]
+    old, new, revision, evidence, *input_tools = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
+    keys = Input(input_tools[0]) if input_tools else None
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     root = Path(os.environ["AH_REVIEW_RUNTIME"])
@@ -75,9 +76,23 @@ def main():
         check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
         check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
-        s.panel("spatial_overview")
-        capture(evidence / "02-staged-updated-overview.png")
-        s.panel("spatial_overview")
+        if keys is not None:
+            keys.move(1285, 31)
+            keys.click()
+            until(lambda: s.status()["activePanelId"].endswith(":guide_panel"), "Packaged Guide did not open")
+            keys.key(1)
+            until(lambda: not s.status()["panelOpen"], "Packaged Guide did not dismiss")
+            keys.move(116, 31)
+            keys.click()
+            until(lambda: s.status()["activePanelId"].endswith(":spatial_overview"), "Packaged Overview did not open")
+            time.sleep(.48)
+            capture(evidence / "02-staged-updated-overview.png")
+            keys.key(1)
+            until(lambda: not s.status()["panelOpen"], "Packaged Overview did not dismiss")
+        else:
+            s.panel("spatial_overview")
+            capture(evidence / "02-staged-updated-overview.png")
+            s.panel("spatial_overview")
     finally:
         stop(s)
     stage_cmd("rollback")
