@@ -14,7 +14,8 @@ local activeSource = noctalia.getSetting("theme.source") or "custom"
 local applying = false
 local statusText = ""
 local lastRollback, interrupted = nil, nil
-local journalPath = noctalia.pluginDataDir() .. "/studio-transaction.json"
+local journalDirectory = noctalia.pluginDataDir()
+local journalPath = journalDirectory and journalDirectory .. "/studio-transaction.json" or nil
 
 local palettes = {
   {
@@ -268,6 +269,7 @@ end
 local function saveJournal(phase, steps, count, done)
   -- Persist intent before dispatch. Replace the small journal by rename so
   -- interruption leaves a complete old or new record.
+  if journalPath == nil then done(false); return end
   local payload = noctalia.json.encode({ version = 1, phase = phase, steps = steps, count = count })
   local pending = journalPath .. ".new"
   if not payload or not noctalia.writeFile(pending, payload) then done(false); return end
@@ -275,6 +277,7 @@ local function saveJournal(phase, steps, count, done)
 end
 
 local function loadJournal()
+  if journalPath == nil then return nil end
   local data = noctalia.readFile(journalPath)
   if not data then return nil end
   local record = noctalia.json.decode(data)
@@ -695,7 +698,9 @@ function render()
   local draftSummary = pendingSummary(applied, draft)
 
   local summary = { label(appliedSummary, 13, "on_surface_variant", 480) }
-  if draftSummary ~= "" then table.insert(summary, label("Draft · " .. draftSummary, 12, "primary", 480)) end
+  local draftLine = draftSummary ~= "" and label("Draft · " .. draftSummary, 12, "primary", 480)
+    or ui.box({ height = 17 })
+  table.insert(summary, draftLine)
   local body = {
     ui.row({ gap = 12, align = "center" }, {
       ui.label({ text = "Studio", fontSize = 30, fontWeight = "bold", flexGrow = 1 }),

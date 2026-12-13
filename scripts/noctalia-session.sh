@@ -535,6 +535,10 @@ apply_theme_wallpapers() {
 }
 
 restore_all() {
+    if [[ -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
+        echo 'A legacy recovery record exists. Run restore from the launcher version that created it.' >&2
+        return 4
+    fi
     [[ -e "$record_file" || -e "$window_record_file" || -e "$pid_file" ]] || {
         printf 'No active experimental session record.\n'
         return

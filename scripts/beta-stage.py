@@ -52,7 +52,7 @@ def preflight(args):
     build = args.build.resolve(strict=True)
     metadata = json.loads((build / "after-hours-manifest.json").read_text())
     exe = build / "noctalia"
-    revision = command("git", "rev-parse", args.revision + "^{commit}")
+    revision = command("git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}")
     need(metadata["upstream"] == UPSTREAM and metadata["sha256"] == sha(exe), "Artifact does not match the recorded build")
     build_dirs = json.loads((build / "meson-info/meson-info.json").read_text())["directories"]
     source = Path(build_dirs["source"]).resolve(strict=True)
@@ -298,8 +298,8 @@ def main():
                 os.set_inheritable(7, True)
         elif command_name == "restore":
             need(current, "No current release")
-    # The session lock belongs to the foreground launcher. The stage lock
-    # never crosses exec. Keep the resolved release identity for this session.
+    # The foreground launcher has its own profile lock. For start, fd 7
+    # keeps the shared release lock across exec until the launcher exits.
     launcher = str(current / "scripts/noctalia-session.sh")
     env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile)}
     if "AH_REVIEW_RUNTIME" in env:

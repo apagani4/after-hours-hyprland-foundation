@@ -5,9 +5,9 @@
 
 barWidget.render(ui.button({
   glyph = "book",
-  text = "Guide",
+  text = noctalia.tr("guide.bar"),
   variant = "ghost",
-  tooltip = "Open the After Hours field guide",
+  tooltip = noctalia.tr("guide.title"),
   onClick = function()
     noctalia.togglePanel("after-hours/ambient-instrument:guide_panel")
   end,

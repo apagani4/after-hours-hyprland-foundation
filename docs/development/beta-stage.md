@@ -16,7 +16,7 @@ set ah_state ~/.local/state
 if set -q XDG_STATE_HOME
     set ah_state "$XDG_STATE_HOME"
 end
-set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/beta-candidate"
+set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/beta-release-v10"
 ./scripts/beta-stage.py plan --build "$ah_build" --appearance viaduct
 ./scripts/beta-stage.py stage --build "$ah_build" --appearance viaduct
 ./scripts/beta-stage.py activate RELEASE_PRINTED_BY_STAGE

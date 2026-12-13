@@ -12,6 +12,7 @@
   "settings.viaduct_preview.label": "Viaduct desktop preview",
   "settings.viaduct_preview.description": "Optional local synthetic desktop capture for the STUDIO gallery.",
   "guide.title": "Field guide",
+  "guide.bar": "Guide",
   "guide.dismiss": "Close guide",
   "guide.unavailable": "This action is unavailable in this session.",
   "guide.app_missing": "No installed application could be opened for this action.",

@@ -1,5 +1,6 @@
 {
   "guide.title": "Guía de escritorio",
+  "guide.bar": "Guía",
   "guide.dismiss": "Cerrar guía",
   "guide.unavailable": "Esta acción no está disponible en esta sesión.",
   "guide.app_missing": "No se pudo abrir una aplicación instalada para esta acción.",
@@ -9,7 +10,7 @@
   "guide.windows": "Ventanas",
   "guide.desktop": "Sistema",
   "guide.keys": "Teclas",
-  "guide.launcher": "Buscar una aplicación",
+  "guide.launcher": "Abrir buscador",
   "guide.launcher_tip": "Busca entre las aplicaciones instaladas y sus acciones.",
   "guide.terminal": "Terminal",
   "guide.terminal_tip": "Abre una línea de comandos.",
