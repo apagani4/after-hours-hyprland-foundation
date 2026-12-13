@@ -28,9 +28,10 @@ CONTENTS = (
     "integrations/noctalia", "patches/noctalia-v5.6", "prototypes/waybar",
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
-    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-terminal.py", "scripts/noctalia-session.sh",
+    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/window-treatment.lua",
 )
+OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py",)
 
 
 def need(ok, message):
@@ -139,7 +140,8 @@ def stage(root, plan, appearance):
     with tempfile.TemporaryDirectory(prefix=".prepare-", dir=root / "releases") as scratch:
         tmp = Path(scratch) / tag
         tmp.mkdir()
-        archive = sp.check_output(["git", "archive", "--format=tar", revision, *CONTENTS], cwd=REPO)
+        tracked_optional = [path for path in OPTIONAL_CONTENTS if command("git", "ls-tree", "--name-only", revision, path)]
+        archive = sp.check_output(["git", "archive", "--format=tar", revision, *CONTENTS, *tracked_optional], cwd=REPO)
         with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
             need(not any(m.issym() or m.islnk() for m in bundle.getmembers()), "Unexpected link in project archive")
             bundle.extractall(tmp, filter="data")
