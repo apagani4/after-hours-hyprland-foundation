@@ -46,7 +46,7 @@ def main():
         time.sleep(.8)
         baseline = display("status")
         capture(evidence / "01-pantallas-antes.png")
-        click(871, 600)  # Preview the selected Right relation.
+        click(705, 600)  # Preview the selected Right relation.
         until(lambda: display("status")["pending"], "Preview did not start")
         pending = display("status")
         check(pending["monitors"]["Review-B"]["x"] == 1366, "Right placement not applied")

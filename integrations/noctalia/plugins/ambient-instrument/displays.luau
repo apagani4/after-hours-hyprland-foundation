@@ -18,7 +18,7 @@ local function request(action, ...)
     if data then
       snapshot = data
     else
-      notice = tr(action == "status" and "unavailable" or "failed")
+      notice = tr(action == "restore_saved" and "no_saved" or (action == "status" and "unavailable" or "failed"))
       if action ~= "status" then request("status"); return end
     end
     panel.setWantsSecondTicks(snapshot and snapshot.pending or false)
@@ -135,9 +135,20 @@ function render()
     else
       table.insert(body, ui.label({ text = tr("single"), fontSize = 12, maxLines = 2 }))
     end
+    if snapshot.saved then
+      table.insert(body, ui.label({ text = tr("saved") .. (snapshot.saved_active and " · " .. tr("current") or ""),
+        fontSize = 12, color = "secondary", maxLines = 1 }))
+    end
     if notice then table.insert(body, ui.label({ text = notice, fontSize = 12, color = "error", maxLines = 3 })) end
   end
   table.insert(actions, 1, button("refresh", "ghost", function() request("status") end, not busy))
+  if snapshot and not snapshot.pending then
+    table.insert(actions, button("save", "ghost", function() request("save") end, not busy))
+    if snapshot.saved and not snapshot.saved_active then
+      table.insert(actions, button("restore_saved", "secondary", function() request("restore_saved") end,
+        not busy))
+    end
+  end
   panel.render(ui.column({ gap = 12, padding = 18, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),

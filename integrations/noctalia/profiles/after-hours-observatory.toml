@@ -87,7 +87,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["group:scene"]
 center = ["group:time"]
-end = ["group:ambient", "group:media", "group:system", "after-hours/ambient-instrument:guide", "session"]
+end = ["group:ambient", "group:media", "group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 
 [[bar.observatory.capsule_group]]
 id = "scene"

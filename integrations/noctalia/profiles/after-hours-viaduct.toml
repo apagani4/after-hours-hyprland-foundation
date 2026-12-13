@@ -77,7 +77,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["launcher", "group:navigation"]
 center = ["group:date", "group:media"]
-end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "session"]
+end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 
 [[bar.viaduct.capsule_group]]
 id = "navigation"

@@ -62,10 +62,18 @@ end
 
 local function act(verb, window, workspace)
   local code = model.action(verb, window, workspace)
-  if not state.open or not code or state.actionPending then return end
+  local command
+  if verb == "minimize" then
+    if not model.token(window) or (workspace and workspace.special) or window.fullscreen ~= 0 then return end
+    command = { "noctalia", "msg", "plugin", "after-hours/window-tools:minimize", "all", "minimize", window.address }
+  elseif not code then
+    return
+  end
+  if not state.open or state.actionPending then return end
   local generation = state.generation
   state.actionPending = true
-  if not noctalia.runAsync({ "hyprctl", "eval", code }, function(result)
+  local argv = command or { "hyprctl", "eval", code }
+  if not noctalia.runAsync(argv, function(result)
     if generation ~= state.generation or not state.open then return end
     state.actionPending = false
     if result.exitCode == 0 then
@@ -280,6 +288,10 @@ local function details(workspace, wide, mapWidth, mapHeight)
       ui.button({ key = "focus-window", text = "Open window", variant = "primary", controlSize = "sm",
         onClick = function() act("focus", window) end }),
     }
+    if not workspace.special and window.fullscreen == 0 then
+      table.insert(buttons, 2, ui.button({ key = "minimize-window", text = "Minimize", variant = "ghost",
+        controlSize = "sm", onClick = function() act("minimize", window, workspace) end }))
+    end
     if window.fullscreen == 0 or window.fullscreen == 1 then
       local maximized = window.fullscreen == 1
       table.insert(buttons, 2, ui.button({ key = "maximize-window", variant = "ghost", controlSize = "sm",

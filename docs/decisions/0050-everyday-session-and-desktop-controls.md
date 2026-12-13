@@ -80,6 +80,12 @@ The After Hours route uses neither plugin. It opens from Guide or application
 search and changes the layout of the running compositor. Wallpaper and bar
 placement, modes, scale and orientation stay with their existing owners.
 
+This boundary was revisited in [ADR 0051](0051-recoverable-minimization-and-display-layout.md).
+The current beta adds an original, opt-in `after-hours/window-tools` service
+and explicit position-only display persistence without installing either the
+community minimizer or Hyprbars. Traditional title-bar buttons remain a
+separate permission-gated task.
+
 - [Hyprland dispatchers](https://wiki.hypr.land/0.57.0/configuring/core/dispatchers/)
 - [Standalone modifier binds](https://wiki.hypr.land/configuring/core/binds/)
 - [Hyprland 0.57.2 output management source](https://github.com/hyprwm/Hyprland/blob/v0.57.2/src/protocols/OutputManagement.cpp)

@@ -71,7 +71,7 @@ toml_quote() {
 {
     printf '# Generated only inside the disposable nested review environment.\n'
     printf '[plugins]\n'
-    printf 'enabled = ["after-hours/ambient-instrument"]\n\n'
+    printf 'enabled = ["after-hours/ambient-instrument", "after-hours/window-tools"]\n\n'
     printf '[[plugins.source]]\n'
     printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
     printf '[plugin_settings."after-hours/ambient-instrument"]\n'

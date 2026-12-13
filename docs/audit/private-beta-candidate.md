@@ -1,6 +1,6 @@
 # Private beta technical review
 
-The local candidate combines Noctalia v5.6.0 with patches 0001–0010
+The local candidate combines Noctalia v5.6.0 with patches 0001–0013
 and leaves the official CachyOS runtime and historical shell available.
 Verified on CachyOS x86-64, Hyprland 0.57.2 and Aquamarine 0.16.0.
 The [development log](../development/beta-candidate-progress.md) preserves
@@ -9,14 +9,14 @@ the initial state and the evidence chain.
 | Area | Quality | Evidence and limits |
 | --- | --- | --- |
 | A · Build and test boundary | Functional | Clean pinned replay. 207 of 207 Meson tests. Independently checked private display, command socket, event socket, bus, output and client identity. |
-| B · Daily use and dock | Functional | Guide to actual apps. Launcher search, native app identity, grouped windows, real thumbnail pagination, exact window action, keyboard, Escape and click outside. Other compositors and capture absence need deliberate review. |
+| B · Daily use and dock | Functional / Experimental extension | Guide to actual apps. Launcher search, native app identity, grouped windows, real thumbnail pagination, exact window action, keyboard, Escape and click outside. The opt-in `after-hours/window-tools` plugin adds recoverable minimization through a private special workspace, exact address/PID checks and stale-client cleanup. Other compositors, capture absence and owner pointer acceptance remain open. |
 | C · Overview | Functional | Window geometry and workspace changes observed on landscape and rotated fractional outputs. Activation, movement, close and empty workspaces tested. Overview shows geometry and metadata. Thumbnails belong to the separate on-demand gallery. |
 | D/E · Visual treatment and Studio | Functional | Stable draft controls, independent palette, wallpaper and dock changes, real application and durable undo record. The isolated test interrupted Apply before the second write and recovered. Native same-value ownership and inherited-scope sharp edges remain. |
 | F · Application integration | Functional for supported terminals | New Kitty and Alacritty launches from Guide can opt in to the active custom palette. Other apps keep their native appearance. Existing windows keep their own colors. |
 | G · Services | Functional within the tested boundary | Private notification and clipboard calls, two dummy PipeWire sinks, real Haruna on a local clip and synthetic MPRIS artwork, capability and empty states. Lock, logout, hardware audio and portal permissions need owner-led testing. |
 | H · Stability and fullscreen | Functional in nested review | Tested runtime/supervisor interruption, per-output fullscreen and widget modes. Three 6 s samples per measured phase. CPU, RSS and PSS refer to the nested setup. GPU, frame times and games are outside these results. |
 | I · Access and locale | Experimental | Spanish Guide at 960×540 with high contrast, 115% text and animations off. Visible Tab focus and Escape. Studio at 931×511. Remaining translation and assistive-technology coverage is open. |
-| J · Private staging | Functional locally | Dry-run, clean launch, update, user preferences, failed activation with running session, rollback and verified restore. Local compatibility matrix in [the staging procedure](../development/beta-stage.md). |
+| J · Private staging | Functional locally | Dry-run, clean launch, update, user preferences, failed activation with running session, rollback and verified restore. Explicit position-only display save/reapply uses the same confirmation watchdog and fails closed on topology/capability changes. Local compatibility matrix in [the staging procedure](../development/beta-stage.md). |
 | K · Private beta | Candidate | Suitable for opt-in technical review on the validated platform. Physical interaction, artistic acceptance, licensing for wider distribution and a clean second machine remain open. |
 
 ## Defects and disposition
@@ -41,6 +41,16 @@ the initial state and the evidence chain.
   controls, stable alignment and a shorter Spanish action label were checked
   again on real outputs. Keyboard semantics and long translations still
   need broader coverage.
+- Medium · Hyprland has no general minimize dispatcher. After Hours now has
+  an opt-in special-workspace implementation with bounded origin metadata and
+  exact identity checks. It is Functional / Experimental; tiled geometry after
+  topology changes and owner pointer acceptance remain open.
+- Medium · Display persistence is intentionally position-only. Modes, refresh,
+  scale, orientation and workspace assignment remain read-only, and saved
+  arrangements are never applied automatically at login.
+- Medium · Traditional title-bar buttons remain pending. Hyprbars is not part
+  of the private release because it is an external compositor plugin requiring
+  separate permission and a matching build.
 
 ## Continuation
 

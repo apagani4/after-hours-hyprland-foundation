@@ -78,7 +78,7 @@ hover_highlight = true
 show_tooltip = true
 start = ["launcher", "wallpaper", "workspaces"]
 center = ["clock"]
-end = ["media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "session"]
+end = ["media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 
 [dock]
 enabled = true

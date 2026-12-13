@@ -127,13 +127,10 @@ PATH="$TOOLROOT/bin:$PATH" "$TOOLROOT/bin/ninja" -C "$AH_PATCHED_BUILD" -j4
 ```
 
 The reproducible complete variant is based on upstream
-`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, with seven independently hashed
-patches. The current patch-series hash is
-`314bede35b4842e7d677785cabffeb353ceb307676b2ee575e96fd9d0da3583d` and the
-source diff against upstream hashes to
-`5a8796c1585ba04a9a65a3bdd633d416d7158f16ac3a86a0aa720025258ed955`.
-No eighth After Hours runtime patch was found in the repository or the
-registered source trees. The official recovery artifact remains CachyOS
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, with thirteen independently
+hashed patches. The current patch-series/source-diff replay hash is
+`d6df11bf88c827eba514d0eb90e66f6b1a149883ef008010704b2c55d75cd39f`.
+The official recovery artifact remains CachyOS
 `5.6.0-2.1`, `x86_64_v4`; it is not replaced by the locally built variant.
 
 Build the complete release graph in a fresh external tree with `tests=enabled`

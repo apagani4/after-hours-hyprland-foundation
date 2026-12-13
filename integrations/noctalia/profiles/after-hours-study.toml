@@ -45,7 +45,7 @@ font_weight = 560
 shadow = true
 start = ["launcher", "group:spaces"]
 center = ["clock"]
-end = ["group:ambient", "group:system", "session"]
+end = ["group:ambient", "group:system", "after-hours/window-tools:minimized", "session"]
 
 [[bar.after-hours.capsule_group]]
 id = "spaces"

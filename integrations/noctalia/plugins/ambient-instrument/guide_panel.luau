@@ -54,6 +54,9 @@ local function actionsFor(index)
         panelRoute("after-hours/ambient-instrument:spatial_overview")
       end),
       action("switch", "switch_tip", "app-window", function() ipc("window-switcher") end),
+      action("minimized", "minimized_tip", "arrows-diagonal-minimize-2", function()
+        ipc("panel-toggle", "after-hours/window-tools:minimized_panel")
+      end),
       action("previous", "previous_tip", "arrow-left", function() ipc("workspace-switch", "previous") end),
       action("next", "next_tip", "arrow-right", function() ipc("workspace-switch", "next") end),
     }

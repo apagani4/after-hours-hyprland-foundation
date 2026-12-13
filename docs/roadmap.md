@@ -803,7 +803,12 @@ See the [technical gate](audit/private-beta-candidate.md) and
       widget repositioning with the owner.
 - [ ] Evaluate optional Hyprbars with explicit permission for the compatible
       plugin, application-specific decoration exemptions and fullscreen.
-- [ ] Design recoverable minimization through the dock and overview. Extend
-      display controls to supported mode, refresh, scale and orientation.
+- [x] Add an original, opt-in recoverable minimization service through the
+      dock/Guide and Overview, with exact identity, origin fallback and stale
+      client cleanup. Owner pointer acceptance remains open.
+- [x] Persist an explicit position-only display arrangement with compatibility
+      checks, preview confirmation and rollback; never auto-apply it.
+- [ ] Extend display controls to supported mode, refresh, scale, orientation
+      and workspace assignment where the compositor exposes safe semantics.
 
 [Everyday controls decisions and boundaries](decisions/0050-everyday-session-and-desktop-controls.md)

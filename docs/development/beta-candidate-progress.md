@@ -175,3 +175,29 @@ Persistent evidence index `after-hours/previews/everyday-controls/d2c95ca`
 relative to XDG state. `latest` points there. Its image manifest includes
 both runtime and configuration revisions. The live private-beta selection
 stays on the existing release until the owner stages and activates this one.
+
+## Window management and persistent display checkpoint
+
+This checkpoint began at `3035910`. The local `after-hours/window-tools`
+plugin is an original, opt-in Functional/Experimental implementation: it uses
+the Hyprland special workspace `special:after-hours-minimized`, bounded origin
+metadata in the plugin data directory, exact address/PID checks, dock/Guide
+recovery and a metadata fallback when a window disappears. The isolated
+fixture covered one and two clients, panel rendering, restore to the original
+workspace, restore-all and stale-client cleanup. No personal client or
+compositor was used.
+
+The display helper now supports an explicit position-only saved arrangement in
+`$XDG_STATE_HOME/after-hours/display-layout.json`. Save is user-initiated;
+reapplication is a 15-second preview with the existing watchdog and Keep/Revert
+protocol. Connector names and immutable output capabilities are checked before
+the layout is applied. There is no automatic login application and no writer
+for modes, refresh, scale, orientation or workspace assignment.
+
+The runtime remains Noctalia v5.6.0 upstream `a5444b9`, with the complete
+13-patch release `everyday-release-v13` preserved separately. Patch replay for
+the current tree produced series hash
+`d6df11bf88c827eba514d0eb90e66f6b1a149883ef008010704b2c55d75cd39f`; this
+does not replace the registered official CachyOS runtime. Traditional title-bar
+buttons remain pending because Hyprbars is an uninstalled third-party
+compositor plugin requiring explicit permission and a matching build.

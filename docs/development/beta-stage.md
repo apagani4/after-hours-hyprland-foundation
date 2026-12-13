@@ -44,9 +44,21 @@ Open **Organizar pantallas** from the launcher or **Pantallas** from Guide.
 Choose the screen, the reference screen, a side and a logical edge offset.
 Preview and use **Conservar** within 15 seconds or **Restaurar** immediately.
 **Deshacer disposición** undoes a kept change while the preview geometry still
-matches. This changes the layout of the running compositor. The tool does not
-save a permanent Lua profile. Mode, scale and orientation remain read-only in
-this first version.
+matches. **Guardar disposición** stores an explicit position-only arrangement
+under the isolated After Hours state, and **Previsualizar guardada** applies it
+through the same 15-second confirmation watchdog. It is never applied
+automatically at login, and a changed connector, mode, scale, transform or
+refresh rate makes the saved arrangement unavailable rather than guessing.
+Mode, scale, orientation and workspace assignment remain read-only in this
+version.
+
+The optional **Ventanas minimizadas** widget is provided by the original
+`after-hours/window-tools` plugin. It moves a selected window to a private
+special workspace, retains a bounded origin record and restores by exact
+address plus PID. Open its panel from Guide or the widget, use **Restore
+window** or **Restore all**, and treat it as Functional/Experimental until the
+owner reviews the interaction in person. It is not a title-bar implementation
+and does not claim tiled-geometry restoration after topology changes.
 
 The staging prefix uses XDG data. The profile uses XDG state. `--root` and
 `--profile` allow disposable tests. Keep the same arguments across

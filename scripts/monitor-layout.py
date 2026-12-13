@@ -187,6 +187,54 @@ def positions(snapshot):
     return {key: [out["x"], out["y"]] for key, out in snapshot.items()}
 
 
+def saved_file():
+    root = Path(os.environ["XDG_STATE_HOME"])
+    require(root.is_absolute() and root.resolve() == root, "Invalid persistent state root")
+    directory = root / "after-hours"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    metadata = directory.lstat()
+    require(metadata.st_uid == os.getuid() and stat.S_IMODE(metadata.st_mode) & 0o077 == 0,
+            "Unverified persistent display state")
+    return directory / "display-layout.json"
+
+
+def save_layout(snapshot):
+    file = saved_file()
+    record = {"version": 1, "monitors": snapshot}
+    write(file, record)
+    file.chmod(0o600)
+
+
+def load_layout():
+    file = saved_file()
+    if not file.exists():
+        return None
+    metadata = file.lstat()
+    require(metadata.st_uid == os.getuid() and stat.S_IMODE(metadata.st_mode) & 0o077 == 0,
+            "Unverified persistent display state")
+    record = json.loads(file.read_text())
+    require(record.get("version") == 1 and isinstance(record.get("monitors"), dict),
+            "Invalid saved display layout")
+    monitors_saved = record["monitors"]
+    require(monitors_saved and all(isinstance(name, str) and isinstance(value, dict)
+                                   for name, value in monitors_saved.items()),
+            "Invalid saved display layout")
+    require(all(isinstance(value.get("x"), int) and not isinstance(value.get("x"), bool)
+                and isinstance(value.get("y"), int) and not isinstance(value.get("y"), bool)
+                and -10000000 <= value["x"] <= 10000000
+                and -10000000 <= value["y"] <= 10000000
+                for value in monitors_saved.values()), "Invalid saved display coordinates")
+    return monitors_saved
+
+
+def compatible_layout(current, saved):
+    if set(current) != set(saved):
+        return False
+    immutable = ("width", "height", "scale", "transform", "refreshRate", "mirrorOf")
+    return all(all(current[name].get(key) == saved[name].get(key) for key in immutable)
+               for name in current)
+
+
 def apply(context_id, before, after, targets):
     runtime, display, _, pid = context_id
     require(context() == context_id and monitors() == before, "Outputs changed before applying")
@@ -269,7 +317,11 @@ def execute(op, args):
     with transaction(directory) as (file, record):
         current = monitors()
         if op == "status":
-            return {"monitors": current, "pending": bool(record and not record["kept"]),
+            saved = load_layout()
+            compatible = bool(saved and compatible_layout(current, saved))
+            return {"monitors": current, "saved": compatible,
+                    "saved_active": bool(compatible and current == saved),
+                    "pending": bool(record and not record["kept"]),
                     "remaining": max(0, int(record["deadline"] - clock() + .99)) if record else 0,
                     "undo": bool(record and current == record["after"])}
         if op == "preview":
@@ -291,6 +343,29 @@ def execute(op, args):
             require(record and not record["kept"] and clock() < record["deadline"], "Preview expired")
             require(current == record["after"], "A screen changed outside this preview")
             write(file, {**record, "kept": True})
+        elif op == "save":
+            require(not record or record["kept"], "Confirm or revert the current preview first")
+            save_layout(current)
+        elif op == "restore_saved":
+            require(not record or record["kept"], "Confirm or revert the current preview first")
+            saved = load_layout()
+            require(saved and compatible_layout(current, saved),
+                    "No compatible saved display layout is available")
+            after = {name: {**current[name], "x": saved[name]["x"], "y": saved[name]["y"]}
+                     for name in current}
+            require(after != current, "The saved display layout is already active")
+            record = {"token": secrets.token_hex(16), "deadline": clock() + SECONDS,
+                      "before": current, "after": after, "kept": False,
+                      "targets": list(after)}
+            write(file, record)
+            with (directory / "recovery.log").open("ab") as log:
+                try:
+                    sp.Popen([sys.executable, __file__, "expire", record["token"]], start_new_session=True,
+                             stdin=sp.DEVNULL, stdout=log, stderr=log)
+                except OSError:
+                    file.unlink()
+                    raise
+            apply(context_id, current, after, record["targets"])
         elif op in ("revert", "expire"):
             if not record or (op == "expire" and (record["token"] != args[0] or record["kept"])):
                 return
