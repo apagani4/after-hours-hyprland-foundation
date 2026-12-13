@@ -95,18 +95,20 @@ def main():
         time.sleep(.45)
         original_geometry = window_current()
         capture(evidence / "02-controles-overview.png")
-        click(862, 491, window)
+        click(780, 491, window)
         until(lambda: window_current()["fullscreen"] == 1, "Maximize did not request internal maximized state")
         monitor = next(m for m in inspect()[0] if m["id"] == primary["id"])
         maximized = window_current()
         left, top, right, bottom = monitor["reserved"]
         x, y = maximized["at"]
         w, h = maximized["size"]
-        check(top > 0 and bottom > 0 and x >= left and y >= top and x + w <= 1366 - right
-              and y + h <= 768 - bottom, "Maximized window overlaps a reservation")
+        check(top > 0 and bottom > 0 and x >= monitor["x"] + left and y >= monitor["y"] + top
+              and x + w <= monitor["x"] + monitor["width"] - right
+              and y + h <= monitor["y"] + monitor["height"] - bottom,
+              f"Maximized window overlaps a reservation: monitor={monitor} geometry={(x, y, w, h)}")
         time.sleep(.36)
         capture(evidence / "02b-restaurar-ventana.png")
-        click(862, 491, window)
+        click(873, 491, window)
         until(lambda: window_current()["fullscreen"] == 0, "Restore did not leave the maximized state")
         until(lambda: all(window_current()[key] == original_geometry[key] for key in ("at", "size", "floating")),
               "Original synthetic tiled geometry did not return")

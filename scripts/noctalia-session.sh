@@ -242,6 +242,9 @@ with_xdg() {
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
     export AFTER_HOURS_DISPLAY_LAYOUT="$repo_dir/scripts/monitor-layout.py"
     export AFTER_HOURS_APP_COLORS="$app_colors"
+    export AFTER_HOURS_SUPER_LAUNCHER="$super_launcher"
+    export AFTER_HOURS_SUPER_SOURCE="$repo_dir/scripts/super-launcher.lua"
+    export AFTER_HOURS_SUPER_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else

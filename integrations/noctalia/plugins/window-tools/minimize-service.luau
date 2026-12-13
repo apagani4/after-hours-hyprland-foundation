@@ -37,6 +37,50 @@ local function run(args, callback)
   return noctalia.runAsync(args, callback, 4000)
 end
 
+local function standaloneSuperBinding(bind)
+  if type(bind) ~= "table" or (bind.submap or "") ~= "" then return false end
+  local key = string.lower(tostring(bind.key or ""))
+  return key == "super_l" or key == "super_r" or bind.keycode == 133 or bind.keycode == 134
+end
+
+local function reapplySuperAfterReload()
+  if noctalia.getenv("AFTER_HOURS_SUPER_LAUNCHER") ~= "1"
+      or noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE") == "gaming" then return end
+  local sourcePath = noctalia.getenv("AFTER_HOURS_SUPER_SOURCE")
+  local command = noctalia.getenv("AFTER_HOURS_SUPER_COMMAND")
+  if type(sourcePath) ~= "string" or type(command) ~= "string"
+      or sourcePath == "" or command == "" or #command > 4096
+      or command:find("[%c]" ) then
+    noctalia.log("window-tools: Super reactivation has no verified command")
+    return
+  end
+  local source = noctalia.readFile(sourcePath)
+  if type(source) ~= "string" or source == "" or #source > 16000 then
+    noctalia.log("window-tools: Super reactivation source is unavailable")
+    return
+  end
+  run({ "hyprctl", "-j", "binds" }, function(result)
+    if result.exitCode ~= 0 then return end
+    local binds = decode(result.stdout)
+    if type(binds) ~= "table" then return end
+    for _, bind in ipairs(binds) do
+      if standaloneSuperBinding(bind) then
+        if bind.description ~= "After Hours launcher" then
+          noctalia.log("window-tools: keeping an existing standalone Super binding")
+        end
+        return
+      end
+    end
+    local expression = "(function(...) " .. source .. "\nend)(\"apply\","
+      .. (noctalia.json.encode(command) or "\"\"") .. ")"
+    run({ "hyprctl", "eval", expression }, function(applied)
+      if applied.exitCode ~= 0 then
+        noctalia.log("window-tools: Super reactivation failed")
+      end
+    end)
+  end)
+end
+
 local function ipc(action, payload)
   local args = { "noctalia", "msg", "plugin", "after-hours/window-tools:minimize", "all", action }
   if payload ~= nil then table.insert(args, payload) end
@@ -267,6 +311,9 @@ state.subscription = noctalia.compositor.subscribe({}, function(event, data)
   if event == "activewindowv2" and noctalia.getConfig("restore_on_focus") ~= false
       and validAddress("0x" .. tostring(data or "")) and isMinimized("0x" .. tostring(data)) then
     restore("0x" .. tostring(data))
+  elseif event == "configreloaded" then
+    refresh()
+    reapplySuperAfterReload()
   elseif relevant[event] then
     refresh()
   end
