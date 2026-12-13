@@ -101,8 +101,12 @@ local function displayScales(monitor)
 end
 
 local function displayTransforms(monitor)
-  local values = { "0", "1", "2", "3", "4", "5", "6", "7" }
-  return values
+  return { "0 · Normal", "1 · 90°", "2 · 180°", "3 · 270°",
+    "4 · Flip", "5 · Flip 90°", "6 · Flip 180°", "7 · Flip 270°" }
+end
+
+local function transformValue(label)
+  return string.match(tostring(label), "^(%d+)") or "0"
 end
 
 function render()
@@ -121,7 +125,11 @@ function render()
     local modes, scales, transforms = displayModes(selected), displayScales(selected), displayTransforms(selected)
     if not table.find(modes, settingsMode or "") then settingsMode = selected.mode end
     if not table.find(scales, settingsScale or "") then settingsScale = tostring(selected.scale) end
-    if not table.find(transforms, settingsTransform or "") then settingsTransform = tostring(selected.transform) end
+    local transformFound = false
+    for _, value in ipairs(transforms) do
+      if transformValue(value) == tostring(selected.transform) then transformFound = true; break end
+    end
+    if not transformFound then settingsTransform = transforms[selected.transform + 1] end
     local diagram = map(names)
     if diagram then table.insert(body, diagram) end
     for _, name in ipairs(names) do
@@ -179,7 +187,8 @@ function render()
         color = "on_surface_variant", maxLines = 3 }))
       table.insert(body, ui.row({ gap = 8, justify = "end", align = "center" }, {
         button("apply_settings", "secondary", function()
-          request("preview_settings", snapshot.layout, target, settingsMode, settingsScale, settingsTransform)
+          request("preview_settings", snapshot.layout, target, settingsMode, settingsScale,
+            transformValue(settingsTransform))
         end, not busy and settingsMode ~= nil and settingsScale ~= nil and settingsTransform ~= nil),
       }))
     end
