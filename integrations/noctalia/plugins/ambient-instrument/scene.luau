@@ -22,7 +22,7 @@ function update()
   -- Position is useful once per second, but an absent player should not keep
   -- a desktop widget hot. MPRIS change events still cause a fresh render.
   noctalia.setUpdateInterval(player and player.status == "Playing" and 1000 or 5000)
-  desktopWidget.setWantsSecondTicks(showSeconds)
+  desktopWidget.setWantsSecondTicks(showSeconds and not showMedia)
 
   if player == nil and not showMedia then
     -- Everyday mode uses this widget as an ambient clock. Media belongs to
@@ -44,10 +44,8 @@ function update()
   end
   desktopWidget.setVisible(true)
 
-  local timePattern = showSeconds and "{:%H:%M:%S}" or "{:%H:%M}"
-  local date = noctalia.formatTime("%A · %d %B")
-
   if player == nil then
+    local date = noctalia.formatTime("%A · %d %B")
     desktopWidget.render(ui.row({ gap = 12, padding = 12, fill = "surface_container/0.80", radius = 16, border = "outline_variant/0.42", borderWidth = 1 }, {
       ui.glyph({ name = "music-off", size = 20, color = "on_surface_variant" }),
       ui.column({ gap = 2, align = "start" }, {
@@ -65,8 +63,7 @@ function update()
   local state = player.status or "Stopped"
   local artSize = compact and 74 or 156
   local artwork = media.artwork(player, artSize)
-  local compactControls = media.controls(player, "sm")
-  local normalControls = media.controls(player, "md")
+  local controls = media.controls(player, compact and "sm" or "md")
   local function line(width)
     if not progress then return ui.box({ height = 4 }) end
     return ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55",
@@ -87,7 +84,7 @@ function update()
         ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
         line(250),
       }),
-      compactControls or ui.box({ width = 1 }),
+      controls or ui.box({ width = 1 }),
     }))
     return
   end
@@ -98,20 +95,14 @@ function update()
   desktopWidget.render(ui.row({ gap = 20, padding = 18, fill = "surface/0.76", radius = 28, border = "primary/0.34", borderWidth = 1 }, {
     artwork,
     ui.column({ gap = 9, align = "start", flexGrow = 1, minWidth = 360 }, {
-      ui.row({ gap = 8, align = "center", justify = "space_between" }, {
-        ui.column({ gap = 2, align = "start" }, {
-          ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
-          ui.label({ text = date, fontSize = 11, color = "on_surface_variant" }),
-        }),
-        ui.label({ text = noctalia.formatTime(timePattern), fontSize = 32, fontWeight = "bold", color = "on_surface" }),
-      }),
+      ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),
       ui.label({ text = title ~= "" and title or "Untitled", fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
       ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),
       ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 390, maxLines = 1, visible = album ~= "" }),
       line(390),
       ui.row({ gap = 10, align = "center", justify = "space_between", width = 390 }, {
         ui.label({ text = timeLabel, fontSize = 12, color = "on_surface_variant" }),
-        normalControls or ui.box({ width = 1 }),
+        controls or ui.box({ width = 1 }),
       }),
     }),
   }))

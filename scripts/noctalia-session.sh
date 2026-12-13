@@ -438,7 +438,7 @@ generate_overlay() {
                 printf 'output = %s\n' "$(toml_quote "$name")"
                 printf 'cx = %s\ncy = %s\nbox_width = 680\nbox_height = 250\nrotation = 0\n\n' "$x" "$y"
                 printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
-                printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\n\n'
+                printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\nbackground = false\n\n'
             done
         fi
         printf '[dock]\n'
