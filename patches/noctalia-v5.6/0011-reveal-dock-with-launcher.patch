@@ -1,0 +1,147 @@
+diff --git a/src/app/application_ui.cpp b/src/app/application_ui.cpp
+index df4d2bc..40a305e 100644
+--- a/src/app/application_ui.cpp
++++ b/src/app/application_ui.cpp
+@@ -758,6 +758,9 @@ void Application::initPanelManagerAndPanels() {
+   });
+   m_panelManager.setPanelOpenedCallback([this] {
+     m_overviewLauncherCapture.sync();
++    m_dock.setLauncherOutput(
++        m_panelManager.isOpenPanel("launcher") ? m_panelManager.attachedPanelOutput() : nullptr
++    );
+     if (m_panelManager.isAttachedOpen()) {
+       m_bar.revealAutoHideForAttachedPanel(
+           m_panelManager.attachedPanelOutput(), m_panelManager.attachedSourceBarName()
+@@ -766,6 +769,9 @@ void Application::initPanelManagerAndPanels() {
+   });
+   m_panelManager.setPanelClosedCallback([this] {
+     m_overviewLauncherCapture.sync();
++    if (!m_panelManager.isOpenPanel("launcher")) {
++      m_dock.setLauncherOutput(nullptr);
++    }
+     m_bar.rearmTooltipForHoveredWidget();
+     m_bar.reevaluateAutoHide();
+     // Widgets that stay visible while their panel is open re-evaluate on the next update.
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index f06bf7e..b21c7a9 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -204,6 +204,9 @@ namespace {
+   }
+ 
+   bool dockPointerHideAllowed(const DockConfig& cfg, const shell::dock::DockInstance& instance) noexcept {
++    if (instance.revealedForLauncher) {
++      return false;
++    }
+     if (cfg.smartAutoHide) {
+       return !instance.smartAutoHidePinnedVisible;
+     }
+@@ -686,6 +689,29 @@ void Dock::onWorkspaceChanged() {
+   scheduleSmartAutoHideReevaluation();
+ }
+ 
++void Dock::setLauncherOutput(wl_output* output) {
++  m_launcherOutput = output;
++  scheduleSmartAutoHideReevaluation();
++}
++
++void Dock::updateLauncherReveal(shell::dock::DockInstance& instance) {
++  const auto& cfg = instance.config;
++  const bool reveal = m_launcherOutput == instance.output && (cfg.autoHide || cfg.smartAutoHide)
++      && !m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
++      && !std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
++           return workspace.active && workspace.fullscreen;
++         });
++  if (reveal == instance.revealedForLauncher) {
++    return;
++  }
++  instance.revealedForLauncher = reveal;
++  if (reveal) {
++    shell::dock::revealAutoHideDock(instance);
++  } else if (!instance.pointerInside && m_popupOwnerInstance != &instance && dockPointerHideAllowed(cfg, instance)) {
++    shell::dock::startHideFadeOut(instance);
++  }
++}
++
+ void Dock::scheduleSmartAutoHideReevaluation() {
+   if (m_smartAutoHideReevalQueued) {
+     return;
+@@ -711,6 +737,7 @@ void Dock::reevaluateSmartAutoHide() {
+     if (instance == nullptr || instance->surface == nullptr) {
+       continue;
+     }
++    updateLauncherReveal(*instance);
+     const auto& cfg = instance->config;
+     if (!cfg.smartAutoHide) {
+       continue;
+@@ -742,7 +769,7 @@ void Dock::reevaluateSmartAutoHide() {
+     instance->smartAutoHidePinnedVisible = wantsPinned;
+ 
+     bool needsRedraw = pinnedChanged;
+-    if (wantsPinned) {
++    if (wantsPinned || instance->revealedForLauncher) {
+       if (instance->hideOpacity < 1.0F || pinnedChanged) {
+         shell::dock::revealAutoHideDock(*instance);
+         needsRedraw = true;
+diff --git a/src/shell/dock/dock.h b/src/shell/dock/dock.h
+index cd48cbd..8ad506b 100644
+--- a/src/shell/dock/dock.h
++++ b/src/shell/dock/dock.h
+@@ -47,6 +47,7 @@ public:
+   void unsuppressDisplay();
+   void onWorkspaceChanged();
+   void scheduleSmartAutoHideReevaluation();
++  void setLauncherOutput(wl_output* output);
+   void closeAllInstances();
+   void onOutputChange();
+   void refresh();
+@@ -78,6 +79,7 @@ private:
+   void updateDrag(shell::dock::DockInstance& instance, float mainPos);
+   void endDrag(shell::dock::DockInstance& instance, bool commit);
+   void reevaluateSmartAutoHide();
++  void updateLauncherReveal(shell::dock::DockInstance& instance);
+ 
+   CompositorPlatform* m_platform = nullptr;
+   ConfigService* m_config = nullptr;
+@@ -109,4 +111,5 @@ private:
+   bool m_overlayDisplaySuppressed = false;
+   bool m_hadInstancesBeforeOverlaySuppress = false;
+   bool m_smartAutoHideReevalQueued = false;
++  wl_output* m_launcherOutput = nullptr;
+ };
+diff --git a/src/shell/dock/dock_instance.cpp b/src/shell/dock/dock_instance.cpp
+index 87b2901..103767f 100644
+--- a/src/shell/dock/dock_instance.cpp
++++ b/src/shell/dock/dock_instance.cpp
+@@ -122,7 +122,8 @@ namespace shell::dock {
+       return;
+     }
+ 
+-    const bool revealed = (instance.pointerInside || (cfg.smartAutoHide && instance.smartAutoHidePinnedVisible))
++    const bool revealed = (instance.revealedForLauncher || instance.pointerInside
++        || (cfg.smartAutoHide && instance.smartAutoHidePinnedVisible))
+         && !instance.revealTimer.active();
+     instance.surface->setInputRegion(
+         shell::dock::computeInputRegion(cfg, instance.panelGeometry, surfW, surfH, !revealed, instance.fractionalScale)
+@@ -264,7 +265,8 @@ namespace shell::dock {
+         instance.smartAutoHidePinnedVisible =
+             cfg.smartAutoHide && shell::smart_auto_hide::smartWantsPinnedVisible(deps.platform, instance.output);
+         instance.slideRoot->setOpacity(1.0F);
+-        const bool startHidden = cfg.smartAutoHide ? !instance.smartAutoHidePinnedVisible : cfg.autoHide;
++        const bool startHidden = !instance.revealedForLauncher
++            && (cfg.smartAutoHide ? !instance.smartAutoHidePinnedVisible : cfg.autoHide);
+         instance.hideOpacity = startHidden ? 0.0F : 1.0F;
+       } else {
+         instance.slideRoot->setOpacity(0.0F);
+diff --git a/src/shell/dock/dock_instance.h b/src/shell/dock/dock_instance.h
+index 632bd9a..11e1468 100644
+--- a/src/shell/dock/dock_instance.h
++++ b/src/shell/dock/dock_instance.h
+@@ -78,6 +78,7 @@ namespace shell::dock {
+     Timer revealTimer;
+     // smart_auto_hide: active workspace empty (or overview open) — keep the dock visible.
+     bool smartAutoHidePinnedVisible = false;
++    bool revealedForLauncher = false;
+     Signal<>::ScopedConnection paletteConn;
+     bool suppressItemClick = false; // set on press-release when a hold/drag consumed the gesture
+ 

@@ -1,0 +1,125 @@
+diff --git a/assets/translations/en.json b/assets/translations/en.json
+index e76b642..a27d0f4 100644
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -5327,7 +5327,8 @@
+     "window": {
+       "export-config": "Export Config…",
+       "export-config-saved": "Config export saved.",
+-      "filter-overridden": "Overridden",
++      "filter-advanced": "Advanced options",
++      "filter-overridden": "Only changes",
+       "legacy-config-warning": "Legacy setting: {issue}. Edit this source entry; Noctalia is applying the replacement only temporarily. Run noctalia config validate to list every required change.",
+       "native-title": "Noctalia Settings",
+       "no-results": "No settings found",
+diff --git a/assets/translations/es.json b/assets/translations/es.json
+index b9a815a..6d92bf5 100644
+--- a/assets/translations/es.json
++++ b/assets/translations/es.json
+@@ -1336,7 +1336,7 @@
+         "layout": "Disposición",
+         "lifecycle": "Ciclo de vida",
+         "location": "Ubicación",
+-        "lock-screen": "Pantalla de Bloqueo",
++        "lock-screen": "Pantalla de bloqueo",
+         "media": "Multimedia",
+         "monitor": "Monitor del Sistema",
+         "monitor-polling": "Intervalos de consulta",
+@@ -1384,7 +1384,7 @@
+         "control-center": "Centro de control",
+         "desktop": "Escritorio",
+         "dock": "Dock",
+-        "hooks": "Hooks",
++        "hooks": "Acciones automáticas",
+         "keybinds": "Atajos de teclado",
+         "launcher": "Lanzador",
+         "location": "Localización",
+@@ -1398,7 +1398,7 @@
+         "screenshot": "Captura de pantalla",
+         "security": "Seguridad",
+         "services": "Servicios",
+-        "shell": "Shell",
++        "shell": "Interfaz",
+         "system": "Sistema",
+         "templates": "Plantillas",
+         "umbriel": "Umbriel",
+@@ -4749,7 +4749,8 @@
+     "window": {
+       "export-config": "Exportar configuración...",
+       "export-config-saved": "Exportación de configuración guardada.",
+-      "filter-overridden": "Sobreescrito",
++      "filter-advanced": "Opciones avanzadas",
++      "filter-overridden": "Solo cambios",
+       "legacy-config-warning": "Configuración heredada: {issue}. Edite esta entrada de origen; Noctalia aplicará el reemplazo solo temporalmente. Ejecute noctalia config validate para ver todos los cambios necesarios.",
+       "native-title": "Ajustes de Noctalia",
+       "no-results": "Ajustes no encontrados",
+diff --git a/src/shell/settings/settings_registry_bar.cpp b/src/shell/settings/settings_registry_bar.cpp
+index b27e5d8..cf6c26a 100644
+--- a/src/shell/settings/settings_registry_bar.cpp
++++ b/src/shell/settings/settings_registry_bar.cpp
+@@ -100,7 +100,7 @@ namespace settings::registry {
+                {"auto", "settings.options.layer.auto"}},
+               bar.layer
+           )),
+-          "layer shell z-order"
++          "layer shell z-order", true
+       ));
+       entries.push_back(makeEntry(
+           section, "layout", tr("settings.schema.bar.thickness.label"), tr("settings.schema.bar.thickness.description"),
+@@ -124,7 +124,7 @@ namespace settings::registry {
+       entries.push_back(makeEntry(
+           section, "layout", tr("settings.schema.shared.opposite-edge-margin.label"),
+           tr("settings.schema.bar.opposite-edge-margin.description"), path("margin_opposite_edge"),
+-          barMarginStepper(bar.marginOppositeEdge), "gap inset strut"
++          barMarginStepper(bar.marginOppositeEdge), "gap inset strut", true
+       ));
+       entries.push_back(makeEntry(
+           section, "layout", tr("settings.schema.bar.content-padding.label"),
+@@ -196,7 +196,7 @@ namespace settings::registry {
+       entries.push_back(makeEntry(
+           section, "effects", tr("settings.schema.shared.contact-shadow.label"),
+           tr("settings.schema.bar.contact-shadow.description"), path("contact_shadow"),
+-          ToggleSetting{bar.contactShadow}, "shadow contact panel attached"
++          ToggleSetting{bar.contactShadow}, "shadow contact panel attached", true
+       ));
+       entries.push_back(makeEntry(
+           section, "layout", tr("settings.schema.bar.panel-overlap.label"),
+@@ -222,7 +222,7 @@ namespace settings::registry {
+         entries.push_back(makeEntry(
+             section, "widgets", tr("settings.schema.bar.font-family.label"),
+             tr("settings.schema.bar.font-family.description"), path("font_family"), std::move(fontFamilyControl),
+-            "typeface font"
++            "typeface font", true
+         ));
+       }
+       {
+@@ -238,13 +238,13 @@ namespace settings::registry {
+         entries.push_back(makeEntry(
+             section, "widgets", tr("settings.schema.bar.font-weight.label"),
+             tr("settings.schema.bar.font-weight.description"), path("font_weight"), std::move(fontWeightSelect),
+-            "font text weight"
++            "font text weight", true
+         ));
+       }
+       entries.push_back(makeEntry(
+           section, "widgets", tr("settings.schema.bar.font-scale.label"),
+           tr("settings.schema.bar.font-scale.description"), path("font_scale"),
+-          sliderFor(bar.fontScale, noctalia::config::schema::kBarFontScaleRange, false), "text zoom size"
++          sliderFor(bar.fontScale, noctalia::config::schema::kBarFontScaleRange, false), "text zoom size", true
+       ));
+       entries.push_back(makeEntry(
+           section, "widgets", tr("settings.schema.bar.widget-spacing.label"),
+diff --git a/src/shell/settings/settings_window_scene.cpp b/src/shell/settings/settings_window_scene.cpp
+index f191429..fc24c42 100644
+--- a/src/shell/settings/settings_window_scene.cpp
++++ b/src/shell/settings/settings_window_scene.cpp
+@@ -1357,7 +1357,8 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+   }
+ 
+   auto advancedLabel = makeLabel(
+-      i18n::tr("settings.badges.advanced"), Style::fontSizeBody * scale, colorSpecFromRole(ColorRole::OnSurfaceVariant),
++      i18n::tr("settings.window.filter-advanced"), Style::fontSizeBody * scale,
++      colorSpecFromRole(ColorRole::OnSurfaceVariant),
+       FontWeight::Normal
+   );
+   filters->addChild(std::move(advancedLabel));
