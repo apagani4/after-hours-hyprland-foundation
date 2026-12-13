@@ -1,0 +1,35 @@
+diff --git a/tests/config_schema_roundtrip_test.cpp b/tests/config_schema_roundtrip_test.cpp
+index ff43ba7..830739a 100644
+--- a/tests/config_schema_roundtrip_test.cpp
++++ b/tests/config_schema_roundtrip_test.cpp
+@@ -1256,10 +1256,27 @@ widget_spacing = 8
+   // schemas (reconstructing the bar exactly as config_service does).
+   {
+     const std::string fresh = formatToml(*serialized["bar"].as_table());
+-    if (fresh != kBarGolden) {
+-      std::println(stderr, "bar: drifted from golden\n--- golden ---\n{}\n--- fresh ---\n{}", kBarGolden, fresh);
++    std::string expected(kBarGolden);
++#if TOML_LIB_MAJOR == 3 && TOML_LIB_MINOR == 5
++    // toml++ 3.5 writes shorter round-trip decimals. Pin the exact bytes
++    // independently of the serializer and check the original values too.
++    const auto decimal = [&](std::string_view before, std::string_view after) {
++      const auto pos = expected.find(before);
++      TEST_CHECK(pos != std::string::npos);
++      TEST_CHECK(expected.find(before, pos + before.size()) == std::string::npos);
++      expected.replace(pos, before.size(), after);
++    };
++    decimal("0.85000002384185791", "0.8500000238418579");
++    decimal("0.89999997615814209", "0.8999999761581421");
++    decimal("0.69999998807907104", "0.699999988079071");
++    decimal("0.60000002384185791", "0.6000000238418579");
++    decimal("0.80000001192092896", "0.800000011920929");
++#endif
++    if (fresh != expected) {
++      std::println(stderr, "bar: drifted from golden\n--- golden ---\n{}\n--- fresh ---\n{}", expected, fresh);
+     }
+-    TEST_CHECK(fresh == kBarGolden);
++    TEST_CHECK(fresh == expected);
++    TEST_CHECK(toml::parse(fresh) == toml::parse(kBarGolden));
+   }
+   {
+     const auto* barTbl = serialized["bar"]["default"].as_table();

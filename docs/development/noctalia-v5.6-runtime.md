@@ -12,6 +12,7 @@ runtime.
 - Patch: `patches/noctalia-v5.6/0002-bar-group-contextual-panel.patch` (after 0001)
 - Patches 0003–0006: grouped dock picker, contextual widget visibility, window metadata and dock gallery
 - Patch 0007: owner-scoped suppression of dock tooltips while the gallery is open
+- Patch 0008: test only, byte-exact toml++ 3.5 golden plus original decoded values
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -34,7 +35,46 @@ The staged dependency fingerprints currently used are:
 - `stb_image.h` —
   `dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020`.
 
-## Reference and patched builds
+## Pinned release procedure
+
+Use the local upstream clone at `source/upstream` and the staged inputs
+described above. The helper does not install dependencies, download wraps,
+register a runtime or reuse an existing build directory. Use a fresh name.
+
+```fish
+./scripts/noctalia-build.py build review-release -j 4
+./scripts/noctalia-build.py audit review-release
+```
+
+`replay NAME` applies every numbered patch in order with index and whitespace
+checks in a fresh local clone. 0002 follows 0001. The gallery stack is
+0003 → 0005 → 0006 → 0007. The output visibility work in 0004 and the
+test adaptation in 0008 have their own scopes. Keep the whole order in CI.
+An audit independently repeats the replay, compares the full diff and
+license, checks include paths, versions and release flags, and fingerprints
+the artifact and both asset trees. Keep its JSON alongside the external
+build. The hash identifies that artifact, not every future compiler build.
+Use the original build manifest for provenance. A later audit by itself
+cannot prove how an arbitrary executable was built.
+
+Run the suite in [a private review](nested-review.md), with
+`NOCTALIA_APP_ASSETS_DIR` and `NOCTALIA_LIBRARY_ASSETS_DIR` pointing to
+`assets` and `lib/assets` in the matching source, using the tool environment's
+`meson test -C BUILD --no-rebuild -j4 --print-errorlogs`. Toolchain, headers,
+source and Meson are development inputs. A staged user runtime needs the
+executable, matching asset trees, notices, dynamic libraries and session
+dependencies, without any requirement to install a compiler.
+
+On the candidate control, clean v5.6.0 and the previous seven patches both
+failed the same byte assertion. Five decimal strings in 158 lines differed
+with toml++ 3.5.1. Independent parsing produced equal values. Patch 0008
+pins those five exact shorter spellings for 3.5, compares the complete
+serialized text byte-for-byte, and additionally checks the decoded original
+table. No rounding tolerance, skipped sections or serialization changes.
+The rebuilt eight-patch release passed 207/207. The source diff was
+`a2adaa9a7cecc6ccff9c22648dc23569883dd589d506eb85534e36fb4d01759e`.
+
+## Previous seven-patch release and reference procedure
 
 Use variables for the source, build and dependency prefixes; do not put those
 paths in distributable configuration:
@@ -111,8 +151,8 @@ The earlier focused tests included
 passed again in the complete build. With both asset variables set to the
 persistent source assets, the full graph ran 207 tests: 206 passed and one
 failed in the upstream `config_schema_roundtrip` golden comparison because of
-host floating-point formatting (`0.899999976` versus
-`0.899999976119...`). The failure is deterministic and unrelated to the
+host floating-point formatting (`0.89999997615814209` versus
+`0.8999999761581421`). The failure is deterministic and unrelated to the
 After Hours patch series; it is not reported as a clean full-suite pass.
 
 ## Isolated execution

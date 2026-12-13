@@ -35,17 +35,20 @@ runtime directory. Do not send input or mutations through that discovery path.
 
 ## A · current checkpoint
 
-Last stable project commit `09b512a`. The seven-patch replay matches the
+Last stable isolation commit `b339f5f`. The seven-patch replay matches the
 previous release diff. The clean tag reproduces the same five shorter
 decimal strings with toml++ 3.5.1 as the previous build. All 158 lines
 decode identically in an independent TOML parser. Test-only 0008 pins both
-the exact 3.5 spellings and the original decoded values. Release rebuild
-with tests enabled is running in the external beta-candidate build tree.
+the exact 3.5 spellings and the original decoded values. Release rebuilt
+in the external beta-candidate build tree. Meson 207/207 on the private bus.
+Independent replay, configuration, 104 assets and dynamic linking checked.
+Artifact SHA-256 `c914ac449a8dbd67603e2865ee5d79a42e3f6650c7df1dec65bf614bc9d60772`.
+No replacement of the prior release or the official registration.
 
 The private runtime root and no-activation D-Bus passed boot, child socket
 peer checks and a three-client baseline including address-specific focus
 and close. Two virtual outputs, negative origin, transform 1 and scale 1.25
-worked. Next, run the complete suite and verify patch/artifact provenance.
+worked.
 Negative checks rejected a wrong signature, bus, display, XDG state root,
 socket PID and stale click. A rotated fractional output yielded a real
 2560×1440 image. See [the review procedure](nested-review.md).
