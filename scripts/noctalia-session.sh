@@ -533,11 +533,6 @@ generate_overlay() {
                     if (( widget_y > 430 )); then widget_y=430; fi
                     printf '[desktop_widgets.widget.atelier_calendar]\ncy = %s\nbox_width = %s\nbox_height = %s\n\n' \
                         "$widget_y" "$calendar_width" "$calendar_height"
-                    widget_x=$((primary_width - 250))
-                    if (( widget_x < 480 )); then widget_x=480; fi
-                    widget_y=$((primary_height * 32 / 100))
-                    if (( widget_y < 180 )); then widget_y=180; fi
-                    printf '[desktop_widgets.widget.atelier_clock]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
                     widget_x=$((primary_width - 330))
                     if (( widget_x < 520 )); then widget_x=520; fi
                     widget_y=$((primary_height - 145))
@@ -545,11 +540,6 @@ generate_overlay() {
                     printf '[desktop_widgets.widget.atelier_media]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
                     ;;
                 tidal)
-                    widget_x=$((primary_width - 180))
-                    if (( widget_x < 420 )); then widget_x=420; fi
-                    widget_y=$((primary_height * 66 / 100))
-                    if (( widget_y < 350 )); then widget_y=350; fi
-                    printf '[desktop_widgets.widget.tidal_clock]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
                     widget_x=$((primary_width - 260))
                     if (( widget_x < 400 )); then widget_x=400; fi
                     widget_y=$((primary_height - 100))

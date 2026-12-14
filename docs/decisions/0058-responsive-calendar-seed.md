@@ -21,6 +21,11 @@ has not yet produced a profile state. Existing widget positions and sizes
 remain authoritative after the first seed; no watcher or second settings
 writer is introduced.
 
+The first-run overlay also avoids defining retired Atelier and Tidal desktop
+clocks. It may adjust the authored Atelier media and Tidal visualizer studies,
+but it does not retain a hidden duplicate-clock writer outside their
+`widget_order`.
+
 The same proportional compact geometry is used for Paper and Atelier. The
 generated Viaduct/flagship calendars retain their verified 300×344 composition
 and output-local placement. A calendar remains a real native widget, not a

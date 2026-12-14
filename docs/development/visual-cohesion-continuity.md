@@ -29,6 +29,9 @@ authority.
   a compact calendar, while Atelier keeps its calendar/media study and Tidal
   keeps its activity-conditioned visualizer. The three bars now expose
   explicit navigation, date, media and system groups using native controls.
+- Removed stale first-run overlay definitions for the retired Atelier and Tidal
+  desktop clocks. The overlay still adjusts only the authored media or
+  visualizer studies that remain in each profile's widget order.
 - Kept the verified seven-column grid while using the native two-dimensional
   box-fit path: Paper and Atelier seed at 300×344 on normal outputs and at
   260×298 below 620 logical pixels, with positions derived from the dock
