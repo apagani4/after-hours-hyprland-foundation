@@ -78,6 +78,9 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   passed the 207/207 native suite with its persistent source assets. Its
   nested Settings capture shows the Basic sidebar disclosure and the full
   Advanced registry after the toggle; it remains staged and is not activated.
+- Made the first-run calendar seed mode-aware: everyday uses a 260×298
+  compact composition, ambient retains 280×320, and gaming keeps widgets
+  hidden. Native Settings state remains authoritative.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review

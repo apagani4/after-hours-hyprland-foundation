@@ -885,6 +885,8 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Keep Basic Settings focused on everyday native routes while preserving
       the complete registry through Advanced, search and the current page;
       do not add a competing After Hours settings writer.
+- [x] Give the existing everyday, ambient and gaming behavior modes distinct
+      first-run calendar density without rewriting edited native widgets.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

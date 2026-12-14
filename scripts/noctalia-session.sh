@@ -400,6 +400,7 @@ generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width calendar_height
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
+    local widget_default_width=280 widget_default_height=320
     local seed_widgets=0
     local viaduct=0
     local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
@@ -425,6 +426,13 @@ generate_overlay() {
     # becoming a second persistent writer for user-edited widget positions.
     if [[ ! -f "$state_home/noctalia/settings.toml" ]]; then
         responsive_widget_defaults=1
+    fi
+    # Everyday keeps the ambient canvas quiet and leaves more room for
+    # applications; ambient retains the larger calendar composition. This is
+    # a first-run seed only. Native Settings remains authoritative afterwards.
+    if [[ "$behavior_mode" == everyday ]]; then
+        widget_default_width=260
+        widget_default_height=298
     fi
 
     {
@@ -468,7 +476,7 @@ generate_overlay() {
             printf '[desktop_widgets.widget.viaduct_calendar]\n'
             x=$((calendar_width / 5 + 36))
             y=$((calendar_height * 42 / 100))
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 280\nbox_height = 320\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y"
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y" "$widget_default_width" "$widget_default_height"
             printf '[desktop_widgets.widget.viaduct_calendar.settings]\n'
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.90\nbackground_radius = 14.0\nbackground_padding = 12.0\nfont_family = "Fira Sans"\n\n'
         elif [[ "$seed_widgets" -eq 1 ]]; then
@@ -483,7 +491,7 @@ generate_overlay() {
             calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[-1].height' <<<"$monitors_json")
             printf '[desktop_widgets.widget.flagship_calendar]\n'
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 280\nbox_height = 320\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 180))" "$((calendar_height * 42 / 100))"
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 180))" "$((calendar_height * 42 / 100))" "$widget_default_width" "$widget_default_height"
             printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.78\nbackground_radius = 16.0\nbackground_padding = 13.0\nfont_family = "Fira Sans"\n\n'
             for index in $(seq 0 $((monitor_count - 1))); do
@@ -506,11 +514,11 @@ generate_overlay() {
             primary_height=$(jq -r '.[0].height' <<<"$monitors_json")
             case "$theme" in
                 paper)
-                    # The compact calendar is 280x320 at normal heights. On a
+                    # The ambient seed is 280x320; everyday is 260x298. On a
                     # short output, fit it into the space between the bar and
                     # reserved dock rather than clipping or overlapping either.
-                    calendar_width=280
-                    calendar_height=320
+                    calendar_width=$widget_default_width
+                    calendar_height=$widget_default_height
                     if (( primary_height < 620 )); then
                         calendar_width=260
                         calendar_height=298
@@ -522,8 +530,8 @@ generate_overlay() {
                         "$widget_y" "$calendar_width" "$calendar_height"
                     ;;
                 atelier)
-                    calendar_width=280
-                    calendar_height=320
+                    calendar_width=$widget_default_width
+                    calendar_height=$widget_default_height
                     if (( primary_height < 620 )); then
                         calendar_width=260
                         calendar_height=298
