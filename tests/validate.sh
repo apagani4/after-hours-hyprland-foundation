@@ -25,8 +25,8 @@ rg -q 'tr\("wallpaper_sample_layout"\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'local function tileSwatches' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'height = item.id == "palette" and 76 or 64' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'noctalia\.tr\("studio\.tooltip"\)' "$plugin_dir/theme_picker.luau"
-rg -q 'noctalia\.tr\("overview\.title"\)' "$plugin_dir/spatial_overview.luau"
-rg -q 'noctalia\.tr\("media\.close_controls"\)' "$plugin_dir/media_ribbon.luau"
+rg -q 'return noctalia\.tr\("overview\." \.\. key\)' "$plugin_dir/spatial_overview.luau"
+rg -q 'tooltip = tr\("close_controls"\)' "$plugin_dir/media_ribbon.luau"
 rg -q 'statusLabel' "$plugin_dir/media-model.luau"
 python3 -m json.tool "$plugin_dir/translations/en.json" >/dev/null
 python3 -m json.tool "$plugin_dir/translations/es.json" >/dev/null
