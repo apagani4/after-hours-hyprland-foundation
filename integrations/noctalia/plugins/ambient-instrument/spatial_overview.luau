@@ -150,7 +150,6 @@ local function rail(available)
     table.insert(children, ui.button({ key = "workspace:" .. workspace.key,
       text = workspaceName(workspace) .. "  ·  " .. hint, variant = workspace.key == state.selection and "secondary" or "ghost",
       width = available, controlSize = "sm", contentAlign = "start", fontSize = 12,
-      tooltip = workspaceName(workspace) .. (count == 1 and ", 1 window" or ", " .. count .. " windows"),
       onClick = function() choose(workspace) end,
     }))
   end

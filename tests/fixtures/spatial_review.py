@@ -106,7 +106,9 @@ def main():
         inp.key(106)
         time.sleep(.36)
         capture(evidence / "08-close-target.png")
-        click(757, 493, captured)
+        # The action row now exposes Close, Maximize and Minimize separately;
+        # keep the pointer target aligned with the actual Close control.
+        click(660, 493, captured)
         until(lambda: all(c["address"] != addr for c in inspect()[1]), "Overview did not close the selected window")
         check([c["class"] for c in inspect()[1]] == ["org.kde.dolphin"], "An unrelated window changed")
         capture(evidence / "09-after-close.png")
