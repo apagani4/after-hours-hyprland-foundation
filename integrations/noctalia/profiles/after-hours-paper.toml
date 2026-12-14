@@ -163,7 +163,7 @@ major_interval = 4
 type = "calendar"
 cx = 300
 cy = 285
-box_width = 300
+box_width = 0
 box_height = 0
 rotation = 0
 
