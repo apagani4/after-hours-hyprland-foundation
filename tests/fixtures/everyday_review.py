@@ -106,6 +106,7 @@ def main():
         click(windows_tab_x, 242)
         click(501, 319)
         shown("after-hours/ambient-instrument:spatial_overview")
+        capture(evidence / "10-overview.png")
         cancel()
         check({c["class"] for c in inspect()[1]} == {"kitty", "firefox", "org.kde.dolphin"}, "Unexpected application")
         print("PASS Guide, shortcuts, launcher search, Terminal, Files, Audio, Notifications, Clipboard, Settings, Studio and Overview")
