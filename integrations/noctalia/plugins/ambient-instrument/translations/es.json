@@ -74,7 +74,7 @@
   "displays.no_saved": "No hay una disposición guardada compatible.",
   "overview.maximize_window": "Maximizar",
   "overview.restore_window": "Restaurar",
-  "overview.workspace": "Espacio de trabajo",
+  "overview.workspace": "Espacio",
   "overview.untitled_window": "Ventana sin título",
   "overview.desktop_changed": "El escritorio cambió. Vuelve a seleccionar la ventana o el espacio.",
   "overview.hyprland_unreachable": "No se pudo acceder a Hyprland.",
