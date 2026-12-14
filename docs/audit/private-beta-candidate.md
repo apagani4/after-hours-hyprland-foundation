@@ -60,6 +60,11 @@ the initial state and the evidence chain.
   had no safe boundary. The explicit migration path copies only two native
   TOML files, backs up the target and excludes caches, histories, clipboard
   data and in-flight STUDIO state.
+- Low · The spatial review once captured a panel during its opening transition
+  and retained a redundant workspace tooltip over the content. The fixture
+  now waits for the settled state and the overview rail no longer emits that
+  overlapping tooltip; the stable overview review passes exact close and
+  cross-output actions.
 
 ## Continuation
 

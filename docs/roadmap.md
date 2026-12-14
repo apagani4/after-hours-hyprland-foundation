@@ -836,3 +836,19 @@ See the [technical gate](audit/private-beta-candidate.md) and
 
 See [ADR 0053](decisions/0053-desktop-craft-lifecycle-and-profile-migration.md)
 and the [beta staging procedure](development/beta-stage.md).
+
+## Desktop craft final review — current checkpoint
+
+- [x] Re-run the real compact/draft/recovery STUDIO journey on the current
+      private release at 931×511 and inspect the resulting images at full size.
+- [x] Keep Paper as a verified light reference with real tiled applications,
+      Settings and the display transaction surface.
+- [x] Remove the overview workspace tooltip that obscured content and wait for
+      settled transitions before selecting evidence; exact close, move and
+      cross-output tests pass.
+- [x] Produce persistent evidence for everyday, Paper, STUDIO, dock gallery,
+      overview, minimization, displays, widgets and measurements.
+- [x] Measure the final experimental stack with real CLK_TCK, three six-second
+      samples per selected phase, CPU, RSS and PSS.
+- [ ] Obtain owner physical/artistic acceptance; this checkpoint remains
+      Functional/Polished in isolated review and does not promote a default.

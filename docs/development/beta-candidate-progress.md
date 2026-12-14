@@ -308,3 +308,43 @@ reference and no new palette replaces it.
 The new release is not activated in the default prefix. The official runtime,
 historical shell and existing `d2c95cac25aa-4a39ceadd29b` release remain
 available for recovery. See [ADR 0053](../decisions/0053-desktop-craft-lifecycle-and-profile-migration.md).
+
+## Desktop craft final review · private beta continuation
+
+The final local source tip adds a small, evidence-driven overview refinement:
+workspace rail tooltips no longer cover the overview content when the pointer
+rests on the activating row, and the isolated spatial fixture waits for the
+panel transition before capturing. The earlier partial `02-spatial-overview`
+frame was classified as an animation-timing artifact and is not selected as
+product evidence. The stable capture shows the real three-window geometry,
+focused state, workspace rail and action surface.
+
+The private release was staged again after this source tip from the same
+audited Noctalia artifact. Its release identity is recorded by the staged
+`release.json` and manifest; the previous `58c3ab89c7d4-4a39ceadd29b`
+release remains the rollback. The active default beta prefix and the owner's
+profile were not changed.
+
+Persistent current evidence is under
+`after-hours/previews/desktop-craft/<release-source-prefix>/`: everyday Guide
+and launcher journeys, STUDIO at 931×511, Paper Displays/Settings, real dock
+gallery, stable spatial overview, minimization and runtime measurements. The
+six primary review categories are: dark desktop/applications, Paper desktop,
+STUDIO draft/recovery, dock gallery, spatial overview and display controls.
+All images use synthetic or explicitly authorized fixture content.
+
+Quality classification at this checkpoint: Paper desktop, dock gallery and
+spatial overview are Functional/Polished in isolated review; STUDIO,
+minimization, display transactions and the detached lifecycle are Functional;
+the optional minimization path remains Experimental for owner pointer
+acceptance; the five appearances and overall artistic identity remain
+unaccepted by owner review. Traditional title-bar buttons remain blocked by
+the uninstalled, permission-gated Hyprbars dependency.
+
+The final sampled nested stack used the real CLK_TCK with three six-second
+windows per phase. Median runtime CPU was 0.167% of one logical core at idle,
+occupied and fullscreen, and 0.333% with Overview open. Median runtime PSS
+was 193817 KiB idle, 188908 KiB occupied, 193584 KiB Overview and 193856 KiB
+fullscreen. These are isolated-compositor measurements, not gaming or GPU
+benchmarks; no official-runtime comparison was possible because no official
+Noctalia executable is available in PATH on this host.
