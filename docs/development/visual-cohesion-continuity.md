@@ -74,6 +74,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - Paper and Atelier short-output captures at 960×540 initially showed dock
   overlap; the two-dimensional compact seed and bottom-reserve placement were
   added, then recaptured with all columns visible.
+- Release `15012538f74a-c747770a9fe4` compiled the fourteen-patch series and
+  passed the 207/207 native suite with its persistent source assets. Its
+  nested Settings capture shows the Basic sidebar disclosure and the full
+  Advanced registry after the toggle; it remains staged and is not activated.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
