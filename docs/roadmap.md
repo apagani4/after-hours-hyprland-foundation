@@ -892,6 +892,9 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Localize spatial overview, media ribbon and Ambient Instrument status
       copy through the native plugin catalog without changing compositor or
       MPRIS identifiers.
+- [x] Give STUDIO choice tiles real visual hierarchy with local samples,
+      palette markers and Applied/Pending state without changing its native
+      transaction authority.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

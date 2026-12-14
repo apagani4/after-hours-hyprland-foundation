@@ -89,6 +89,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   catalog: spatial overview states/actions, Ambient Instrument playback
   labels, Media Ribbon controls and the Studio bar tooltip. Compositor and
   MPRIS identifiers remain untouched.
+- Increased STUDIO's choice hierarchy without changing its transaction model:
+  palette tiles now carry real wallpaper samples, a compact swatch strip and
+  explicit Applied/Pending markers; the tested 931×511 viewport still keeps
+  the footer usable and the first three choices readable.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -110,3 +114,6 @@ pending owner acceptance and remain reversible.
 The STUDIO and everyday-surface localization are Functional/Experimental
 until fresh Spanish nested captures confirm the catalog and layout without
 truncation. The native overview and media interaction models remain unchanged.
+The STUDIO choice hierarchy is also Functional/Experimental pending owner
+review; it changes presentation only and does not create a second settings
+authority.

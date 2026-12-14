@@ -59,7 +59,10 @@ exec /usr/bin/mv "$@"
         s.msg("config-set", "dock.pinned", '["kitty", "org.kde.dolphin"]')
         open_studio()
         capture(evidence / "01-studio-compact.png")
-        click(280, 354)  # Paper card on the Colors page.
+        # The visual tile is intentionally taller than the old text row; keep
+        # the pointer target on the centre of Paper rather than reusing the
+        # pre-polish coordinate for Observatory.
+        click(280, 394)  # Paper card on the Colors page.
         capture(evidence / "02-studio-draft.png")
         click(626, 456)
         until(marker.exists, "Did not reach the interruption point")

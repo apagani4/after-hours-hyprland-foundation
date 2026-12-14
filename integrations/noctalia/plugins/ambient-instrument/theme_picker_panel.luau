@@ -609,6 +609,15 @@ local function swatchStrip(swatches)
   return ui.row({ gap = 6, align = "center" }, cells)
 end
 
+local function tileSwatches(swatches)
+  local cells = {}
+  for _, color in ipairs(swatches) do
+    table.insert(cells, ui.box({ width = 9, height = 9, fill = color,
+      border = "outline_variant/0.55", borderWidth = 1, radius = 5 }))
+  end
+  return ui.row({ gap = 3, align = "center" }, cells)
+end
+
 local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
 end
@@ -637,31 +646,31 @@ end
 local function layoutMark(layout, swatches)
   local vertical = layout.dock.position == "left" or layout.dock.position == "right"
   local dock = ui.box({
-    width = vertical and 6 or 42, height = vertical and 28 or 5,
+    width = vertical and 7 or 52, height = vertical and 34 or 6,
     radius = 2, fill = swatches[2],
   })
-  local content = ui.column({ width = 42, height = 28, gap = 3, align = "center" }, {
-    ui.box({ width = 38, height = 4, radius = 2, fill = swatches[3] }),
+  local content = ui.column({ width = 52, height = 34, gap = 3, align = "center" }, {
+    ui.box({ width = 46, height = 5, radius = 2, fill = swatches[3] }),
     ui.row({ gap = 3, align = "center" }, {
-      ui.box({ width = 16, height = 18, radius = 2, fill = swatches[2] .. "88" }),
-      ui.box({ width = 20, height = 18, radius = 2, fill = swatches[2] .. "55" }),
+      ui.box({ width = 20, height = 22, radius = 2, fill = swatches[2] .. "88" }),
+      ui.box({ width = 24, height = 22, radius = 2, fill = swatches[2] .. "55" }),
     }),
   })
   if vertical then
-    return ui.row({ width = 58, height = 40, gap = 4, align = "center", justify = "center" }, {
+    return ui.row({ width = 68, height = 44, gap = 5, align = "center", justify = "center" }, {
       layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
       content,
       layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
     })
   end
-  return ui.column({ width = 58, height = 40, gap = 3, align = "center", justify = "center" }, {
-    layout.bar.position == "top" and ui.box({ width = 42, height = 4, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
+  return ui.column({ width = 68, height = 44, gap = 3, align = "center", justify = "center" }, {
+    layout.bar.position == "top" and ui.box({ width = 52, height = 5, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
     ui.row({ gap = 3, align = "center" }, {
       layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
       content,
       layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
     }),
-    layout.bar.position ~= "top" and ui.box({ width = 42, height = 4, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
+    layout.bar.position ~= "top" and ui.box({ width = 52, height = 5, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
   })
 end
 
@@ -676,26 +685,40 @@ local function choiceTile(item, choice, current, picked)
     local wallpaper = findById(wallpapers, choice.id)
     local imagePath = wallpaper and asset(wallpaper.single) or ""
     visual = validAsset(imagePath)
-      and ui.image({ path = imagePath, width = 58, height = 40, radius = 5, fit = "cover" })
-      or ui.box({ width = 58, height = 40, radius = 5, fill = palette.swatches[1] })
+      and ui.image({ path = imagePath, width = 68, height = 44, radius = 6, fit = "cover" })
+      or ui.box({ width = 68, height = 44, radius = 6, fill = palette.swatches[1] })
   end
   local status = isPendingChoice and tr("pending") or (isAppliedChoice and tr("applied") or "")
   local statusNode = status ~= ""
-    and label(status, 10, isPendingChoice and "primary" or "on_surface_variant", 108)
+    and ui.row({ gap = 5, align = "center" }, {
+      ui.box({ width = 6, height = 6, radius = 3,
+        fill = isPendingChoice and "primary" or "secondary" }),
+      label(status, 10, isPendingChoice and "primary" or "on_surface_variant", 108),
+    })
     or ui.box({ width = 1, height = 1 })
   local fill = isPendingChoice and "primary/0.20"
     or (isAppliedChoice and "surface_container_high/0.76" or "surface_container/0.38")
   local border = isPendingChoice and "primary" or "outline_variant/0.42"
+  local tileVisual
+  if item.id == "palette" then
+    tileVisual = ui.column({ gap = 4, align = "start" }, {
+      visual,
+      tileSwatches(palette.swatches),
+    })
+  else
+    tileVisual = visual
+  end
   return ui.column({
     key = "studio-choice:" .. item.id .. ":" .. choice.id,
-    width = 195, height = 58, padding = 6, radius = 8, gap = 8, align = "center",
+    width = 208, height = item.id == "palette" and 76 or 64,
+    padding = 7, radius = 10, gap = 8, align = "center",
     fill = fill, border = border, borderWidth = isPendingChoice and 2 or 1,
     onClick = function() choose(item, choice, current) end,
   }, {
-    ui.row({ gap = 8, align = "center", width = 181 }, {
-      visual,
-      ui.column({ gap = 1, align = "start", flexGrow = 1 }, {
-        label(choice.label, 12, isPendingChoice and "primary" or "on_surface", 108),
+    ui.row({ gap = 10, align = "center", width = 194 }, {
+      tileVisual,
+      ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
+        label(choice.label, 13, isPendingChoice and "primary" or "on_surface", 112),
         statusNode,
       }),
     }),
@@ -798,7 +821,7 @@ function render()
     ui.separator({ color = "outline_variant/0.55" }),
     ui.scroll({ flexGrow = 1, align = "stretch", key = "page-" .. section }, {
       ui.row({ gap = 18, align = "start" }, {
-        ui.column({ width = 195, gap = 3, align = "start" }, options),
+        ui.column({ width = 208, gap = 5, align = "start" }, options),
         ui.column({ width = 250, gap = 8, align = "start" }, preview),
       }),
     }),
