@@ -30,7 +30,8 @@ def main():
               "System Atlas did not appear in the runtime log")
         capture(evidence / "01-system-atlas-compact.png")
 
-        session.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.density", "expanded")
+        # config-set parses a TOML value; select strings must be quoted.
+        session.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.density", '"expanded"')
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["after_hours_system_atlas"]["settings"]["density"] == "expanded",
               "System Atlas density did not persist")
