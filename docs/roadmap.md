@@ -901,6 +901,9 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Add a first-run Viaduct ambient field that places the existing MPRIS
       widget beside a softened calendar only in wide ambient sessions, with a
       calendar-only narrow fallback and native Settings authority.
+- [x] Make Ambient Instrument's existing material option effective, allowing
+      Viaduct's wide ambient scene to use an open desktop field while keeping
+      the material-backed default and localized Settings labels.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

@@ -101,6 +101,11 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   the left side, while the existing Ambient Instrument appears beside it only
   in ambient mode, on sufficiently wide outputs and during real playback. The
   narrow fallback remains calendar-only and existing Settings state wins.
+- Made Ambient Instrument's existing `background` choice real: the wide
+  Viaduct ambient field can now render the cover, metadata, progress and
+  transport directly over the desktop instead of drawing a redundant outer
+  card. The default remains material-backed for compatibility, and the
+  fixture verifies both treatments plus compact mode.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -131,3 +136,6 @@ were not rewritten by this change.
 The Viaduct ambient field is Functional/Experimental; it has been validated
 with synthetic MPRIS data in the nested compositor but remains pending owner
 review and a physical daily-player session.
+The Ambient Instrument open-field treatment is Functional/Experimental; it is
+validated in the nested compositor and remains subject to visual review on
+light surfaces and physical playback.

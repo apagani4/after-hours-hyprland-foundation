@@ -40,6 +40,13 @@ entry = "scene.luau"
   description_key = "settings.compact_mode.description"
   default = false
 
+  [[desktop_widget.setting]]
+  key = "background"
+  type = "bool"
+  label_key = "settings.background.label"
+  description_key = "settings.background.description"
+  default = true
+
 [[widget]]
 id = "theme_picker"
 entry = "theme_picker.luau"

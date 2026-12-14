@@ -21,6 +21,10 @@ function update()
   local showMedia = sessionMode ~= "everyday" and noctalia.getConfig("show_media") ~= false
   local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
   local compact = noctalia.getConfig("compact_mode") == true
+  -- The material is an authored choice, not a second mandatory card. Keep
+  -- the historical default for existing widgets, while allowing Viaduct's
+  -- ambient field to place the record sleeve directly on the desktop.
+  local background = noctalia.getConfig("background") ~= false
   local player = showMedia and noctalia.mediaPlayer() or nil
 
   -- Position is useful once per second, but an absent player should not keep
@@ -50,7 +54,14 @@ function update()
 
   if player == nil then
     local date = noctalia.formatTime("%A · %d %B")
-    desktopWidget.render(ui.row({ gap = 12, padding = 12, fill = "surface_container/0.80", radius = 16, border = "outline_variant/0.42", borderWidth = 1 }, {
+    local props = { gap = 12, padding = 12 }
+    if background then
+      props.fill = "surface_container/0.80"
+      props.radius = 16
+      props.border = "outline_variant/0.42"
+      props.borderWidth = 1
+    end
+    desktopWidget.render(ui.row(props, {
       ui.glyph({ name = "music-off", size = 20, color = "on_surface_variant" }),
       ui.column({ gap = 2, align = "start" }, {
         ui.label({ text = tr("no_music"), fontSize = 13, fontWeight = "bold", color = "on_surface" }),
@@ -77,7 +88,14 @@ function update()
   if compact then
     -- Compact is a single horizontal instrument: the cover is the only
     -- framed image and the controls share the same visual baseline.
-    desktopWidget.render(ui.row({ gap = 14, padding = 12, fill = "surface_container/0.78", radius = 22, border = "outline_variant/0.40", borderWidth = 1 }, {
+    local props = { gap = 14, padding = 12 }
+    if background then
+      props.fill = "surface_container/0.78"
+      props.radius = 22
+      props.border = "outline_variant/0.40"
+      props.borderWidth = 1
+    end
+    desktopWidget.render(ui.row(props, {
       artwork,
       ui.column({ gap = 4, align = "start", flexGrow = 1, minWidth = 220 }, {
         ui.row({ gap = 7, align = "center", justify = "space_between" }, {
@@ -96,7 +114,14 @@ function update()
   -- Expanded mode is deliberately not a larger copy of compact mode: the
   -- cover is a primary plane, while the record information is editorial and
   -- the controls sit on the same baseline as the progress marker.
-  desktopWidget.render(ui.row({ gap = 20, padding = 18, fill = "surface/0.76", radius = 28, border = "primary/0.34", borderWidth = 1 }, {
+  local props = { gap = 20, padding = 18 }
+  if background then
+    props.fill = "surface/0.76"
+    props.radius = 28
+    props.border = "primary/0.34"
+    props.borderWidth = 1
+  end
+  desktopWidget.render(ui.row(props, {
     artwork,
     ui.column({ gap = 9, align = "start", flexGrow = 1, minWidth = 360 }, {
       ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),

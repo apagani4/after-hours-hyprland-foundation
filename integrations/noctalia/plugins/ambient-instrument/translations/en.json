@@ -7,6 +7,8 @@
   "settings.hide_when_idle.description": "Remove the whole widget when no MPRIS player is active; keep it visible for a quiet clock otherwise.",
   "settings.compact_mode.label": "Compact music layout",
   "settings.compact_mode.description": "Use a smaller disc-player composition with essential metadata and transport controls.",
+  "settings.background.label": "Use a media surface",
+  "settings.background.description": "Keep a restrained material behind the music composition; turn it off when the artwork should sit directly in the desktop field.",
   "settings.asset_root.label": "After Hours art library",
   "settings.asset_root.description": "Optional local folder used by the experimental theme picker for preview and wallpaper selection.",
   "settings.viaduct_preview.label": "Viaduct desktop preview",
