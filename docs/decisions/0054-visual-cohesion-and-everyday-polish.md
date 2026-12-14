@@ -20,6 +20,10 @@ native Noctalia Settings remain the authorities for their existing concerns.
   flagship widget state. Use the existing native widget state and keep its
   output-local placement hardware-neutral. A user-edited widget configuration
   is never overwritten.
+- For Atelier and Tidal, derive first-run clock/media/visualizer positions
+  from the detected logical output. The old authored coordinates could clip
+  at 1366×768; the adaptive overlay only applies before native Settings has
+  written state, so later user positions remain authoritative.
 - Give Viaduct's system controls one intentional group with a shared material
   and visible members at rest. Keep the group non-accordion so notifications,
   volume, control center and theme access remain discoverable without a hover
@@ -53,8 +57,10 @@ native Noctalia Settings remain the authorities for their existing concerns.
 The isolated nested review passed the everyday Guide/launcher/applications/
 Settings/Studio/Overview fixture, the Studio 931×511 draft/apply/interrupted
 recovery fixture, the Ambient Instrument expanded/compact/idle fixture and
-the Basic/Advanced Settings fixture with persistence. TOML parsing, shell
-syntax, repository validation and `git diff --check` also pass.
+the Basic/Advanced Settings fixture with persistence. A five-profile matrix
+at 1366×768 passed after the adaptive placement fix; full-resolution review
+showed the Atelier clock and Tidal analog clock no longer clipped. TOML
+parsing, shell syntax, repository validation and `git diff --check` also pass.
 
 Evidence is retained outside Git under the persistent After Hours state tree;
 the final release report records the exact source commit and selected images.

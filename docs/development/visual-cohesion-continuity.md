@@ -8,6 +8,9 @@ authority.
 
 - Reduced the generated first-run calendar footprint and softened its material
   while preserving output-local placement and native widget ownership.
+- Made the authored Atelier and Tidal widget studies responsive on first run;
+  their prior absolute coordinates clipped at 1366×768. Existing native
+  Settings state is never rewritten.
 - Consolidated Viaduct's utility controls into a visible system group. The
   default is no longer an accordion, because the first visual review showed
   that the resting state hid useful controls.
@@ -29,6 +32,8 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   recovery — passed;
 - Ambient Instrument idle, expanded and compact live render — passed;
 - Settings Basic/Advanced pointer route and restart persistence — passed;
+- five-appearance matrix at 1366×768, including the corrected Atelier and
+  Tidal widget bounds — passed;
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
 
 The personal compositor and personal applications were not used for input or

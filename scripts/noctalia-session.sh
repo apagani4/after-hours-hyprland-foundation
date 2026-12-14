@@ -399,6 +399,7 @@ write_default_favorites() {
 generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width calendar_height
+    local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local seed_widgets=0
     local viaduct=0
     local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
@@ -416,6 +417,14 @@ generate_overlay() {
     if ! grep -Eq '^[[:space:]]*\[desktop_widgets([]\.]|$)' "$profile_file" &&
         ! grep -Eq '^[[:space:]]*\[desktop_widgets([]\.]|$)' "$state_home/noctalia/settings.toml" 2>/dev/null; then
         seed_widgets=1
+    fi
+    # Profiles with authored widgets keep their native layout after the first
+    # launch. Before Noctalia has written native Settings state, allow the
+    # two fixed-coordinate studies to derive safe defaults from the actual
+    # logical output. This avoids clipping on a 1366-wide output without
+    # becoming a second persistent writer for user-edited widget positions.
+    if [[ ! -f "$state_home/noctalia/settings.toml" ]]; then
+        responsive_widget_defaults=1
     fi
 
     {
@@ -491,6 +500,36 @@ generate_overlay() {
                 printf '[desktop_widgets.widget.after_hours_scene_%s.settings]\n' "$index"
                 printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\nbackground = false\n\n'
             done
+        fi
+        if [[ "$responsive_widget_defaults" -eq 1 && "$viaduct" -eq 0 ]]; then
+            primary_width=$(jq -r '.[0].width' <<<"$monitors_json")
+            primary_height=$(jq -r '.[0].height' <<<"$monitors_json")
+            case "$theme" in
+                atelier)
+                    widget_x=$((primary_width - 250))
+                    if (( widget_x < 480 )); then widget_x=480; fi
+                    widget_y=$((primary_height * 32 / 100))
+                    if (( widget_y < 180 )); then widget_y=180; fi
+                    printf '[desktop_widgets.widget.atelier_clock]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
+                    widget_x=$((primary_width - 330))
+                    if (( widget_x < 520 )); then widget_x=520; fi
+                    widget_y=$((primary_height - 145))
+                    if (( widget_y < 430 )); then widget_y=430; fi
+                    printf '[desktop_widgets.widget.atelier_media]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
+                    ;;
+                tidal)
+                    widget_x=$((primary_width - 180))
+                    if (( widget_x < 420 )); then widget_x=420; fi
+                    widget_y=$((primary_height * 66 / 100))
+                    if (( widget_y < 350 )); then widget_y=350; fi
+                    printf '[desktop_widgets.widget.tidal_clock]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
+                    widget_x=$((primary_width - 260))
+                    if (( widget_x < 400 )); then widget_x=400; fi
+                    widget_y=$((primary_height - 100))
+                    if (( widget_y < 350 )); then widget_y=350; fi
+                    printf '[desktop_widgets.widget.tidal_visualizer]\ncx = %s\ncy = %s\n\n' "$widget_x" "$widget_y"
+                    ;;
+            esac
         fi
         printf '[dock]\n'
         write_default_favorites

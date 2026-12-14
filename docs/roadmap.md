@@ -865,6 +865,9 @@ and the [beta staging procedure](development/beta-stage.md).
       swatches, bar/dock composition and honest Applied/Draft state at 931×511.
 - [x] Re-run everyday, Studio, Ambient Instrument and Settings isolated
       reviews after the visual changes.
+- [x] Add an isolated five-appearance matrix and derive first-run Atelier and
+      Tidal widget positions from logical output dimensions, removing the
+      reproducible 1366×768 clipping without overwriting native state.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

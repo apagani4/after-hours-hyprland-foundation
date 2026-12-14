@@ -78,6 +78,8 @@ rg -q 'panel = "after-hours/ambient-instrument:media_ribbon"' "$repo_dir/integra
 rg -q '^id = "media_ribbon"$' "$plugin_dir/plugin.toml"
 test -s "$plugin_dir/media_ribbon.luau"
 rg -q 'flagship_calendar' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'responsive_widget_defaults' "$repo_dir/scripts/noctalia-session.sh"
+test -s "$repo_dir/tests/fixtures/profile_matrix_review.py"
 if rg -q 'flagship_clock' "$repo_dir/scripts/noctalia-session.sh"; then
   printf 'Obsolete flagship clock generator remains in the session helper.\n' >&2
   exit 1
