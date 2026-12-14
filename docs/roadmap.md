@@ -868,6 +868,8 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Add an isolated five-appearance matrix and derive first-run Atelier and
       Tidal widget positions from logical output dimensions, removing the
       reproducible 1366×768 clipping without overwriting native state.
+- [x] Unify dock icon depth across the five appearances while preserving each
+      dock's material shadow, scale and activity indicators.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

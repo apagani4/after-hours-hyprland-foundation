@@ -21,6 +21,8 @@ authority.
   status rows.
 - Tuned the other profiles' calendar/media dimensions locally rather than
   replacing their visual identities.
+- Unified dock icon depth by disabling per-icon shadows in Paper, Atelier and
+  Tidal; their surface shadows and active indicators remain unchanged.
 
 ## Verification
 
@@ -34,6 +36,7 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - Settings Basic/Advanced pointer route and restart persistence — passed;
 - five-appearance matrix at 1366×768, including the corrected Atelier and
   Tidal widget bounds — passed;
+- full-resolution review of the three formerly shadowed docks — passed;
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
 
 The personal compositor and personal applications were not used for input or
