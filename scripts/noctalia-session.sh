@@ -422,6 +422,10 @@ generate_overlay() {
         ! grep -Eq '^[[:space:]]*\[desktop_widgets([]\.]|$)' "$state_home/noctalia/settings.toml" 2>/dev/null; then
         seed_widgets=1
     fi
+    # The review-only seed is an explicit test request. It overlays a single
+    # widget even when the selected appearance already has a desktop_widgets
+    # section; normal sessions never set this variable.
+    [[ "$seed_system_atlas" -eq 1 ]] && seed_widgets=1
     # Profiles with authored widgets keep their native layout after the first
     # launch. Before Noctalia has written native Settings state, allow the
     # two fixed-coordinate studies to derive safe defaults from the actual
