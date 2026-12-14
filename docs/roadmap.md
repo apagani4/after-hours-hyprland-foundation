@@ -930,9 +930,10 @@ See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
       service for CPU/RAM and opt-in GPU, storage and network metrics.
 - [ ] Obtain owner acceptance for title controls and System Atlas composition;
       neither is promoted to the default experience.
-- [ ] Repeat the clean install/update/rollback fixture with two manifests
-      from revisions whose patch series match exactly, then select the new
-      private release.
+- [x] Repeat the clean install/update/rollback fixture with two manifests
+      from revisions whose fourteen-patch series match exactly, then select
+      private release `7f94dd3207b2-c747770a9fe4` while preserving the previous
+      release as rollback.
 
 See [ADR 0072](decisions/0072-desktop-capabilities-product-consolidation.md)
 and the [beta staging procedure](development/beta-stage.md).

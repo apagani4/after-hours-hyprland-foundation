@@ -369,10 +369,19 @@ The existing release manager remains the single install/update authority:
 `scripts/after-hours.py install|update` stages an audited build, backs up the
 stopped private profile and selects an immutable `current` release. Start and
 restore stay explicit, and the official runtime, historical shell and
-fallback release remain untouched. A staging review failed once when supplied
-with an old manifest whose ten-patch series did not match the selected source
-revision; this is a correctly fail-closed provenance check, not a release
-success. The final rerun must use manifests from compatible source revisions.
+fallback release remain untouched. A deliberately invalid first staging
+attempt supplied a ten-patch manifest to a fourteen-patch source revision and
+was rejected by provenance checks. The corrected rerun used two compatible
+fourteen-patch manifests and passed plan, install, locked-session protection,
+update, preference preservation, rollback, restore and active-release removal
+guards. The selected private release is `7f94dd3207b2-c747770a9fe4`; the
+previous `2c77e296c517-c747770a9fe4` remains available for rollback.
+
+The staged payload's own launcher was exercised with the checkout fixtures:
+System Atlas passed native load, compact/expanded rendering and persistence;
+window-tools passed minimize/restore, restore-all, stale cleanup,
+maximize/restore and exact close. The fixture code stayed outside the
+distributable payload.
 
 Quality classification: release manager Functional; System Atlas Functional;
 Hyprbars controls Experimental. Owner physical interaction, daily visual
