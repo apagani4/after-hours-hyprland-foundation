@@ -158,8 +158,8 @@ function update()
       ring("RAM", ram, percent(ram), "secondary"),
       ui.column({ gap = 5, flexGrow = 1, align = "stretch" }, {
         ui.row({ align = "center", justify = "space_between" }, {
-          ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12, fontWeight = "medium" }),
-          ui.label({ text = ramDetail, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
+          ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12, fontWeight = "medium", flexGrow = 1 }),
+          ui.label({ text = ramDetail, fontSize = 10, color = "on_surface_variant", maxWidth = 180, maxLines = 1 }),
         }),
         graph(),
       }),
