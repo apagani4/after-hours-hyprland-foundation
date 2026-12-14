@@ -17,6 +17,7 @@ Commands:
                            start the registered patched runtime with daily defaults
   stop                     stop only the recorded temporary Noctalia process
   restore                  stop Noctalia and restore the shell/services detected before start
+  recover-stale            remove verified records from a dead older session
   status                   show runtime, ownership and process state
   runtime PATH             validate and remember the official runtime path
   runtime-experimental PATH
@@ -164,7 +165,8 @@ session_guard() {
 }
 
 # A review must never fall back to a live profile, even on a failed launch.
-if [[ -n "${AH_REVIEW_RUNTIME:-}" || "${XDG_RUNTIME_DIR:-}" == /tmp/ah-review.* ]]; then
+if [[ ( -n "${AH_REVIEW_RUNTIME:-}" || "${XDG_RUNTIME_DIR:-}" == /tmp/ah-review.* ) &&
+      "$command_name" != recover-stale ]]; then
     session_guard check
 fi
 
@@ -737,6 +739,10 @@ case "$command_name" in
         ;;
     stop) session_guard check; stop_noctalia ;;
     restore) restore_all ;;
+    recover-stale)
+        acquire_lock 5
+        session_guard recover-stale
+        ;;
     status) status_cmd ;;
     runtime|runtime-experimental) register_runtime_cmd ;;
     theme) theme_cmd ;;

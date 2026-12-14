@@ -16,7 +16,7 @@ the initial state and the evidence chain.
 | G · Services | Functional within the tested boundary | Private notification and clipboard calls, two dummy PipeWire sinks, real Haruna on a local clip and synthetic MPRIS artwork, capability and empty states. Lock, logout, hardware audio and portal permissions need owner-led testing. |
 | H · Stability and fullscreen | Functional in nested review | Tested runtime/supervisor interruption, per-output fullscreen and widget modes. Three 6 s samples per measured phase. CPU, RSS and PSS refer to the nested setup. GPU, frame times and games are outside these results. |
 | I · Access and locale | Experimental | Spanish Guide at 960×540 with high contrast, 115% text and animations off. Visible Tab focus and Escape. Studio at 931×511. Remaining translation and assistive-technology coverage is open. |
-| J · Private staging | Functional locally | Dry-run, clean launch, update, user preferences, failed activation with running session, rollback and verified restore. Position previews plus native mode/scale/orientation save/reapply use the same confirmation watchdog and fail closed on topology/capability changes. Local compatibility matrix in [the staging procedure](../development/beta-stage.md). |
+| J · Private staging | Functional locally | Dry-run, detached clean launch, update, user preferences, failed activation with running session, rollback, idempotent restore and guarded stale-record cleanup. Native preference migration validates TOML, backs up the target and rewrites only declared staged-release asset paths. Position previews plus native mode/scale/orientation save/reapply use the same confirmation watchdog and fail closed on topology/capability changes. Local compatibility matrix in [the staging procedure](../development/beta-stage.md). |
 | K · Private beta | Candidate | Suitable for opt-in technical review on the validated platform. Physical interaction, artistic acceptance, licensing for wider distribution and a clean second machine remain open. |
 
 ## Defects and disposition
@@ -52,6 +52,14 @@ the initial state and the evidence chain.
 - Medium · Traditional title-bar buttons remain pending. Hyprbars is not part
   of the private release because it is an external compositor plugin requiring
   separate permission and a matching build.
+- Medium · A previous session could leave recovery markers when a managed user
+  unit was already active under a newer compositor session. Restore now checks
+  unit activity before starting it; a separately guarded `recover-stale` path
+  cleans only a verified dead session and refuses live identities.
+- Low · Moving native preferences between staged release prefixes previously
+  had no safe boundary. The explicit migration path copies only two native
+  TOML files, backs up the target and excludes caches, histories, clipboard
+  data and in-flight STUDIO state.
 
 ## Continuation
 

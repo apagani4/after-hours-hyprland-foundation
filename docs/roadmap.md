@@ -816,3 +816,23 @@ See the [technical gate](audit/private-beta-candidate.md) and
       event, with duplicate/conflict guards and no polling writer.
 
 [Everyday controls decisions and boundaries](decisions/0050-everyday-session-and-desktop-controls.md)
+
+## Desktop craft and release continuity — current
+
+- [x] Make private-beta start terminal-independent while retaining a
+      foreground diagnostic mode, lease ownership, logs and duplicate guards.
+- [x] Make restore idempotent for already-active managed user services and add
+      a fail-closed stale-record cleanup path.
+- [x] Add explicit native-profile migration between stopped private prefixes,
+      with target backup, TOML validation, exact staged-asset rewriting and
+      cache/history/clipboard/STUDIO-transaction exclusions.
+- [x] Re-run the current STUDIO compact/draft/recovery fixture at 931×511 and
+      preserve Paper as a visual reference without replacing its appearance.
+- [ ] Complete physical owner acceptance of the detached launch, display
+      changes, optional minimization and visual language.
+- [ ] Decide whether traditional title controls justify separately authorized
+      Hyprbars work; no third-party compositor plugin is bundled by this
+      checkpoint.
+
+See [ADR 0053](decisions/0053-desktop-craft-lifecycle-and-profile-migration.md)
+and the [beta staging procedure](development/beta-stage.md).

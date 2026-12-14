@@ -35,6 +35,8 @@ CONTENTS = (
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
+MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
+RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
 
 
 def need(ok, message):
@@ -202,6 +204,126 @@ def backup(profile):
     print("Saved profile copy in", dest)
 
 
+def regular_user_file(path, label):
+    need(path.is_file() and not path.is_symlink(), f"{label} must be a regular file")
+    info = path.stat()
+    need(info.st_uid == os.getuid(), f"{label} is not user-owned")
+    need(info.st_size <= 8 * 1024 * 1024, f"{label} is unexpectedly large")
+
+
+def rewrite_release_paths(data, source_root, target_release):
+    """Move only paths belonging to a staged release to the target release.
+
+    Native Settings may contain explicit wallpaper paths from an older staged
+    release. Preferences outside the release tree are preserved byte-for-byte;
+    only a release directory plus its unchanged relative asset path is
+    rewritten, and only when that asset exists in the target release.
+    """
+    replacements = 0
+
+    def replace(match):
+        nonlocal replacements
+        prefix = match.group("prefix")
+        tag = match.group("tag").decode("ascii")
+        suffix = match.group("suffix")
+        # A release-like path is rewritten only when its prefix points into
+        # the configured source staging root. This prevents unrelated user
+        # paths containing a directory named releases from being touched.
+        expected_prefix = (source_root / "releases").as_posix().encode("utf-8") + b"/"
+        if prefix != expected_prefix:
+            return match.group(0)
+        old_root = source_root / "releases" / tag
+        if not old_root.is_dir():
+            return match.group(0)
+        relative = suffix.decode("utf-8", "strict").lstrip("/")
+        candidate = (target_release / relative).resolve()
+        if not candidate.is_relative_to(target_release.resolve()) or not candidate.is_file():
+            raise RuntimeError(f"Migration target is missing release asset {candidate.name}")
+        replacements += 1
+        replacement = str(candidate).encode("utf-8")
+        return replacement
+
+    rewritten = RELEASE_PATH_RE.sub(replace, data)
+    return rewritten, replacements
+
+
+def migrate_profile(root, profile, source_profile, source_root):
+    """Copy explicit native preferences into a stopped staged profile.
+
+    The release owns its generated overlay, palettes and plugin tree. Only
+    native Noctalia state is migrated. Histories, caches, encrypted clipboard
+    data and an in-flight Studio journal are deliberately not copied.
+    """
+    source_profile = source_profile.expanduser().resolve()
+    source_root = source_root.expanduser().resolve()
+    profile = profile.resolve()
+    need(source_profile != profile, "Source and target profiles must differ")
+    need(source_root != root.resolve(), "Source and target release prefixes must differ")
+    need(source_profile.is_dir(), "The source profile does not exist")
+    owned(source_profile)
+    owned(source_root)
+    idle(source_profile)
+    idle(profile) if profile.exists() else None
+    current = ref(root, "current")
+    target_release = verify_release(current)
+    source_releases = source_root / "releases"
+    need(source_releases.is_dir(), "The source release prefix has no releases directory")
+
+    if profile.exists():
+        owned(profile)
+        backup(profile)
+    profile.mkdir(parents=True, exist_ok=True)
+    owned(profile)
+    stage_dir = Path(tempfile.mkdtemp(prefix=".migration-", dir=profile))
+    copied = []
+    rewritten = 0
+    try:
+        for relative in MIGRATION_FILES:
+            source = source_profile / relative
+            if not source.exists():
+                continue
+            regular_user_file(source, relative)
+            data = source.read_bytes()
+            if relative.endswith(".toml"):
+                try:
+                    import tomllib
+                    tomllib.loads(data.decode("utf-8"))
+                except (ImportError, UnicodeDecodeError, ValueError) as error:
+                    raise RuntimeError(f"Invalid native preference file {relative}: {error}") from error
+            data, count = rewrite_release_paths(data, source_root, target_release)
+            rewritten += count
+            destination = stage_dir / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            os.chmod(destination, stat.S_IMODE(source.stat().st_mode))
+            copied.append(relative)
+
+        metadata = {
+            "version": 1,
+            "source": "native-noctalia-preferences",
+            "target_release": target_release.name,
+            "files": copied,
+            "rewritten_release_paths": rewritten,
+            "studio_journal": "not migrated; an in-flight transaction must not cross releases",
+        }
+        metadata_path = stage_dir / "migration.json"
+        metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+        os.chmod(metadata_path, 0o600)
+        for child in stage_dir.rglob("*"):
+            if child.is_file():
+                relative = child.relative_to(stage_dir)
+                destination = profile / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(child, destination)
+        shutil.rmtree(stage_dir)
+    except BaseException:
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        raise
+    print(f"Migrated {len(copied)} native preference file(s) into {profile}")
+    print(f"Rewritten release asset paths: {rewritten}")
+    print("Caches, histories, clipboard entries and Studio in-flight journal were not copied")
+
+
 def references_release(profile, release):
     # Studio and Settings store explicit asset paths. Removing a staged
     # revision can otherwise leave an active wallpaper file missing.
@@ -276,18 +398,21 @@ def detached_start(launcher, argv, env, profile):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "stage", "activate", "start", "restore", "rollback", "remove", "status"))
+    parser.add_argument("command", choices=("plan", "stage", "activate", "start", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     parser.add_argument("--profile", type=Path, default=state / "after-hours/private-beta-session")
+    parser.add_argument("--from-profile", type=Path, help="stopped source profile for migrate")
+    parser.add_argument("--source-root", type=Path, default=XDG / "after-hours/private-beta",
+                         help="source release prefix for migrate")
     parser.add_argument("--build", type=Path)
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal"), default="viaduct")
     parser.add_argument("--mode", choices=("everyday", "ambient", "gaming"), default="everyday")
     parser.add_argument("--app-colors", action="store_true")
     parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
-    parser.add_argument("--no-super", action="store_true", help="leave standalone Super untouched")
+    parser.add_argument("--no-super", action="store_true", help="disable the opt-in standalone Super binding")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -348,6 +473,12 @@ def main():
             else:
                 print("Session: stopped")
             return
+        if command_name == "recover-stale":
+            need(current, "No current release")
+        if command_name == "migrate":
+            need(args.from_profile, "Provide --from-profile with the stopped source profile")
+            migrate_profile(root, profile, args.from_profile, args.source_root)
+            return
         if command_name == "activate":
             idle(profile)
             verify_release(release)
@@ -400,6 +531,8 @@ def main():
         if not args.foreground:
             detached_start(launcher, argv, env, profile)
             return
+    elif command_name == "recover-stale":
+        argv = [launcher, "recover-stale"]
     else:
         argv = [launcher, "restore"]
     os.execve(launcher, argv, env)

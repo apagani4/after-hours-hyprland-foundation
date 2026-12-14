@@ -280,3 +280,31 @@ separate user-owned prefix is staged as
 explicit `beta-stage.py start --root ... --profile ...`. A read-only status
 check confirmed the existing default prefix remains the owner's supervised
 `d2c95cac25aa-4a39ceadd29b` session. No nested process remains.
+
+## Desktop craft continuation · lifecycle and profile boundaries
+
+The current checkout adds an explicit `recover-stale` route to the private
+launcher. It refuses a record from the current compositor, scans for processes
+carrying the recorded old Wayland identity, verifies any recorded Noctalia
+PID and removes only matching window-treatment/Super markers. It does not
+restart services. Restore is now idempotent when a managed user unit is already
+active, avoiding the previous false recovery failure observed with SwayNC.
+
+`beta-stage.py migrate` provides a narrow stopped-profile transition between
+private prefixes. It validates user-owned native Noctalia TOML, creates a target
+backup, rewrites only exact staged-release asset paths and excludes caches,
+histories, clipboard data and STUDIO in-flight state. The migration and stale
+cleanup fixtures pass in disposable profiles; the old default profile was not
+mutated.
+
+Current visual status was rechecked after restart with release
+`13e44247852d-4a39ceadd29b` and the real STUDIO fixture at 931×511. Applied and
+Draft states, pointer Apply/Discard, interrupted apply recovery, restart,
+favorite preservation and widget preservation pass. The current compact STUDIO
+capture has no clipping; the older `4487e55` label concatenation remains a
+comparison artifact, not a current defect. Paper remains a preserved visual
+reference and no new palette replaces it.
+
+The new release is not activated in the default prefix. The official runtime,
+historical shell and existing `d2c95cac25aa-4a39ceadd29b` release remain
+available for recovery. See [ADR 0053](../decisions/0053-desktop-craft-lifecycle-and-profile-migration.md).

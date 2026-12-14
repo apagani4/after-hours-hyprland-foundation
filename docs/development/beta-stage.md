@@ -24,11 +24,15 @@ set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/ev
 ```
 
 After readiness, `start` returns to the Fish prompt. Closing Fish or its
-window leaves After Hours running. Add `--app-colors` to give new Kitty and
-Alacritty windows launched from Guide the current palette. Use `--no-super`
-to keep the original standalone Super behavior, or `--mode gaming` for the
-gaming policy. `start --foreground` stays in the terminal for diagnostics and
-also works with the earlier staged beta releases. Use Ctrl-C in that mode.
+window leaves After Hours running. The staging command enables the opt-in
+standalone Super launcher by default when no conflicting Super bind exists;
+pass `--no-super` to leave Super untouched. The direct
+`scripts/noctalia-session.sh private-alpha` command remains explicit and does
+not add Super unless `--super-launcher` is supplied. Add `--app-colors` to give
+new Kitty and Alacritty windows launched from Guide the current palette. Use
+`--mode gaming` for the gaming policy. `start --foreground` stays in the
+terminal for diagnostics and also works with the earlier staged beta releases.
+Use Ctrl-C in that mode.
 
 Recover from a terminal in the same Hyprland session.
 
@@ -37,8 +41,44 @@ Recover from a terminal in the same Hyprland session.
 ```
 
 The profile keeps `supervisor.log` and `noctalia.log`. Use `status` for progress
-and log paths. A compositor reload clears the temporary Super binds. To
-reapply them, restore and start After Hours.
+and log paths. A compositor reload clears the temporary Super binds; the
+current runtime reapplies them on its verified reload event only when the
+session was explicitly started with Super enabled. To reapply them after an
+older release, restore and start After Hours.
+
+If a previous compositor has definitely exited but its recovery record belongs
+to that dead session, use the guarded stale-record command. It checks the old
+Wayland runtime, compositor signature and recorded Noctalia identity before
+removing markers. It never restarts a service and refuses a record that still
+has a live owner.
+
+```fish
+./scripts/beta-stage.py recover-stale
+```
+
+Run this only for the matching profile and release prefix. A normal active
+session must be handled with `restore`; stale cleanup is not a shortcut for
+terminating a live compositor.
+
+To move native Noctalia preferences from one stopped private profile to a new
+staged prefix, use the explicit migration command. It backs up an existing
+target profile, validates TOML, rewrites only asset paths belonging to a
+release directory in the declared source prefix, and copies only native
+`settings.toml` and `state.toml`. Caches, histories, clipboard data and an
+in-flight STUDIO transaction are intentionally excluded.
+
+```fish
+set old_root "$HOME/.local/share/after-hours/private-beta"
+set old_profile "$HOME/.local/state/after-hours/private-beta-session"
+set new_root "$HOME/.local/share/after-hours/private-beta-next"
+set new_profile "$HOME/.local/state/after-hours/private-beta-next-session"
+./scripts/beta-stage.py migrate --root $new_root --profile $new_profile \
+    --from-profile $old_profile --source-root $old_root
+```
+
+Both profiles must be stopped. If the source record is still active, the
+operation fails closed and leaves the target unchanged apart from a possible
+pre-existing backup. Migration never writes the main Hyprland configuration.
 
 Open **Organizar pantallas** from the launcher or **Pantallas** from Guide.
 Choose the screen, the reference screen, a side and a logical edge offset.

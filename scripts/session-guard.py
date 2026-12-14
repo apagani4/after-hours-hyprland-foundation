@@ -44,8 +44,12 @@ def load(path):
 
 
 def matches(proc):
+    return matches_values(proc, {key: os.environ[key] for key in SESSION})
+
+
+def matches_values(proc, values):
     env = (proc / "environ").read_bytes().split(b"\0")
-    return all(os.fsencode(key + "=" + os.environ[key]) in env for key in SESSION)
+    return all(os.fsencode(key + "=" + values[key]) in env for key in SESSION)
 
 
 def stamp(proc):
@@ -106,6 +110,13 @@ def systemctl(*args, check=True):
     require(not review, "Service control forbidden in a review")
     return sp.run(["systemctl", "--user", *args], check=check, text=True,
                   capture_output=True, timeout=12).stdout.strip()
+
+
+def unit_is_active(role):
+    require(not review, "Service control forbidden in a review")
+    result = sp.run(["systemctl", "--user", "is-active", "--quiet", UNITS[role]],
+                    check=False, text=True, capture_output=True, timeout=12)
+    return result.returncode == 0
 
 
 def unit_pid(role):
@@ -176,7 +187,12 @@ def restore():
         if role not in services or any(name == role for name, *_ in processes()):
             continue
         if services[role]["managed"] and role != "hyprpaper":
-            systemctl("start", UNITS[role])
+            # A compositor restart can leave a managed unit already running
+            # under the new session. Starting it again is unnecessary and can
+            # fail for a disabled/transitioning user unit, leaving all
+            # recovery markers behind even though the service is healthy.
+            if not unit_is_active(role):
+                systemctl("start", UNITS[role])
         else:
             # The transient wallpaper service is collected after stop.
             command = [REPO / "scripts/background.sh", "start"] if role == "hyprpaper" else [
@@ -190,6 +206,64 @@ def restore():
             require(time.monotonic() < until, "Services did not recover. Check recovery.log and retry restore.")
             time.sleep(.15)
     ownership.unlink()
+
+
+def session_process_alive(values):
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            if proc.stat().st_uid == os.getuid() and matches_values(proc, values):
+                return True
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+    return False
+
+
+def verified_runtime_alive(record):
+    if not isinstance(record, dict) or type(record.get("pid")) is not int:
+        return False
+    proc = Path("/proc") / str(record["pid"])
+    try:
+        return proc.stat().st_uid == os.getuid() and identity(proc) == record and \
+            os.fsencode("NOCTALIA_STATE_HOME=" + str(root / "state")) in (proc / "environ").read_bytes().split(b"\0")
+    except (FileNotFoundError, ProcessLookupError, PermissionError):
+        return False
+
+
+def recover_stale():
+    require(ownership.exists(), "No session recovery record exists")
+    try:
+        data = json.loads(ownership.read_text())
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Invalid recovery record; refusing to remove it: {error}")
+    old_session = data.get("session")
+    require(isinstance(old_session, list) and len(old_session) == len(SESSION),
+            "Invalid recovery session identity")
+    current = session()
+    require(old_session != current, "The recovery record belongs to the current session; use restore")
+    old_values = dict(zip(SESSION, old_session))
+    require(not session_process_alive(old_values),
+            "The recorded compositor still appears alive; refusing stale cleanup")
+    if runtime_pid.exists():
+        try:
+            runtime_data = json.loads(runtime_pid.read_text())
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"Invalid runtime record; refusing to remove it: {error}")
+        require(not verified_runtime_alive(runtime_data.get("runtime")),
+                "The recorded Noctalia process still appears alive; refusing stale cleanup")
+    markers = []
+    for marker in ("window-treatment.active", "super-launcher.active"):
+        path = root / marker
+        if not path.exists():
+            continue
+        require(path.is_file() and path.read_text().strip() == old_values["HYPRLAND_INSTANCE_SIGNATURE"],
+                f"Unexpected {marker}; refusing stale cleanup")
+        markers.append(path)
+    if runtime_pid.exists():
+        runtime_pid.unlink()
+    for path in markers:
+        path.unlink()
+    ownership.unlink()
+    print("Removed stale After Hours recovery markers; no service was restarted")
 
 
 def verify_context():
@@ -239,6 +313,8 @@ if __name__ == "__main__":
             runtime_pid.unlink(missing_ok=True)
     elif action == "restore":
         restore()
+    elif action == "recover-stale":
+        recover_stale()
     elif action == "check":
         if ownership.exists():
             require(load(ownership)["review"] == review, "Incorrect session type")
