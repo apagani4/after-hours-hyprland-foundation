@@ -1,0 +1,45 @@
+# Visual Cohesion & Everyday Polish — continuity
+
+This checkpoint is intentionally narrow: it improves the existing five
+appearances without adding a theme, a runtime patch or a second settings
+authority.
+
+## Implemented
+
+- Reduced the generated first-run calendar footprint and softened its material
+  while preserving output-local placement and native widget ownership.
+- Consolidated Viaduct's utility controls into a visible system group. The
+  default is no longer an accordion, because the first visual review showed
+  that the resting state hid useful controls.
+- Set explicit Basic Settings defaults in all five After Hours profiles while
+  preserving the native Advanced toggle and saved preference round-trip.
+- Reworked Studio's composition sheet with a real wallpaper sample, larger
+  palette swatches, an explicit bar/dock diagram and honest Applied/Draft
+  status rows.
+- Tuned the other profiles' calendar/media dimensions locally rather than
+  replacing their visual identities.
+
+## Verification
+
+The focused nested tests run with private Wayland, D-Bus and XDG state:
+
+- everyday review: Guide, shortcuts, launcher search, terminal, files,
+  audio, notifications, clipboard, Settings, Studio and Overview — passed;
+- Studio review at 931×511, including pointer Draft/Apply and interrupted
+  recovery — passed;
+- Ambient Instrument idle, expanded and compact live render — passed;
+- Settings Basic/Advanced pointer route and restart persistence — passed;
+- repository validation, shell syntax, TOML parsing and diff hygiene — passed.
+
+The personal compositor and personal applications were not used for input or
+mutation. Evidence was first generated under the working persistent review
+directory; after the source commit, the release evidence is copied to
+`$XDG_STATE_HOME/after-hours/previews/visual-cohesion/<commit>/` and `latest`
+is updated only to that reviewed revision.
+
+## Remaining
+
+The bar/dock language is improved but not owner-accepted. Traditional title
+buttons, universal GTK/Qt/Firefox theming, physical hardware acceptance and
+gaming claims remain outside this checkpoint. The official Noctalia binary is
+not available in PATH for a binary-to-binary performance comparison.

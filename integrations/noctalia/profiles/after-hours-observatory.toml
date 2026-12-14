@@ -27,6 +27,7 @@ sync_color_scheme = false
 [shell]
 setup_wizard_enabled = false
 telemetry_enabled = false
+settings_show_advanced = false
 
 [shell.shadow]
 alpha = 0.24
@@ -155,7 +156,7 @@ accordion_duration = 180
 [dock]
 enabled = true
 position = "bottom"
-icon_size = 64
+icon_size = 58
 icon_shadow = false
 main_axis_padding = 16
 cross_axis_padding = 10
@@ -176,7 +177,7 @@ layer = "top"
 active_scale = 1.12
 inactive_scale = 0.94
 magnification = true
-magnification_scale = 1.24
+magnification_scale = 1.18
 active_opacity = 1.0
 inactive_opacity = 0.86
 show_dots = true

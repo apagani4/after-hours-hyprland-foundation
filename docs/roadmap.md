@@ -852,3 +852,21 @@ and the [beta staging procedure](development/beta-stage.md).
       samples per selected phase, CPU, RSS and PSS.
 - [ ] Obtain owner physical/artistic acceptance; this checkpoint remains
       Functional/Polished in isolated review and does not promote a default.
+
+## Visual cohesion and everyday polish — current
+
+- [x] Compact the generated calendar composition without overwriting edited
+      native widget state or making placement hardware-specific.
+- [x] Give Viaduct's utility controls a coherent visible system group while
+      retaining native contextual panels.
+- [x] Make Basic Settings explicit in the five distributable profiles while
+      preserving Advanced and native preference persistence.
+- [x] Rework Studio's review sheet to show real wallpaper context, palette
+      swatches, bar/dock composition and honest Applied/Draft state at 931×511.
+- [x] Re-run everyday, Studio, Ambient Instrument and Settings isolated
+      reviews after the visual changes.
+- [ ] Obtain owner acceptance of the visual language and physical input;
+      current classification remains Functional/Experimental.
+
+See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
+[continuity note](development/visual-cohesion-continuity.md).

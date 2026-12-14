@@ -26,6 +26,7 @@ sync_color_scheme = false
 [shell]
 setup_wizard_enabled = false
 telemetry_enabled = false
+settings_show_advanced = false
 
 [shell.shadow]
 alpha = 0.26
@@ -141,13 +142,13 @@ show_seconds = false
 type = "audio_visualizer"
 cx = 1320
 cy = 780
-box_width = 360
-box_height = 96
+box_width = 300
+box_height = 72
 rotation = 0
 
 [desktop_widgets.widget.tidal_visualizer.settings]
 background = false
-bands = 28
+bands = 24
 mirrored = true
 centered = true
 show_wave = true

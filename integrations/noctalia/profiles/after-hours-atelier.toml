@@ -27,6 +27,7 @@ sync_color_scheme = false
 [shell]
 setup_wizard_enabled = false
 telemetry_enabled = false
+settings_show_advanced = false
 
 [shell.shadow]
 alpha = 0.30
@@ -138,7 +139,7 @@ center_text = false
 type = "calendar"
 cx = 290.0
 cy = 430.0
-box_width = 380.0
+box_width = 300.0
 box_height = 0.0
 rotation = 0.0
 
@@ -148,9 +149,9 @@ show_week_numbers = false
 show_events_location = false
 background = true
 background_color = "surface_container"
-background_opacity = 0.72
-background_radius = 22.0
-background_padding = 18.0
+background_opacity = 0.78
+background_radius = 18.0
+background_padding = 14.0
 font_family = "Fira Sans"
 
 [desktop_widgets.widget.atelier_media]
@@ -166,14 +167,14 @@ hide_when_no_media = true
 layout = "horizontal"
 background = true
 background_color = "surface_container"
-background_opacity = 0.78
-background_radius = 20.0
-background_padding = 14.0
+background_opacity = 0.72
+background_radius = 18.0
+background_padding = 12.0
 album_art_background = true
 album_art_blur = 18
 audio_visualizer = false
 color = "on_surface"
-shadow = true
+shadow = false
 
 [control_center]
 width = 740

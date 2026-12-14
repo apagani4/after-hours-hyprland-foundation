@@ -26,6 +26,7 @@ sync_color_scheme = false
 [shell]
 setup_wizard_enabled = false
 telemetry_enabled = false
+settings_show_advanced = false
 
 [shell.shadow]
 alpha = 0.22
@@ -134,8 +135,8 @@ format = "{:%H:%M}"
 background = true
 background_color = "surface"
 background_opacity = 0.68
-background_radius = 18.0
-background_padding = 14.0
+background_radius = 14.0
+background_padding = 12.0
 color = "on_surface"
 font_family = "Fira Sans"
 shadow = true

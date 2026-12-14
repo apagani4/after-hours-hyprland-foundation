@@ -582,12 +582,12 @@ local function diagram(layout, swatches)
   local right = layout.dock.position == "right"
   local vertical = left or right
   local top = layout.bar.position == "top"
-  local bar = ui.box({ width = 214, height = 8, radius = 2, fill = swatches[3] })
+  local bar = ui.box({ width = 234, height = 7, radius = 2, fill = swatches[3] })
   local dock = ui.box({ width = vertical and 12 or 68, height = vertical and 54 or 10, radius = 3, fill = swatches[2] })
-  local middle = ui.row({ gap = 9, height = 57, align = "center" }, {
+  local middle = ui.row({ gap = 9, width = 244, height = 57, align = "center" }, {
     left and dock or ui.box({ width = 12, height = 1 }),
-    ui.box({ width = 82, height = 42, radius = 3, fill = swatches[2] .. "66" }),
-    ui.box({ width = 82, height = 42, radius = 3, fill = swatches[2] .. "44" }),
+    ui.box({ width = 92, height = 42, radius = 3, fill = swatches[2] .. "66" }),
+    ui.box({ width = 92, height = 42, radius = 3, fill = swatches[2] .. "44" }),
     right and dock or ui.box({ width = 12, height = 1 }),
   })
   local children = {}
@@ -595,7 +595,16 @@ local function diagram(layout, swatches)
   table.insert(children, middle)
   if not vertical then table.insert(children, dock) end
   if not top then table.insert(children, bar) end
-  return ui.column({ width = 230, height = 104, padding = 8, gap = 4, align = "center", fill = swatches[1], radius = 6 }, children)
+  return ui.column({ width = 250, height = 104, padding = 8, gap = 4, align = "center", fill = swatches[1], radius = 6 }, children)
+end
+
+local function swatchStrip(swatches)
+  local cells = {}
+  for _, color in ipairs(swatches) do
+    table.insert(cells, ui.box({ width = 42, height = 42, fill = color,
+      border = "outline_variant", borderWidth = 1, radius = 5 }))
+  end
+  return ui.row({ gap = 6, align = "center" }, cells)
 end
 
 local function isPending()
@@ -672,35 +681,46 @@ function render()
       table.insert(preview, ui.image({ path = path, width = 230, height = 87, radius = 6, fit = "cover" }))
     end
     if layout then table.insert(preview, diagram(layout, palette.swatches)) end
-    table.insert(preview, label("Wallpaper sample and layout diagram", 12, "on_surface_variant", 230))
+    table.insert(preview, label("Wallpaper sample and layout diagram", 12, "on_surface_variant", 250))
   elseif section == "wallpaper" and validAsset(path) then
-    table.insert(preview, ui.image({ path = path, width = 230, height = 132, radius = 6, fit = "cover" }))
-    table.insert(preview, label("Wallpaper sample · first display", 12, "on_surface_variant", 230))
+    table.insert(preview, ui.image({ path = path, width = 250, height = 118, radius = 7, fit = "cover" }))
+    table.insert(preview, label("Wallpaper sample · first display", 12, "on_surface_variant", 250))
   elseif section == "layout" and layout then
     table.insert(preview, diagram(layout, palette.swatches))
-    table.insert(preview, label("Layout diagram", 12, "on_surface_variant"))
+    table.insert(preview, label("Layout diagram · favorites and widgets stay untouched", 12, "on_surface_variant", 250))
   elseif section == "palette" and (applied.palette or draft.palette ~= "") then
-    local swatches = {}
-    for _, color in ipairs(palette.swatches) do
-      table.insert(swatches, ui.box({ width = 70, height = 88, fill = color,
-        border = "outline_variant", borderWidth = 1, radius = 4 }))
+    if validAsset(path) then
+      table.insert(preview, ui.image({ path = path, width = 250, height = 96, radius = 7, fit = "cover" }))
+      table.insert(preview, label("Current wallpaper · palette is independent", 11, "on_surface_variant", 250))
     end
-    table.insert(preview, ui.row({ gap = 5 }, swatches))
-    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and "Light" or "Dark"), 14))
+    table.insert(preview, swatchStrip(palette.swatches))
+    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and "Light" or "Dark"), 14, nil, 250))
+    if layout then
+      table.insert(preview, diagram(layout, palette.swatches))
+      table.insert(preview, label("Current bar and dock", 11, "on_surface_variant", 250))
+    end
   else
     table.insert(preview, label("Custom settings", 16))
-    table.insert(preview, label("Choose a preset to preview it.", 13, "on_surface_variant", 220))
+    table.insert(preview, label("Choose a preset to preview it.", 13, "on_surface_variant", 250))
   end
   if section == "layout" then
-    table.insert(preview, label("Keeps favorites and widgets.", 13, "on_surface_variant", 230))
+    table.insert(preview, label("A layout changes only bar and dock geometry.", 13, "on_surface_variant", 250))
   end
-  local appliedSummary = "Applied · " .. table.concat(names, " / ")
   local draftSummary = pendingSummary(applied, draft)
 
-  local summary = { label(appliedSummary, 13, "on_surface_variant", 480) }
-  local draftLine = draftSummary ~= "" and label("Draft · " .. draftSummary, 12, "primary", 480)
-    or ui.box({ height = 17 })
-  table.insert(summary, draftLine)
+  local summary = {
+    ui.row({ gap = 8, align = "center" }, {
+      label("Applied", 11, "on_surface_variant"),
+      label(table.concat(names, " / "), 13, nil, 440),
+    }),
+  }
+  if draftSummary ~= "" then
+    table.insert(summary, ui.row({ gap = 8, align = "center" }, {
+      label("Draft", 11, "primary"), label(draftSummary, 12, "primary", 440),
+    }))
+  else
+    table.insert(summary, label("No draft selected", 11, "on_surface_variant", 440))
+  end
   local body = {
     ui.row({ gap = 12, align = "center" }, {
       ui.label({ text = "Studio", fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
@@ -713,7 +733,7 @@ function render()
     ui.scroll({ flexGrow = 1, align = "stretch", key = "page-" .. section }, {
       ui.row({ gap = 18, align = "start" }, {
         ui.column({ width = 195, gap = 3, align = "start" }, options),
-        ui.column({ gap = 8, align = "start" }, preview),
+        ui.column({ width = 250, gap = 8, align = "start" }, preview),
       }),
     }),
     ui.separator({ color = "outline_variant/0.55" }),
