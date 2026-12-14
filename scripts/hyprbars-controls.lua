@@ -27,7 +27,7 @@ local face = "rgba(f7efe3ff)"
 -- Declaration order is right-to-left: maximize, minimize, close.
 hl.plugin.hyprbars.add_button({
   bg_color = "rgba(3d6b73ff)", fg_color = face, size = 10, icon = "□",
-  action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+  action = "noctalia msg plugin after-hours/window-tools:minimize all maximize",
 })
 hl.plugin.hyprbars.add_button({
   bg_color = "rgba(8a6f3dff)", fg_color = face, size = 10, icon = "_",
@@ -35,5 +35,5 @@ hl.plugin.hyprbars.add_button({
 })
 hl.plugin.hyprbars.add_button({
   bg_color = "rgba(a94c46ff)", fg_color = face, size = 10, icon = "×",
-  action = "hyprctl dispatch 'hl.dsp.window.close()'",
+  action = "noctalia msg plugin after-hours/window-tools:minimize all close",
 })

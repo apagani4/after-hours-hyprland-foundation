@@ -802,7 +802,9 @@ See the [technical gate](audit/private-beta-candidate.md) and
 - [ ] Review physical input, output topology changes on real hardware and
       widget repositioning with the owner.
 - [ ] Evaluate optional Hyprbars with explicit permission for the compatible
-      plugin, application-specific decoration exemptions and fullscreen.
+      plugin, application-specific decoration exemptions and fullscreen. The
+      pinned plugin now has an isolated pointer-validated POC; personal-session
+      loading and owner acceptance remain blocked.
 - [x] Add an original, opt-in recoverable minimization service through the
       dock/Guide and Overview, with exact identity, origin fallback and stale
       client cleanup. Owner pointer acceptance remains open.
@@ -915,3 +917,22 @@ and the [beta staging procedure](development/beta-stage.md).
 
 See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
 [continuity note](development/visual-cohesion-continuity.md).
+
+## Desktop capabilities and private release consolidation
+
+- [x] Add an optional traditional-controls bridge for close,
+      maximize/restore and recoverable minimize, with exact client identity
+      checks and isolated Hyprbars validation.
+- [x] Consolidate audited release installation and update behind the existing
+      `after-hours.py` wrapper, preserving `current`, `previous`, profile
+      backups, rollback and explicit start/restore.
+- [x] Add the optional System Atlas widget using Noctalia's native monitor
+      service for CPU/RAM and opt-in GPU, storage and network metrics.
+- [ ] Obtain owner acceptance for title controls and System Atlas composition;
+      neither is promoted to the default experience.
+- [ ] Repeat the clean install/update/rollback fixture with two manifests
+      from revisions whose patch series match exactly, then select the new
+      private release.
+
+See [ADR 0072](decisions/0072-desktop-capabilities-product-consolidation.md)
+and the [beta staging procedure](development/beta-stage.md).

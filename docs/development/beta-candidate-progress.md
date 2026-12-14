@@ -348,3 +348,32 @@ was 193817 KiB idle, 188908 KiB occupied, 193584 KiB Overview and 193856 KiB
 fullscreen. These are isolated-compositor measurements, not gaming or GPU
 benchmarks; no official-runtime comparison was possible because no official
 Noctalia executable is available in PATH on this host.
+
+## Desktop capabilities and release consolidation · current mission
+
+The current working tree adds three scoped capabilities without replacing the
+Noctalia architecture. System Atlas is an optional Functional widget backed by
+the native monitor service; its compact, expanded, settings-persistence and
+optional sensor paths are covered by the persistent review under
+`after-hours/previews/desktop-capabilities-product-consolidation/`.
+
+Traditional title controls remain Experimental. The pinned Hyprbars artifact
+is built in the user-owned runtime-development tree and loaded only in the
+verified nested compositor. The pointer fixture checks actual titlebar input,
+maximize/restore, recoverable minimize/restore and close for identified
+synthetic clients. The packaged `window-tools` service also owns the exact
+maximize/restore and close dispatch used by the Lua bridge; no environment
+variable from the Noctalia child is required by the compositor action.
+
+The existing release manager remains the single install/update authority:
+`scripts/after-hours.py install|update` stages an audited build, backs up the
+stopped private profile and selects an immutable `current` release. Start and
+restore stay explicit, and the official runtime, historical shell and
+fallback release remain untouched. A staging review failed once when supplied
+with an old manifest whose ten-patch series did not match the selected source
+revision; this is a correctly fail-closed provenance check, not a release
+success. The final rerun must use manifests from compatible source revisions.
+
+Quality classification: release manager Functional; System Atlas Functional;
+Hyprbars controls Experimental. Owner physical interaction, daily visual
+acceptance and personal-session Hyprbars approval remain open.

@@ -78,6 +78,25 @@ def main():
         check({c["title"] for c in inspect()[1]} == {"Archive window", "Notes window"},
               "Restore-all changed the client set")
 
+        # The optional Hyprbars controls use the same service for maximize and
+        # close. Exercise those actions through the packaged runtime so they
+        # do not depend on a shell-expanded path from a compositor process.
+        launch("kitty", "Controls window")
+        until(lambda: any(c["title"] == "Controls window" for c in inspect()[1]),
+              "Controls client did not map")
+        controls = next(c for c in inspect()[1] if c["title"] == "Controls window")
+        plugin(session, "maximize")
+        until(lambda: any(c["address"] == controls["address"] and c["fullscreen"] == 1
+                          for c in inspect()[1]),
+              "Window-tools maximize action did not affect the active client")
+        plugin(session, "maximize")
+        until(lambda: any(c["address"] == controls["address"] and c["fullscreen"] == 0
+                          for c in inspect()[1]),
+              "Window-tools maximize action did not restore the active client")
+        plugin(session, "close")
+        until(lambda: not any(c["address"] == controls["address"] for c in inspect()[1]),
+              "Window-tools close action did not close the verified client")
+
         # A disappeared target must be removed from the published state and
         # never be restored by a stale row.
         clients = {c["title"]: c for c in inspect()[1]}

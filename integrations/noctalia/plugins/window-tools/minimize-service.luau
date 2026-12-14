@@ -194,6 +194,17 @@ local function findClient(address, callback)
   end)
 end
 
+local function activeClient(callback)
+  run({ "hyprctl", "-j", "activewindow" }, function(result)
+    if result.exitCode ~= 0 then return end
+    local client = decode(result.stdout)
+    if type(client) ~= "table" or not validAddress(client.address)
+        or not validId(client.pid) or client.mapped == false
+        or client.acceptsInput == false then return end
+    callback(client)
+  end)
+end
+
 local function remember(address, client)
   local workspace = client.workspace or {}
   if not validId(workspace.id) or type(workspace.name) ~= "string" or workspace.name:match("^special:") then
@@ -227,6 +238,35 @@ local function dispatch(address, action, workspaceId, pid, done)
   local code = expression(address, action, workspaceId, pid)
   run({ "hyprctl", "eval", code }, function(result)
     if done then done(result.exitCode == 0) end
+  end)
+end
+
+local function windowActionExpression(client, action)
+  local selector = '"address:' .. client.address .. '"'
+  local identity = 'local w=hl.get_window(' .. selector .. '); assert(w and w.mapped and w.pid=='
+    .. tostring(client.pid) .. ',"Window changed"); '
+  if action == "close" then
+    return identity .. 'hl.dispatch(hl.dsp.window.close({window=' .. selector .. '}))'
+  end
+  if action == "maximize" then
+    local stateValue = client.fullscreen
+    if stateValue ~= 0 and stateValue ~= 1 then return nil end
+    local operation = stateValue == 1 and "unset" or "set"
+    return identity .. 'hl.dispatch(hl.dsp.window.fullscreen({window=' .. selector
+      .. ',mode="maximized",action="' .. operation .. '",layout_aware=false}))'
+  end
+  return nil
+end
+
+local function windowAction(action)
+  activeClient(function(client)
+    local code = windowActionExpression(client, action)
+    if not code then return end
+    run({ "hyprctl", "eval", code }, function(result)
+      if result.exitCode ~= 0 then
+        noctalia.log("window-tools: action failed: " .. action)
+      end
+    end)
   end)
 end
 
@@ -295,6 +335,7 @@ end
 
 local function handle(action, payload)
   if action == "minimize" then minimize(payload)
+  elseif action == "maximize" or action == "close" then windowAction(action)
   elseif action == "restore" then restore(payload)
   elseif action == "restore-last" then restore(state.order[1])
   elseif action == "restore-all" then restoreAll()

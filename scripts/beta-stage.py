@@ -35,7 +35,7 @@ CONTENTS = (
     "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/after-hours.py",
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py",
-                     "scripts/hyprbars-controls.lua")
+                     "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")

@@ -1,6 +1,6 @@
 id = "after-hours/window-tools"
 name = "After Hours Window Tools"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
