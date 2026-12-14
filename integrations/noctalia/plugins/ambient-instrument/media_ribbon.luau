@@ -2,13 +2,17 @@ local media = require("./media-model.luau")
 local visible = false
 local last
 
+local function tr(key)
+  return noctalia.tr("media." .. key)
+end
+
 local function label(text, size, color, limit, weight)
   return ui.label({ text = text, fontSize = size, color = color, maxWidth = limit,
     fontWeight = weight or "normal", maxLines = 1 })
 end
 
 local function close()
-  return ui.button({ glyph = "close", tooltip = "Close media controls", controlSize = "sm", variant = "ghost",
+  return ui.button({ glyph = "close", tooltip = tr("close_controls"), controlSize = "sm", variant = "ghost",
     onClick = function() panel.close() end })
 end
 
@@ -16,15 +20,15 @@ local function render(player, progress, duration)
   if not player then
     panel.render(ui.row({ gap = 12, padding = 10, align = "center" }, {
       ui.glyph({ name = "music-off", size = 22, color = "on_surface_variant" }),
-      label("No player active", 15),
+      label(tr("no_player"), 15),
       ui.spacer({ flexGrow = 1 }),
       close(),
     }))
     return
   end
   local subtitle = media.artist(player)
-  local status = player.status or "Stopped"
-  local title = player.title and player.title ~= "" and player.title or "Untitled track"
+  local status = media.statusLabel(player)
+  local title = player.title and player.title ~= "" and player.title or tr("untitled_track")
   local row = {
     label(status, 12, "primary"),
     ui.spacer({ flexGrow = 1 }),

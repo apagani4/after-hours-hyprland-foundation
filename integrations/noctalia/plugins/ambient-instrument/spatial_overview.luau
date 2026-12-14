@@ -1,6 +1,10 @@
 local model = require("./workspace-model.luau")
 local state = { open = false, generation = 0, selection = nil, window = nil, moving = false }
 
+local function tr(key)
+  return noctalia.tr("overview." .. key)
+end
+
 local function label(text, size, props)
   props = props or {}
   props.text, props.fontSize = text, size
@@ -9,12 +13,12 @@ end
 
 local function workspaceName(workspace)
   local name = workspace.name or workspace.key
-  if name == workspace.key then return "Workspace " .. name end
+  if name == workspace.key then return tr("workspace") .. " " .. name end
   return name:gsub("^special:", "")
 end
 
 local function title(window)
-  return type(window.title) == "string" and window.title ~= "" and window.title or "Untitled window"
+  return type(window.title) == "string" and window.title ~= "" and window.title or tr("untitled_window")
 end
 
 local function iconFor(window, size)
@@ -85,12 +89,12 @@ local function act(verb, window, workspace)
       state.moving = false
       state.error = nil
     else
-      state.error = "The desktop changed. Select the window or workspace again."
+      state.error = tr("desktop_changed")
     end
     refreshOverview()
   end) then
     state.actionPending = false
-    state.error = "Could not reach Hyprland."
+    state.error = tr("hyprland_unreachable")
     render()
   end
 end
@@ -124,13 +128,13 @@ function refreshOverview()
         if state.view and not state.view.monitors[state.viewportMonitor] and state.view.host then
           state.viewportMonitor = state.view.host.name
         end
-        state.fetchError = not state.view and "Workspace information is unavailable." or nil
+        state.fetchError = not state.view and tr("workspace_info_unavailable") or nil
         render()
       end
       if state.refreshAgain then state.refreshAgain = false; refreshOverview() end
     end) then
     state.pending = false
-    state.fetchError = "Could not reach Hyprland."
+    state.fetchError = tr("hyprland_unreachable")
     render()
   end
 end
@@ -141,12 +145,12 @@ local function rail(available)
     if workspace.monitor ~= output or #children == 0 then
       output = workspace.monitor
       if #children > 0 then table.insert(children, ui.separator({ color = "outline_variant/0.55" })) end
-      table.insert(children, label(output and output.name or "Other workspaces", 12, {
+      table.insert(children, label(output and output.name or tr("other_workspaces"), 12, {
         color = "on_surface_variant", fontWeight = "bold", maxLines = 1,
       }))
     end
     local count = #workspace.windows
-    local hint = workspace.active and "On screen" or (count == 0 and "Empty" or tostring(count))
+    local hint = workspace.active and tr("on_screen") or (count == 0 and tr("empty") or tostring(count))
     table.insert(children, ui.button({ key = "workspace:" .. workspace.key,
       text = workspaceName(workspace) .. "  ·  " .. hint, variant = workspace.key == state.selection and "secondary" or "ghost",
       width = available, controlSize = "sm", contentAlign = "start", fontSize = 12,
@@ -210,7 +214,7 @@ local function canvas(workspace, width, maxHeight)
     end
   end
   if #stack == 0 then
-    stack[1] = label(#windows == 0 and "Empty workspace" or "Layout unavailable", 14, { color = "on_surface_variant" })
+    stack[1] = label(#windows == 0 and tr("empty_workspace") or tr("layout_unavailable"), 14, { color = "on_surface_variant" })
   end
   return ui.column({ key = "map:" .. workspace.key, clip = true, width = w, height = h,
     fill = "surface_container_low", border = "outline_variant", borderWidth = 1, radius = 6,
@@ -223,9 +227,9 @@ local function windowList(workspace, wide)
   for _, window in ipairs(workspace.windows) do
     local selected = model.token(window) == state.window
     local focused = window.address == state.view.focused
-    local loc = (window.fullscreen or 0) >= 2 and "Fullscreen" or window.fullscreen == 1 and "Maximized"
-      or (window.floating and "Floating" or "Tiled")
-    if focused then loc = "Focused · " .. loc end
+    local loc = (window.fullscreen or 0) >= 2 and tr("fullscreen") or window.fullscreen == 1 and tr("maximized")
+      or (window.floating and tr("floating") or tr("tiled"))
+    if focused then loc = tr("focused") .. " · " .. loc end
     table.insert(result, ui.row({ gap = 9, align = "center", paddingH = 7 }, {
       iconFor(window, 20),
       ui.row({ key = "list:" .. model.token(window), flexGrow = 1, align = "center",
@@ -251,44 +255,44 @@ local function destinationButtons(workspace, window)
         onClick = function() act("move", window, target) end }))
     end
   end
-  if #items == 0 then items[1] = label("Open another workspace first.", 13, { color = "on_surface_variant" }) end
+  if #items == 0 then items[1] = label(tr("open_another_workspace"), 13, { color = "on_surface_variant" }) end
   return items
 end
 
 local function details(workspace, wide, mapWidth, mapHeight)
   local window = selectedWindow(workspace)
   local count = #workspace.windows
-  local status = workspace.active and "On screen" or "In the background"
-  local subtitle = status .. "  ·  " .. (count == 1 and "1 window" or tostring(count) .. " windows")
+  local status = workspace.active and tr("on_screen") or tr("in_background")
+  local subtitle = status .. "  ·  " .. (count == 1 and tr("one_window") or tostring(count) .. " " .. tr("windows"))
   local map, fallback = canvas(workspace, mapWidth, mapHeight)
   local content = {
     ui.row({ gap = 8, align = "center" }, {
       label(workspaceName(workspace), 21, { flexGrow = 1, fontWeight = "bold", maxLines = 1 }),
-      ui.button({ key = "open-workspace", text = "Go to workspace", enabled = not workspace.special,
+      ui.button({ key = "open-workspace", text = tr("go_to_workspace"), enabled = not workspace.special,
         controlSize = "sm", variant = "outline", onClick = function() act("workspace", nil, workspace) end }),
     }),
     label(subtitle, 12, { color = "on_surface_variant" }),
   }
   if map then table.insert(content, ui.column({ align = "center", minHeight = 1 }, { map })) end
   if not map or fallback then
-    table.insert(content, label("Some window positions are unavailable. Use the list below.", 12,
+    table.insert(content, label(tr("positions_unavailable"), 12,
       { color = "on_surface_variant", maxLines = 2 }))
   end
   if window then
     if state.moving then
-      table.insert(content, label("Move to workspace", 14, { fontWeight = "bold" }))
+      table.insert(content, label(tr("move_to_workspace"), 14, { fontWeight = "bold" }))
       for _, row in ipairs(destinationButtons(workspace, window)) do table.insert(content, row) end
     end
     local buttons = {
-      ui.button({ text = "Close window", variant = "ghost", controlSize = "sm",
+      ui.button({ text = tr("close_window"), variant = "ghost", controlSize = "sm",
         onClick = function() act("close", window) end }),
-      ui.button({ text = state.moving and "Cancel move" or "Move…", variant = "ghost", controlSize = "sm",
+      ui.button({ text = state.moving and tr("cancel_move") or tr("move"), variant = "ghost", controlSize = "sm",
         onClick = function() state.moving = not state.moving; render() end }),
-      ui.button({ key = "focus-window", text = "Open window", variant = "primary", controlSize = "sm",
+      ui.button({ key = "focus-window", text = tr("open_window"), variant = "primary", controlSize = "sm",
         onClick = function() act("focus", window) end }),
     }
     if not workspace.special and window.fullscreen == 0 then
-      table.insert(buttons, 2, ui.button({ key = "minimize-window", text = "Minimize", variant = "ghost",
+      table.insert(buttons, 2, ui.button({ key = "minimize-window", text = tr("minimize"), variant = "ghost",
         controlSize = "sm", onClick = function() act("minimize", window, workspace) end }))
     end
     if window.fullscreen == 0 or window.fullscreen == 1 then
@@ -299,7 +303,7 @@ local function details(workspace, wide, mapWidth, mapHeight)
     end
     table.insert(content, ui.row({ gap = 6, align = "center", justify = "end" }, buttons))
   elseif count > 0 then
-    table.insert(content, label("Select a window", 12, { color = "on_surface_variant" }))
+    table.insert(content, label(tr("select_window"), 12, { color = "on_surface_variant" }))
   end
   for _, row in ipairs(windowList(workspace, wide)) do table.insert(content, row) end
   return content
@@ -317,10 +321,10 @@ function render()
   local workspace = current()
   local children = {
     ui.row({ gap = 8, align = "center" }, {
-      label("Desktop overview", 24, { fontWeight = "bold", flexGrow = 1 }),
-      ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh window positions",
+      label(tr("title"), 24, { fontWeight = "bold", flexGrow = 1 }),
+      ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = tr("refresh"),
         onClick = refreshOverview }),
-      ui.button({ glyph = "close", variant = "ghost", controlSize = "sm", tooltip = "Close overview",
+      ui.button({ glyph = "close", variant = "ghost", controlSize = "sm", tooltip = tr("close"),
         onClick = function() panel.close() end }),
     }),
   }
@@ -342,12 +346,12 @@ function render()
       for _, child in ipairs(details(workspace, wide, mapWidth, mapHeight)) do table.insert(compact, child) end
       table.insert(children, ui.scroll({ key = "overview", gap = 8, flexGrow = 1, align = "stretch" }, compact))
     end
-    local prompt = "↑ ↓ Workspaces    ← → Windows    Enter Open"
+    local prompt = tr("keyboard_hint")
     table.insert(children, label(prompt, 11, { color = "on_surface_variant", maxLines = 2 }))
   elseif not err then
-    table.insert(children, label(state.pending and "Loading workspaces…" or "No workspaces available.", 14))
+    table.insert(children, label(state.pending and tr("loading") or tr("none_available"), 14))
   else
-    table.insert(children, ui.button({ text = "Try again", onClick = refreshOverview, controlSize = "sm", variant = "outline" }))
+    table.insert(children, ui.button({ text = tr("try_again"), onClick = refreshOverview, controlSize = "sm", variant = "outline" }))
   end
   panel.render(ui.column({ gap = 12, padding = 16, align = "stretch", flexGrow = 1 }, children))
 end

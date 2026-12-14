@@ -1,5 +1,11 @@
 local media = {}
 
+function media.statusLabel(player)
+  local status = player and player.status or "Stopped"
+  local key = status == "Playing" and "playing" or status == "Paused" and "paused" or "stopped"
+  return noctalia.tr("media." .. key)
+end
+
 function media.artist(player)
   local names = {}
   for _, name in ipairs(player.artists or {}) do
@@ -67,10 +73,10 @@ function media.controls(player, size)
   end
   if player.canControl ~= true then return nil end
   return ui.row({ gap = 2, align = "center" }, {
-    button("previous", "player-skip-back", "Previous track", player.canGoPrevious),
+    button("previous", "player-skip-back", noctalia.tr("media.previous"), player.canGoPrevious),
     button(playing and "pause" or "play", playing and "player-pause" or "player-play",
-      playing and "Pause" or "Play", canPlay, "secondary"),
-    button("next", "player-skip-forward", "Next track", player.canGoNext),
+      playing and noctalia.tr("media.pause") or noctalia.tr("media.play"), canPlay, "secondary"),
+    button("next", "player-skip-forward", noctalia.tr("media.next"), player.canGoNext),
   })
 end
 

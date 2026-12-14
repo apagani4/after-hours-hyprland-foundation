@@ -8,6 +8,10 @@
 
 local media = require("./media-model.luau")
 
+local function tr(key)
+  return noctalia.tr("media." .. key)
+end
+
 function update()
   local showSeconds = noctalia.getConfig("show_seconds") == true
   local sessionMode = noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE")
@@ -49,7 +53,7 @@ function update()
     desktopWidget.render(ui.row({ gap = 12, padding = 12, fill = "surface_container/0.80", radius = 16, border = "outline_variant/0.42", borderWidth = 1 }, {
       ui.glyph({ name = "music-off", size = 20, color = "on_surface_variant" }),
       ui.column({ gap = 2, align = "start" }, {
-        ui.label({ text = "No music playing", fontSize = 13, fontWeight = "bold", color = "on_surface" }),
+        ui.label({ text = tr("no_music"), fontSize = 13, fontWeight = "bold", color = "on_surface" }),
         ui.label({ text = date, fontSize = 10, color = "on_surface_variant" }),
       }),
     }))
@@ -60,7 +64,7 @@ function update()
   local album = player.album or ""
   local subtitle = media.artist(player)
   local progress, timeLabel = media.progress(player)
-  local state = player.status or "Stopped"
+  local state = media.statusLabel(player)
   local artSize = compact and 74 or 156
   local artwork = media.artwork(player, artSize)
   local controls = media.controls(player, compact and "sm" or "md")
@@ -80,7 +84,7 @@ function update()
           ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
           ui.label({ text = timeLabel, fontSize = 10, color = "on_surface_variant" }),
         }),
-        ui.label({ text = title ~= "" and title or "Untitled", fontSize = 17, fontWeight = "bold", color = "on_surface", maxWidth = 250, maxLines = 1 }),
+        ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 17, fontWeight = "bold", color = "on_surface", maxWidth = 250, maxLines = 1 }),
         ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
         line(250),
       }),
@@ -96,7 +100,7 @@ function update()
     artwork,
     ui.column({ gap = 9, align = "start", flexGrow = 1, minWidth = 360 }, {
       ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),
-      ui.label({ text = title ~= "" and title or "Untitled", fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
+      ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
       ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),
       ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 390, maxLines = 1, visible = album ~= "" }),
       line(390),

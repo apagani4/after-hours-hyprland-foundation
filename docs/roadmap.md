@@ -889,6 +889,9 @@ and the [beta staging procedure](development/beta-stage.md).
       first-run calendar density without rewriting edited native widgets.
 - [x] Localize STUDIO's states, actions and preview copy through the native
       plugin catalog, keeping product names and Settings authority intact.
+- [x] Localize spatial overview, media ribbon and Ambient Instrument status
+      copy through the native plugin catalog without changing compositor or
+      MPRIS identifiers.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

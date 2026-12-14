@@ -85,6 +85,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   catalog: section names, Applied/Draft/Pending states, preview explanations,
   actions and recovery feedback now follow the selected language. Product
   names and the transaction model remain unchanged.
+- Localized the remaining everyday After Hours surfaces through the same
+  catalog: spatial overview states/actions, Ambient Instrument playback
+  labels, Media Ribbon controls and the Studio bar tooltip. Compositor and
+  MPRIS identifiers remain untouched.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -103,5 +107,6 @@ claims remain outside this checkpoint. The official Noctalia binary is not
 available in PATH for a binary-to-binary performance comparison. The
 clock-removal/profile-group and responsive calendar changes are Functional
 pending owner acceptance and remain reversible.
-The STUDIO localization is Functional/Experimental until a fresh Spanish
-931×511 capture confirms the catalog and layout without truncation.
+The STUDIO and everyday-surface localization are Functional/Experimental
+until fresh Spanish nested captures confirm the catalog and layout without
+truncation. The native overview and media interaction models remain unchanged.
