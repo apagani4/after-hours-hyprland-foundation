@@ -113,6 +113,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - Reused the existing 260×298 compact seed for first-run ambient calendars.
   This reduces the calendar's visual weight beside the 680×250 media field
   without rewriting saved widget layouts or adding another behavior mode.
+- Replaced STUDIO's combined applied summary with three compact state chips for
+  Colors, Wallpaper and Bar and dock. Each chip reads native applied/draft
+  state while preserving the existing transaction and rollback model; the
+  931×511 footer remains accessible.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -136,7 +140,8 @@ until fresh Spanish nested captures confirm the catalog and layout without
 truncation. The native overview and media interaction models remain unchanged.
 The STUDIO choice hierarchy is also Functional/Experimental pending owner
 review; it changes presentation only and does not create a second settings
-authority.
+authority. The state ledger is likewise Functional/Experimental: it clarifies
+the existing applied/draft values without changing how they are written.
 The Viaduct field bar is Functional/Experimental pending comparison by the
 owner across wallpapers, scales and physical input. The other four profiles
 were not rewritten by this change.

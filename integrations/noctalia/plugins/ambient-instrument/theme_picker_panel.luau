@@ -622,16 +622,27 @@ local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
 end
 
-local function pendingSummary(applied, draft)
-  local changes = {}
-  for _, item in ipairs(sections) do
-    local id = draft[item.id]
-    if id ~= "" then
-      local choice = findById(item.items, id)
-      table.insert(changes, item.label .. ": " .. choice.label)
-    end
-  end
-  return table.concat(changes, "  ·  ")
+local function stateChip(item, current, picked)
+  local pending = picked ~= ""
+  local id = pending and picked or current
+  local choice = id and findById(item.items, id)
+  local value = choice and choice.label or tr("custom")
+  local state = pending and tr("draft") or tr("applied")
+  local accent = pending and "primary" or "secondary"
+  return ui.column({
+    width = 151, height = 43, padding = 7, gap = 2, align = "start",
+    fill = pending and "primary/0.16" or "surface_container/0.46",
+    border = pending and "primary" or "outline_variant/0.38",
+    borderWidth = pending and 2 or 1, radius = 9,
+  }, {
+    ui.row({ gap = 5, align = "center" }, {
+      ui.box({ width = 6, height = 6, radius = 3, fill = accent }),
+      ui.label({ text = item.label .. " · " .. state, fontSize = 10,
+        color = pending and "primary" or "on_surface_variant", maxWidth = 130, maxLines = 1 }),
+    }),
+    ui.label({ text = value, fontSize = 12, color = pending and "primary" or "on_surface",
+      maxWidth = 135, maxLines = 1 }),
+  })
 end
 
 local function choose(item, choice, current)
@@ -728,13 +739,11 @@ end
 function render()
   local applied = { palette = appliedPalette(), wallpaper = appliedWallpaper(), layout = appliedLayout() }
   local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
-  local names = {}
   local tabs = {}
   local options = {}
   for _, item in ipairs(sections) do
     local current = applied[item.id]
     local picked = draft[item.id]
-    table.insert(names, current and findById(item.items, current).label or tr("custom"))
     table.insert(tabs, button(item.label .. (picked ~= "" and " •" or ""), function()
       section = item.id
       render()
@@ -795,21 +804,13 @@ function render()
   if section == "layout" then
     table.insert(preview, label(tr("layout_only"), 13, "on_surface_variant", 250))
   end
-  local draftSummary = pendingSummary(applied, draft)
-
   local summary = {
     ui.row({ gap = 8, align = "center" }, {
-      label(tr("applied"), 11, "on_surface_variant"),
-      label(table.concat(names, " / "), 13, nil, 440),
+      stateChip(sections[1], applied.palette, draft.palette),
+      stateChip(sections[2], applied.wallpaper, draft.wallpaper),
+      stateChip(sections[3], applied.layout, draft.layout),
     }),
   }
-  if draftSummary ~= "" then
-    table.insert(summary, ui.row({ gap = 8, align = "center" }, {
-      label(tr("draft"), 11, "primary"), label(draftSummary, 12, "primary", 440),
-    }))
-  else
-    table.insert(summary, label(tr("no_draft"), 11, "on_surface_variant", 440))
-  end
   local body = {
     ui.row({ gap = 12, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 30, fontWeight = "bold", flexGrow = 1 }),

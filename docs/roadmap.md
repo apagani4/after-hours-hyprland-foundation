@@ -908,6 +908,8 @@ and the [beta staging procedure](development/beta-stage.md).
       restrained editorial text plane without enclosing the cover again.
 - [x] Use the existing compact calendar density for first-run ambient fields,
       preserving native layouts and the three behavior modes.
+- [x] Replace STUDIO's joined state summary with compact Applied/Draft chips
+      for the three independent composition decisions.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 
