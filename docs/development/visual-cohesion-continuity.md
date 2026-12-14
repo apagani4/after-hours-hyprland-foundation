@@ -29,6 +29,9 @@ authority.
   a compact calendar, while Atelier keeps its calendar/media study and Tidal
   keeps its activity-conditioned visualizer. The three bars now expose
   explicit navigation, date, media and system groups using native controls.
+- Kept all calendar widgets at their upstream natural width after observing
+  that an explicit 300 px tile clips the fixed seven-column grid. The first-run
+  Viaduct/flagship overlay and Atelier seed now use `box_width = 0`.
 
 ## Verification
 
@@ -47,6 +50,8 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
 - The new profile seeds pass TOML parsing; the isolated five-profile matrix and
   the focused regression journeys are pending on the release from this commit.
+- The first matrix capture exposed the 300 px Saturday-column clip; it was
+  corrected and the matrix was rerun on the subsequent release.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review

@@ -468,7 +468,7 @@ generate_overlay() {
             printf '[desktop_widgets.widget.viaduct_calendar]\n'
             x=$((calendar_width / 5 + 36))
             y=$((calendar_height * 42 / 100))
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 300\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y"
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 0\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y"
             printf '[desktop_widgets.widget.viaduct_calendar.settings]\n'
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.90\nbackground_radius = 14.0\nbackground_padding = 12.0\nfont_family = "Fira Sans"\n\n'
         elif [[ "$seed_widgets" -eq 1 ]]; then
@@ -483,7 +483,7 @@ generate_overlay() {
             calendar_width=$(jq -r '.[-1].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[-1].height' <<<"$monitors_json")
             printf '[desktop_widgets.widget.flagship_calendar]\n'
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 300\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 180))" "$((calendar_height * 42 / 100))"
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 0\nbox_height = 0\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((calendar_width - 180))" "$((calendar_height * 42 / 100))"
             printf '[desktop_widgets.widget.flagship_calendar.settings]\n'
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.78\nbackground_radius = 16.0\nbackground_padding = 13.0\nfont_family = "Fira Sans"\n\n'
             for index in $(seq 0 $((monitor_count - 1))); do

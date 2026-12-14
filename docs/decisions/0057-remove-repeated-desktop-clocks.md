@@ -20,6 +20,11 @@ ambient desktop information. Remove the redundant Atelier desktop clock and
 the idle Tidal analog clock; retain Atelier's calendar/media composition and
 Tidal's activity-conditioned visualizer.
 
+Calendar widgets retain their natural width (`box_width = 0`). The upstream
+calendar uses a fixed internal 340 px grid; a smaller explicit tile clips the
+Saturday column instead of scaling the grid. This was observed in the first
+release capture and corrected before acceptance of the profile matrix.
+
 Give Paper, Atelier and Tidal explicit navigation, date, media and system
 capsule groups. The groups use existing native widgets and contextual panels;
 they do not add a runtime patch or a second settings writer. Viaduct and
@@ -41,10 +46,10 @@ remain authoritative and are not rewritten by the session adapter.
 
 ## Validation
 
-TOML parsing and repository validation pass. The complete five-profile matrix
-must be rerun at 1366×768 on the release built from this commit, followed by
-full-resolution inspection of Paper, Atelier and Tidal and the existing
-everyday, Studio, Ambient and Settings regression journeys.
+TOML parsing, shell syntax and repository validation pass. The complete
+five-profile matrix must be rerun at 1366×768 on the release built from this
+commit, followed by full-resolution inspection of Paper, Atelier and Tidal and
+the existing everyday, Studio, Ambient and Settings regression journeys.
 
 ## Rollback
 
