@@ -8,6 +8,8 @@
 -- widgets are never written here.
 
 local root = noctalia.getConfig("asset_root") or ""
+local function tr(key) return noctalia.tr("studio." .. key) end
+
 local activeMode = noctalia.getSetting("theme.mode") or ""
 local activePalette = noctalia.getSetting("theme.custom_palette") or ""
 local activeSource = noctalia.getSetting("theme.source") or "custom"
@@ -68,7 +70,7 @@ local wallpapers = {
 -- other configuration, including favorites, widgets and personal modules.
 local layouts = {
   {
-    id = "quiet_top", label = "Compact top",
+    id = "quiet_top", label = tr("layout_compact_top"),
     bar = {
       position = "top", thickness = 38, margin_edge = 0, margin_ends = 0, padding = 8,
       widget_spacing = 12, background_opacity = 0.96, radius = 0, shadow = false,
@@ -81,7 +83,7 @@ local layouts = {
     },
   },
   {
-    id = "side_rail", label = "Left dock",
+    id = "side_rail", label = tr("layout_left_dock"),
     bar = {
       position = "top", thickness = 44, margin_edge = 10, margin_ends = 28, padding = 12,
       widget_spacing = 10, background_opacity = 0.82, radius = 16, shadow = true,
@@ -94,7 +96,7 @@ local layouts = {
     },
   },
   {
-    id = "low_desk", label = "Bottom bar",
+    id = "low_desk", label = tr("layout_bottom_bar"),
     bar = {
       position = "bottom", thickness = 42, margin_edge = 12, margin_ends = 18, padding = 12,
       widget_spacing = 10, background_opacity = 0.86, radius = 18, shadow = true,
@@ -138,11 +140,11 @@ local function run(args, done)
     local stdout = result.stdout or ""
     local stderr = result.stderr or ""
     if result.exitCode ~= 0 or stdout:sub(1, 6) == "error:" or stderr:sub(1, 6) == "error:" then
-      done(false, stderr ~= "" and stderr or (stdout ~= "" and stdout or "Noctalia rejected the change."))
+      done(false, stderr ~= "" and stderr or (stdout ~= "" and stdout or tr("rejected")))
       return
     end
     done(true, stdout)
-  end) then done(false, "The command could not start.") end
+  end) then done(false, tr("could_not_start")) end
 end
 
 local function outputList()
@@ -245,7 +247,7 @@ local function valueOf(op)
 end
 
 local function invoke(op, value, done)
-  if op.kind == "wallpaper" and not validAsset(value) then done(false, "A wallpaper could not be read."); return end
+  if op.kind == "wallpaper" and not validAsset(value) then done(false, tr("wallpaper_unavailable")); return end
   local argv = { "noctalia", "msg" }
   if op.kind == "config" then
     table.insert(argv, "config-set")
@@ -293,11 +295,11 @@ local function applyOperations(steps, index, done)
   if index > #steps then done(true); return end
   local op = steps[index]
   if not sameValue(valueOf(op), op.before) then
-    done(false, "A setting changed during Apply.", index - 1)
+    done(false, tr("setting_changed"), index - 1)
     return
   end
   saveJournal("applying", steps, index, function(saved)
-    if not saved then done(false, "The recovery record could not be saved.", index - 1); return end
+    if not saved then done(false, tr("recovery_record"), index - 1); return end
     invoke(op, op.after, function(ok, detail)
       if not ok then done(false, detail, index); return end
       applyOperations(steps, index + 1, done)
@@ -326,9 +328,9 @@ local function finishRestore(restored)
   applying = false
   if restored then
     lastRollback, interrupted = nil, nil
-    statusText = "Previous settings restored."
+    statusText = tr("restore_ok")
   else
-    statusText = "Some settings could not be restored. Your later edits were kept."
+    statusText = tr("restore_partial")
     interrupted = loadJournal()
   end
   render()
@@ -342,7 +344,7 @@ local function restoreAndSave(steps, count)
 end
 
 local function failAndRollback(steps, detail, count)
-  statusText = detail or "Restoring the previous composition…"
+  statusText = detail or tr("restore_in_progress")
   render()
   restoreAndSave(steps, count)
 end
@@ -353,16 +355,16 @@ local function wallpaperOperations(wallpaper)
   for index, output in ipairs(outputs) do
     local filename = #outputs == 1 and wallpaper.single or (index == 1 and wallpaper.left or wallpaper.right)
     local path = asset(filename)
-    if not validAsset(path) then return nil, "The selected wallpaper is not available." end
+    if not validAsset(path) then return nil, tr("wallpaper_unavailable") end
     local prior = noctalia.wallpaperPath(output.name)
-    if not validAsset(prior) then return nil, "Set a local wallpaper in Settings before replacing it here." end
+    if not validAsset(prior) then return nil, tr("set_wallpaper") end
     if path ~= prior then
       local op = operation("wallpaper", output.name, prior, path)
-      if not op then return nil, "The display name or wallpaper path is unavailable." end
+      if not op then return nil, tr("display_path_unavailable") end
       table.insert(operations, op)
     end
   end
-  if #outputs == 0 then return nil, "No active display was available." end
+  if #outputs == 0 then return nil, tr("no_display") end
   return operations
 end
 
@@ -386,12 +388,12 @@ end
 local function beginApply(operations)
   if applying or interrupted then return end
   if operations == nil or #operations == 0 then
-    statusText = "There is nothing to apply in this selection"
+    statusText = tr("nothing_to_apply")
     render()
     return
   end
   applying = true
-  statusText = "Applying changes…"
+  statusText = tr("applying")
   render()
   applyOperations(operations, 1, function(ok, detail, count)
     if not ok then
@@ -400,13 +402,13 @@ local function beginApply(operations)
     end
     saveJournal("applied", operations, #operations, function(saved)
       if not saved then
-        failAndRollback(operations, "The recovery record could not be saved.", #operations)
+        failAndRollback(operations, tr("recovery_record"), #operations)
         return
       end
       lastRollback = operations
       applying = false
       selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
-      statusText = "Changes applied."
+      statusText = tr("applied_ok")
       render()
     end)
   end)
@@ -422,18 +424,18 @@ local function applySelected()
     local palette = findById(palettes, selectedPalette)
     local prior = { mode = activeMode, source = activeSource, palette = activePalette }
     if prior.mode == "" or prior.source ~= "custom" or prior.palette == "" then
-      statusText = "Select a custom color scheme in Settings before changing it here."
+      statusText = tr("select_custom")
       render()
       return
     end
     if palette.mode ~= prior.mode then
       local op = operation("mode", "theme.mode", prior.mode, palette.mode)
-      if not op then statusText = "Choose a supported mode in Settings first."; render(); return end
+      if not op then statusText = tr("supported_mode"); render(); return end
       table.insert(operations, op)
     end
     if palette.name ~= prior.palette then
       local op = operation("palette", "theme.custom_palette", prior.palette, palette.name)
-      if not op then statusText = "The current palette could not be read."; render(); return end
+      if not op then statusText = tr("palette_unreadable"); render(); return end
       table.insert(operations, op)
     end
   end
@@ -451,7 +453,7 @@ local function applySelected()
     local layout = findById(layouts, selectedLayout)
     local changes = layoutOperations(layout)
     if not changes then
-      statusText = "Studio could not read the bar and dock settings. Open Settings to check them."
+      statusText = tr("layout_unreadable")
       render()
       return
     end
@@ -471,9 +473,9 @@ end
 local section = "palette"
 
 local sections = {
-  { id = "palette", label = "Colors", items = palettes },
-  { id = "wallpaper", label = "Wallpaper", items = wallpapers },
-  { id = "layout", label = "Bar and dock", items = layouts },
+  { id = "palette", label = tr("colors"), items = palettes },
+  { id = "wallpaper", label = tr("wallpaper"), items = wallpapers },
+  { id = "layout", label = tr("bar_dock"), items = layouts },
 }
 
 local function appliedPalette()
@@ -528,13 +530,13 @@ function undoLast()
   if not lastRollback then return end
   for _, op in ipairs(lastRollback) do
     if not sameValue(valueOf(op), op.after) then
-      statusText = "Settings changed since Apply. Undo was skipped."
+      statusText = tr("undo_skipped")
       render()
       return
     end
   end
   applying = true
-  statusText = "Restoring the previous settings…"
+  statusText = tr("restore_in_progress")
   render()
   saveJournal("undoing", lastRollback, #lastRollback, function(saved)
     if saved then
@@ -542,7 +544,7 @@ function undoLast()
       restoreAndSave(lastRollback, #lastRollback)
     else
       applying = false
-      statusText = "The recovery record could not be saved."
+      statusText = tr("recovery_record")
       render()
     end
   end)
@@ -557,7 +559,7 @@ local function keepChanges()
       interrupted, lastRollback = nil, nil
       statusText = ""
     else
-      statusText = "The recovery record could not be saved."
+      statusText = tr("recovery_record")
     end
     render()
   end)
@@ -677,7 +679,7 @@ local function choiceTile(item, choice, current, picked)
       and ui.image({ path = imagePath, width = 58, height = 40, radius = 5, fit = "cover" })
       or ui.box({ width = 58, height = 40, radius = 5, fill = palette.swatches[1] })
   end
-  local status = isPendingChoice and "Pending" or (isAppliedChoice and "Applied" or "")
+  local status = isPendingChoice and tr("pending") or (isAppliedChoice and tr("applied") or "")
   local statusNode = status ~= ""
     and label(status, 10, isPendingChoice and "primary" or "on_surface_variant", 108)
     or ui.box({ width = 1, height = 1 })
@@ -709,7 +711,7 @@ function render()
   for _, item in ipairs(sections) do
     local current = applied[item.id]
     local picked = draft[item.id]
-    table.insert(names, current and findById(item.items, current).label or "Custom")
+    table.insert(names, current and findById(item.items, current).label or tr("custom"))
     table.insert(tabs, button(item.label .. (picked ~= "" and " •" or ""), function()
       section = item.id
       render()
@@ -720,7 +722,7 @@ function render()
       end
     end
   end
-  table.insert(tabs, button("Review", function() section = "review"; render() end,
+  table.insert(tabs, button(tr("review"), function() section = "review"; render() end,
     not applying, section == "review" and "secondary" or "ghost"))
 
   local palette = findById(palettes, selectedPalette ~= "" and selectedPalette or applied.palette)
@@ -737,59 +739,59 @@ function render()
   if section == "review" then
     for _, item in ipairs(sections) do
       local id = draft[item.id] ~= "" and draft[item.id] or applied[item.id]
-      local name = id and findById(item.items, id).label or "Custom"
+      local name = id and findById(item.items, id).label or tr("custom")
       table.insert(options, label(item.label, 12, "on_surface_variant"))
-      table.insert(options, label(name .. (draft[item.id] ~= "" and " · Pending" or ""), 14, nil, 175))
+      table.insert(options, label(name .. (draft[item.id] ~= "" and " · " .. tr("pending") or ""), 14, nil, 175))
     end
     if validAsset(path) then
       table.insert(preview, ui.image({ path = path, width = 230, height = 87, radius = 6, fit = "cover" }))
     end
     if layout then table.insert(preview, diagram(layout, palette.swatches)) end
-    table.insert(preview, label("Wallpaper sample and layout diagram", 12, "on_surface_variant", 250))
+    table.insert(preview, label(tr("wallpaper_sample_layout"), 12, "on_surface_variant", 250))
   elseif section == "wallpaper" and validAsset(path) then
     table.insert(preview, ui.image({ path = path, width = 250, height = 118, radius = 7, fit = "cover" }))
-    table.insert(preview, label("Wallpaper sample · first display", 12, "on_surface_variant", 250))
+    table.insert(preview, label(tr("wallpaper_sample_first"), 12, "on_surface_variant", 250))
   elseif section == "layout" and layout then
     table.insert(preview, diagram(layout, palette.swatches))
-    table.insert(preview, label("Layout diagram · favorites and widgets stay untouched", 12, "on_surface_variant", 250))
+    table.insert(preview, label(tr("layout_diagram"), 12, "on_surface_variant", 250))
   elseif section == "palette" and (applied.palette or draft.palette ~= "") then
     if validAsset(path) then
       table.insert(preview, ui.image({ path = path, width = 250, height = 96, radius = 7, fit = "cover" }))
-      table.insert(preview, label("Current wallpaper · palette is independent", 11, "on_surface_variant", 250))
+      table.insert(preview, label(tr("current_wallpaper_palette"), 11, "on_surface_variant", 250))
     end
     table.insert(preview, swatchStrip(palette.swatches))
-    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and "Light" or "Dark"), 14, nil, 250))
+    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and tr("light") or tr("dark")), 14, nil, 250))
     if layout then
       table.insert(preview, diagram(layout, palette.swatches))
-      table.insert(preview, label("Current bar and dock", 11, "on_surface_variant", 250))
+      table.insert(preview, label(tr("current_bar_dock"), 11, "on_surface_variant", 250))
     end
   else
-    table.insert(preview, label("Custom settings", 16))
-    table.insert(preview, label("Choose a preset to preview it.", 13, "on_surface_variant", 250))
+    table.insert(preview, label(tr("custom_settings"), 16))
+    table.insert(preview, label(tr("choose_preset"), 13, "on_surface_variant", 250))
   end
   if section == "layout" then
-    table.insert(preview, label("A layout changes only bar and dock geometry.", 13, "on_surface_variant", 250))
+    table.insert(preview, label(tr("layout_only"), 13, "on_surface_variant", 250))
   end
   local draftSummary = pendingSummary(applied, draft)
 
   local summary = {
     ui.row({ gap = 8, align = "center" }, {
-      label("Applied", 11, "on_surface_variant"),
+      label(tr("applied"), 11, "on_surface_variant"),
       label(table.concat(names, " / "), 13, nil, 440),
     }),
   }
   if draftSummary ~= "" then
     table.insert(summary, ui.row({ gap = 8, align = "center" }, {
-      label("Draft", 11, "primary"), label(draftSummary, 12, "primary", 440),
+      label(tr("draft"), 11, "primary"), label(draftSummary, 12, "primary", 440),
     }))
   else
-    table.insert(summary, label("No draft selected", 11, "on_surface_variant", 440))
+    table.insert(summary, label(tr("no_draft"), 11, "on_surface_variant", 440))
   end
   local body = {
     ui.row({ gap = 12, align = "center" }, {
-      ui.label({ text = "Studio", fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
-      button("Settings", function() noctalia.openSettings() end, not applying),
-      ui.button({ glyph = "close", variant = "ghost", tooltip = "Close Studio", enabled = not applying, onClick = function() panel.close() end }),
+      ui.label({ text = tr("title"), fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
+      button(tr("settings"), function() noctalia.openSettings() end, not applying),
+      ui.button({ glyph = "close", variant = "ghost", tooltip = tr("close"), enabled = not applying, onClick = function() panel.close() end }),
     }),
     ui.column({ gap = 2, align = "start" }, summary),
     ui.row({ gap = 6 }, tabs),
@@ -802,10 +804,10 @@ function render()
     }),
     ui.separator({ color = "outline_variant/0.55" }),
     ui.row({ gap = 8, align = "center" }, {
-      button(interrupted and "Try recovery" or "Undo last", "undoLast", not applying and (interrupted ~= nil or lastRollback ~= nil)),
+      button(interrupted and tr("try_recovery") or tr("undo_last"), "undoLast", not applying and (interrupted ~= nil or lastRollback ~= nil)),
       ui.spacer({ flexGrow = 1 }),
-      button(interrupted and "Keep current" or "Discard", interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end, not applying and (interrupted ~= nil or isPending())),
-      button("Apply changes", applySelected, not applying and not interrupted and isPending(), "primary"),
+      button(interrupted and tr("keep_current") or tr("discard"), interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end, not applying and (interrupted ~= nil or isPending())),
+      button(tr("apply"), applySelected, not applying and not interrupted and isPending(), "primary"),
     }),
   }
   if statusText ~= "" then table.insert(body, #body, label(statusText, 13, "on_surface_variant", 480)) end
@@ -819,7 +821,7 @@ function onOpen(_context)
   local record = loadJournal()
   interrupted = record and record.phase ~= "applied" and record or nil
   lastRollback = record and record.phase == "applied" and #record.steps > 0 and record.steps or nil
-  if interrupted then statusText = "An interrupted change can be recovered. Review or keep the current settings." end
+  if interrupted then statusText = tr("interrupted") end
   refreshState()
   render()
 end

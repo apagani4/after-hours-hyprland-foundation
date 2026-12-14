@@ -81,6 +81,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - Made the first-run calendar seed mode-aware: everyday uses a 260×298
   compact composition, ambient retains 280×320, and gaming keeps widgets
   hidden. Native Settings state remains authoritative.
+- Localized the existing STUDIO surface through the native plugin translation
+  catalog: section names, Applied/Draft/Pending states, preview explanations,
+  actions and recovery feedback now follow the selected language. Product
+  names and the transaction model remain unchanged.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -99,3 +103,5 @@ claims remain outside this checkpoint. The official Noctalia binary is not
 available in PATH for a binary-to-binary performance comparison. The
 clock-removal/profile-group and responsive calendar changes are Functional
 pending owner acceptance and remain reversible.
+The STUDIO localization is Functional/Experimental until a fresh Spanish
+931×511 capture confirms the catalog and layout without truncation.

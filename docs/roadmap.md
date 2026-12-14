@@ -887,6 +887,8 @@ and the [beta staging procedure](development/beta-stage.md).
       do not add a competing After Hours settings writer.
 - [x] Give the existing everyday, ambient and gaming behavior modes distinct
       first-run calendar density without rewriting edited native widgets.
+- [x] Localize STUDIO's states, actions and preview copy through the native
+      plugin catalog, keeping product names and Settings authority intact.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

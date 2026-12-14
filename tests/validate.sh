@@ -21,7 +21,9 @@ rg -q 'local function paletteId' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'config-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'theme-mode-set' "$plugin_dir/theme_picker_panel.luau"
 rg -q 'color-scheme-set' "$plugin_dir/theme_picker_panel.luau"
-rg -q 'Wallpaper sample and layout diagram' "$plugin_dir/theme_picker_panel.luau"
+rg -q 'tr\("wallpaper_sample_layout"\)' "$plugin_dir/theme_picker_panel.luau"
+python3 -m json.tool "$plugin_dir/translations/en.json" >/dev/null
+python3 -m json.tool "$plugin_dir/translations/es.json" >/dev/null
 rg -q '^id = "guide"$' "$plugin_dir/plugin.toml"
 rg -q '^entry = "guide\.luau"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "spatial_overview"$' "$plugin_dir/plugin.toml"
