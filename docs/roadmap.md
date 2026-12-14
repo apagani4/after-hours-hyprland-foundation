@@ -873,6 +873,8 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Replace Studio's text-only appearance list with real local wallpaper
       samples and structural layout tiles, keeping Applied/Pending and native
       transaction semantics explicit.
+- [x] Remove repeated desktop clocks from Paper, Atelier and Tidal; use a
+      compact Paper calendar and align their native bar groups by function.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

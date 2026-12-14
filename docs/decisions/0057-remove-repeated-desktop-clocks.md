@@ -1,0 +1,54 @@
+# ADR 0057 — Remove repeated desktop clocks and align profile bar roles
+
+Status: Functional; isolated visual review pending owner acceptance.
+
+## Context
+
+Full-resolution matrix captures showed the Paper, Atelier and Tidal seeds
+displayed a desktop clock while their bars displayed the same current time.
+The duplicate information weakened the composition and made the three profiles
+feel like independent widget studies rather than deliberate desktop variants.
+Their bars also used a single continuous sequence of controls, while Viaduct
+and Observatory already grouped navigation, date, media and system actions by
+purpose.
+
+## Decision
+
+Use the bar as the primary time anchor in all five profiles. Replace Paper's
+desktop clock with a compact calendar, because Paper otherwise loses its only
+ambient desktop information. Remove the redundant Atelier desktop clock and
+the idle Tidal analog clock; retain Atelier's calendar/media composition and
+Tidal's activity-conditioned visualizer.
+
+Give Paper, Atelier and Tidal explicit navigation, date, media and system
+capsule groups. The groups use existing native widgets and contextual panels;
+they do not add a runtime patch or a second settings writer. Viaduct and
+Observatory keep their already-reviewed group structures.
+
+The change affects only fresh profile seeds. Existing native Noctalia settings
+remain authoritative and are not rewritten by the session adapter.
+
+## Alternatives considered
+
+- Keep both clocks and only change their colors: rejected because the repeated
+  information remained visible at normal viewing scale.
+- Remove every desktop widget: rejected because Paper benefits from a useful
+  compact calendar and Atelier/Tidal retain their non-clock ambient studies.
+- Add more decorative modules to fill the empty space: rejected because it
+  would increase dashboard-like density without improving discoverability.
+- Rebuild the bar in the runtime: rejected; the native capsule-group support
+  already expresses these meaningful functional roles.
+
+## Validation
+
+TOML parsing and repository validation pass. The complete five-profile matrix
+must be rerun at 1366×768 on the release built from this commit, followed by
+full-resolution inspection of Paper, Atelier and Tidal and the existing
+everyday, Studio, Ambient and Settings regression journeys.
+
+## Rollback
+
+Roll back this commit, or restore the previous `widget_order`, desktop widget
+sections and bar member arrays in the three profile seeds. No personal session
+state is modified. The previous private release remains available through the
+staging rollback path.

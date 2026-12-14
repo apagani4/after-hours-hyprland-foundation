@@ -81,9 +81,47 @@ capsule_border = "outline_variant"
 capsule_border_width = 1.0
 hover_highlight = true
 show_tooltip = true
-start = ["workspaces", "active_window"]
-center = ["clock"]
-end = ["media", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+start = ["group:navigation"]
+center = ["group:date"]
+end = ["group:media", "group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+
+[[bar.tidal.capsule_group]]
+id = "navigation"
+members = ["workspaces", "active_window"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 8
+widget_spacing = 7
+
+[[bar.tidal.capsule_group]]
+id = "date"
+members = ["clock"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "control-center"
+panel_context = "calendar"
+padding = 10
+radius = 8
+
+[[bar.tidal.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+padding = 9
+radius = 8
+
+[[bar.tidal.capsule_group]]
+id = "system"
+members = ["notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 8
+widget_spacing = 6
+accordion = false
 
 [dock]
 enabled = true
@@ -114,29 +152,12 @@ active_monitor_only = false
 [desktop_widgets]
 enabled = true
 schema_version = 2
-widget_order = ["tidal_clock", "tidal_visualizer"]
+widget_order = ["tidal_visualizer"]
 
 [desktop_widgets.grid]
 visible = false
 cell_size = 16
 major_interval = 4
-
-[desktop_widgets.widget.tidal_clock]
-type = "clock"
-cx = 1600
-cy = 510
-box_width = 0
-box_height = 0
-rotation = 0
-
-[desktop_widgets.widget.tidal_clock.settings]
-clock_style = "analog"
-background = false
-color = "primary"
-font_family = "Fira Sans"
-shadow = true
-circle = true
-show_seconds = false
 
 [desktop_widgets.widget.tidal_visualizer]
 type = "audio_visualizer"

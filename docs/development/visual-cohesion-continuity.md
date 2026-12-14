@@ -25,6 +25,10 @@ authority.
   Tidal; their surface shadows and active indicators remain unchanged.
 - Replaced Studio's text-only choice list with image-backed, keyboard-focusable
   tiles and separated title/status text for Applied and Pending choices.
+- Removed repeated desktop clocks from Paper, Atelier and Tidal. Paper now uses
+  a compact calendar, while Atelier keeps its calendar/media study and Tidal
+  keeps its activity-conditioned visualizer. The three bars now expose
+  explicit navigation, date, media and system groups using native controls.
 
 ## Verification
 
@@ -41,6 +45,8 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - full-resolution review of the three formerly shadowed docks — passed;
 - Studio 931×511 tile selection, Apply and interrupted recovery — passed;
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
+- The new profile seeds pass TOML parsing; the isolated five-profile matrix and
+  the focused regression journeys are pending on the release from this commit.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -53,4 +59,6 @@ is updated only to that reviewed revision.
 The bar/dock language is improved but not owner-accepted. Traditional title
 buttons, universal GTK/Qt/Firefox theming, physical hardware acceptance and
 gaming claims remain outside this checkpoint. The official Noctalia binary is
-not available in PATH for a binary-to-binary performance comparison.
+not available in PATH for a binary-to-binary performance comparison. The
+clock-removal/profile-group change is Functional pending its isolated visual
+matrix and remains reversible.

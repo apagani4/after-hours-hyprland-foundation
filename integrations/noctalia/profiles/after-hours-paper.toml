@@ -79,9 +79,47 @@ capsule_opacity = 0.60
 capsule_radius = 10
 hover_highlight = true
 show_tooltip = true
-start = ["launcher", "workspaces"]
-center = ["clock", "media"]
-end = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+start = ["launcher", "group:navigation"]
+center = ["group:date", "group:media"]
+end = ["group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+
+[[bar.paper.capsule_group]]
+id = "navigation"
+members = ["workspaces"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 7
+widget_spacing = 7
+
+[[bar.paper.capsule_group]]
+id = "date"
+members = ["clock"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "control-center"
+panel_context = "calendar"
+padding = 10
+radius = 7
+
+[[bar.paper.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+padding = 9
+radius = 7
+
+[[bar.paper.capsule_group]]
+id = "system"
+members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 7
+widget_spacing = 6
+accordion = false
 
 [dock]
 enabled = true
@@ -114,32 +152,32 @@ active_monitor_only = false
 [desktop_widgets]
 enabled = true
 schema_version = 2
-widget_order = ["paper_clock"]
+widget_order = ["paper_calendar"]
 
 [desktop_widgets.grid]
 visible = false
 cell_size = 16
 major_interval = 4
 
-[desktop_widgets.widget.paper_clock]
-type = "clock"
-cx = 320
+[desktop_widgets.widget.paper_calendar]
+type = "calendar"
+cx = 300
 cy = 240
 box_width = 0
 box_height = 0
 rotation = 0
 
-[desktop_widgets.widget.paper_clock.settings]
-clock_style = "digital"
-format = "{:%H:%M}"
+[desktop_widgets.widget.paper_calendar.settings]
+show_events = false
+show_week_numbers = false
+show_events_location = false
 background = true
 background_color = "surface"
-background_opacity = 0.68
+background_opacity = 0.74
 background_radius = 14.0
-background_padding = 12.0
+background_padding = 13.0
 color = "on_surface"
 font_family = "Fira Sans"
-shadow = true
 
 [control_center]
 width = 680

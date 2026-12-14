@@ -77,9 +77,47 @@ reserve_space = true
 capsule = false
 hover_highlight = true
 show_tooltip = true
-start = ["launcher", "wallpaper", "workspaces"]
-center = ["clock"]
-end = ["media", "tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+start = ["launcher", "wallpaper", "group:navigation"]
+center = ["group:date"]
+end = ["group:media", "group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+
+[[bar.atelier.capsule_group]]
+id = "navigation"
+members = ["workspaces"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 9
+widget_spacing = 7
+
+[[bar.atelier.capsule_group]]
+id = "date"
+members = ["clock"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "control-center"
+panel_context = "calendar"
+padding = 10
+radius = 9
+
+[[bar.atelier.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+padding = 9
+radius = 9
+
+[[bar.atelier.capsule_group]]
+id = "system"
+members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
+fill = "surface_container"
+foreground = "on_surface"
+padding = 8
+radius = 9
+widget_spacing = 6
+accordion = false
 
 [dock]
 enabled = true
@@ -111,29 +149,12 @@ active_monitor_only = false
 [desktop_widgets]
 enabled = true
 schema_version = 2
-widget_order = ["atelier_clock", "atelier_calendar", "atelier_media"]
+widget_order = ["atelier_calendar", "atelier_media"]
 
 [desktop_widgets.grid]
 visible = false
 cell_size = 16
 major_interval = 4
-
-[desktop_widgets.widget.atelier_clock]
-type = "clock"
-cx = 1510
-cy = 244
-box_width = 0
-box_height = 0
-rotation = 0
-
-[desktop_widgets.widget.atelier_clock.settings]
-clock_style = "digital"
-format = "{:%H:%M}"
-background = false
-color = "on_surface"
-font_family = "Fira Sans"
-shadow = true
-center_text = false
 
 [desktop_widgets.widget.atelier_calendar]
 type = "calendar"
