@@ -45,6 +45,7 @@ def main():
         inp.click()
         until(lambda: s.status()["activePanelId"] == "after-hours/ambient-instrument:spatial_overview",
               "Bar did not open overview")
+        time.sleep(.55)
         capture(evidence / "02-spatial-overview.png")
         inp.key(106)  # Right selects the first window in client order.
         time.sleep(.32)
@@ -57,6 +58,7 @@ def main():
         inp.move(117, 30)
         inp.click()
         until(lambda: s.status()["panelOpen"], "Overview did not reopen")
+        time.sleep(.55)
         inp.key(103)  # Up selects the left monitor's workspace, empty at this point.
         time.sleep(.38)
         capture(evidence / "04-empty-workspace.png")
