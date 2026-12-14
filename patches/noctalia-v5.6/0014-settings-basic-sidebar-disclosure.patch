@@ -1,0 +1,77 @@
+diff --git a/src/shell/settings/settings_sidebar.cpp b/src/shell/settings/settings_sidebar.cpp
+index 5f4a48b..bf8ad75 100644
+--- a/src/shell/settings/settings_sidebar.cpp
++++ b/src/shell/settings/settings_sidebar.cpp
+@@ -47,6 +47,26 @@ namespace settings {
+       return std::ranges::contains(barNames, name);
+     }
+ 
++    // Basic mode keeps the navigation chrome focused on everyday routes. The
++    // content filter, search and Advanced toggle still expose the complete
++    // native registry; this is progressive disclosure, not a second schema.
++    bool basicSidebarSection(SettingsSection section) {
++      switch (section) {
++        case SettingsSection::Appearance:
++        case SettingsSection::Wallpaper:
++        case SettingsSection::Desktop:
++        case SettingsSection::Dock:
++        case SettingsSection::Panels:
++        case SettingsSection::Launcher:
++        case SettingsSection::ControlCenter:
++        case SettingsSection::Notifications:
++        case SettingsSection::Keybinds:
++          return true;
++        default:
++          return false;
++      }
++    }
++
+     std::string nextAvailableBarName(const std::vector<std::string>& barNames) {
+       for (std::size_t i = 1;; ++i) {
+         const std::string candidate = i == 1 ? "bar" : std::format("bar_{}", i);
+@@ -192,6 +212,11 @@ namespace settings {
+ 
+     for (const auto& section : ctx.sections) {
+       const std::string sectionId(settingsSectionId(section));
++      const bool sectionVisible = ctx.showAdvanced || searchActive || basicSidebarSection(section)
++          || sectionId == *selectedSection;
++      if (!sectionVisible) {
++        continue;
++      }
+       const bool selected = showActiveTab
+           && sectionId == *selectedSection
+           && (section != SettingsSection::Dock || selectedMonitorOverride->empty());
+diff --git a/src/shell/settings/settings_sidebar.h b/src/shell/settings/settings_sidebar.h
+index 6f902f3..3fd2b80 100644
+--- a/src/shell/settings/settings_sidebar.h
++++ b/src/shell/settings/settings_sidebar.h
+@@ -21,6 +21,7 @@ namespace settings {
+     const std::vector<std::string>& availableBars;
+     float scale = 1.0F;
+     bool globalSearchActive = false;
++    bool showAdvanced = false;
+ 
+     ScrollViewState& sidebarScrollState;
+     ScrollViewState& contentScrollState;
+diff --git a/src/shell/settings/settings_window_scene.cpp b/src/shell/settings/settings_window_scene.cpp
+index f191429..36d5b7c 100644
+--- a/src/shell/settings/settings_window_scene.cpp
++++ b/src/shell/settings/settings_window_scene.cpp
+@@ -1378,7 +1378,8 @@ std::unique_ptr<Flex> SettingsWindow::buildFilterRow(
+             if (hadPendingReset) {
+               requestRebuild();
+             } else {
+-              requestContentRebuild();
++              // Basic/advanced also changes the sidebar disclosure.
++              requestRebuild();
+             }
+           },
+       })
+@@ -1496,6 +1497,7 @@ std::unique_ptr<Flex> SettingsWindow::buildBody(
+           .availableBars = availableBars,
+           .scale = scale,
+           .globalSearchActive = !m_searchQuery.empty(),
++          .showAdvanced = m_showAdvanced,
+           .sidebarScrollState = m_sidebarScrollState,
+           .contentScrollState = m_contentScrollState,
+           .selectedSection = m_selectedSection,

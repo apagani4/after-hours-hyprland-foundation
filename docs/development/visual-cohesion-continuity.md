@@ -16,6 +16,10 @@ authority.
   that the resting state hid useful controls.
 - Set explicit Basic Settings defaults in all five After Hours profiles while
   preserving the native Advanced toggle and saved preference round-trip.
+- Reduced Basic Settings' sidebar to everyday native routes while keeping
+  the complete registry available through Advanced, search and an already
+  selected advanced page. This is progressive disclosure, not a second
+  settings authority.
 - Reworked Studio's composition sheet with a real wallpaper sample, larger
   palette swatches, an explicit bar/dock diagram and honest Applied/Draft
   status rows.
@@ -53,6 +57,9 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   recovery — passed;
 - Ambient Instrument idle, expanded and compact live render — passed;
 - Settings Basic/Advanced pointer route and restart persistence — passed;
+- Settings Basic sidebar disclosure and Advanced rebuild were exercised in the
+  patched release; the complete 207-test native suite passed with the
+  versioned source assets supplied explicitly.
 - five-appearance matrix at 1366×768, including the corrected Atelier and
   Tidal widget bounds — passed;
 - full-resolution review of the three formerly shadowed docks — passed;
@@ -76,7 +83,9 @@ is updated only to that reviewed revision.
 
 ## Remaining
 
-The bar/dock language is improved but not owner-accepted. Hyprbars remains a
+The Basic Settings sidebar is now less dense, but its final grouping and
+labels remain subject to owner review. The bar/dock language is improved but
+not owner-accepted. Hyprbars remains a
 nested-only Experimental POC; safe minimize/title-button distribution,
 universal GTK/Qt/Firefox theming, physical hardware acceptance and gaming
 claims remain outside this checkpoint. The official Noctalia binary is not

@@ -882,6 +882,9 @@ and the [beta staging procedure](development/beta-stage.md).
       private release.
 - [x] Use the native workspace Focus Hint style to add focused-application
       context without duplicating the dock or global window titles.
+- [x] Keep Basic Settings focused on everyday native routes while preserving
+      the complete registry through Advanced, search and the current page;
+      do not add a competing After Hours settings writer.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 
