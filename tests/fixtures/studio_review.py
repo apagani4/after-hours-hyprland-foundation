@@ -59,7 +59,7 @@ exec /usr/bin/mv "$@"
         s.msg("config-set", "dock.pinned", '["kitty", "org.kde.dolphin"]')
         open_studio()
         capture(evidence / "01-studio-compact.png")
-        click(280, 289)  # Paper on the Colors page.
+        click(280, 354)  # Paper card on the Colors page.
         capture(evidence / "02-studio-draft.png")
         click(626, 456)
         until(marker.exists, "Did not reach the interruption point")
@@ -78,6 +78,7 @@ exec /usr/bin/mv "$@"
         until(lambda: pair() == baseline, "Recovery did not restore the previous palette and mode")
         check(tomllib.loads(s.settings.read_text())["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Favorites changed")
         check(tomllib.loads(s.settings.read_text())["desktop_widgets"] == original["desktop_widgets"], "Widgets changed")
+        time.sleep(.65)
         capture(evidence / "04-studio-restored.png")
         print("PASS Studio at 931×511, pointer draft/apply, interrupted second step, restart, recovery, pins and widgets")
     finally:

@@ -870,6 +870,9 @@ and the [beta staging procedure](development/beta-stage.md).
       reproducible 1366×768 clipping without overwriting native state.
 - [x] Unify dock icon depth across the five appearances while preserving each
       dock's material shadow, scale and activity indicators.
+- [x] Replace Studio's text-only appearance list with real local wallpaper
+      samples and structural layout tiles, keeping Applied/Pending and native
+      transaction semantics explicit.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

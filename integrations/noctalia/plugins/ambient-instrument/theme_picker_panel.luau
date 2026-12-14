@@ -623,6 +623,83 @@ local function pendingSummary(applied, draft)
   return table.concat(changes, "  ·  ")
 end
 
+local function choose(item, choice, current)
+  local value = choice.id ~= current and choice.id or ""
+  if item.id == "palette" then selectedPalette = value end
+  if item.id == "wallpaper" then selectedWallpaper = value end
+  if item.id == "layout" then selectedLayout = value end
+  statusText = ""
+  render()
+end
+
+local function layoutMark(layout, swatches)
+  local vertical = layout.dock.position == "left" or layout.dock.position == "right"
+  local dock = ui.box({
+    width = vertical and 6 or 42, height = vertical and 28 or 5,
+    radius = 2, fill = swatches[2],
+  })
+  local content = ui.column({ width = 42, height = 28, gap = 3, align = "center" }, {
+    ui.box({ width = 38, height = 4, radius = 2, fill = swatches[3] }),
+    ui.row({ gap = 3, align = "center" }, {
+      ui.box({ width = 16, height = 18, radius = 2, fill = swatches[2] .. "88" }),
+      ui.box({ width = 20, height = 18, radius = 2, fill = swatches[2] .. "55" }),
+    }),
+  })
+  if vertical then
+    return ui.row({ width = 58, height = 40, gap = 4, align = "center", justify = "center" }, {
+      layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
+      content,
+      layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
+    })
+  end
+  return ui.column({ width = 58, height = 40, gap = 3, align = "center", justify = "center" }, {
+    layout.bar.position == "top" and ui.box({ width = 42, height = 4, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
+    ui.row({ gap = 3, align = "center" }, {
+      layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
+      content,
+      layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
+    }),
+    layout.bar.position ~= "top" and ui.box({ width = 42, height = 4, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
+  })
+end
+
+local function choiceTile(item, choice, current, picked)
+  local isPendingChoice = picked == choice.id
+  local isAppliedChoice = current == choice.id
+  local palette = findById(palettes, choice.id) or findById(palettes, appliedPalette() or "viaduct")
+  local visual
+  if item.id == "layout" then
+    visual = layoutMark(choice, palette.swatches)
+  else
+    local wallpaper = findById(wallpapers, choice.id)
+    local imagePath = wallpaper and asset(wallpaper.single) or ""
+    visual = validAsset(imagePath)
+      and ui.image({ path = imagePath, width = 58, height = 40, radius = 5, fit = "cover" })
+      or ui.box({ width = 58, height = 40, radius = 5, fill = palette.swatches[1] })
+  end
+  local status = isPendingChoice and "Pending" or (isAppliedChoice and "Applied" or "")
+  local statusNode = status ~= ""
+    and label(status, 10, isPendingChoice and "primary" or "on_surface_variant", 108)
+    or ui.box({ width = 1, height = 1 })
+  local fill = isPendingChoice and "primary/0.20"
+    or (isAppliedChoice and "surface_container_high/0.76" or "surface_container/0.38")
+  local border = isPendingChoice and "primary" or "outline_variant/0.42"
+  return ui.column({
+    key = "studio-choice:" .. item.id .. ":" .. choice.id,
+    width = 195, height = 58, padding = 6, radius = 8, gap = 8, align = "center",
+    fill = fill, border = border, borderWidth = isPendingChoice and 2 or 1,
+    onClick = function() choose(item, choice, current) end,
+  }, {
+    ui.row({ gap = 8, align = "center", width = 181 }, {
+      visual,
+      ui.column({ gap = 1, align = "start", flexGrow = 1 }, {
+        label(choice.label, 12, isPendingChoice and "primary" or "on_surface", 108),
+        statusNode,
+      }),
+    }),
+  })
+end
+
 function render()
   local applied = { palette = appliedPalette(), wallpaper = appliedWallpaper(), layout = appliedLayout() }
   local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
@@ -639,20 +716,7 @@ function render()
     end, not applying, section == item.id and "secondary" or "ghost"))
     if section == item.id then
       for _, choice in ipairs(item.items) do
-        local name = choice.label
-        if picked == choice.id then
-          name = name .. " · Pending"
-        elseif current == choice.id then
-          name = name .. " · Applied"
-        end
-        table.insert(options, button(name, function()
-          local value = choice.id ~= current and choice.id or ""
-          if item.id == "palette" then selectedPalette = value end
-          if item.id == "wallpaper" then selectedWallpaper = value end
-          if item.id == "layout" then selectedLayout = value end
-          statusText = ""
-          render()
-        end, not applying, picked == choice.id and "secondary" or "ghost"))
+        table.insert(options, choiceTile(item, choice, current, picked))
       end
     end
   end

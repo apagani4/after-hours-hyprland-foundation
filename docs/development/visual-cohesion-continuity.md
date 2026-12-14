@@ -23,6 +23,8 @@ authority.
   replacing their visual identities.
 - Unified dock icon depth by disabling per-icon shadows in Paper, Atelier and
   Tidal; their surface shadows and active indicators remain unchanged.
+- Replaced Studio's text-only choice list with image-backed, keyboard-focusable
+  tiles and separated title/status text for Applied and Pending choices.
 
 ## Verification
 
@@ -37,6 +39,7 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - five-appearance matrix at 1366×768, including the corrected Atelier and
   Tidal widget bounds — passed;
 - full-resolution review of the three formerly shadowed docks — passed;
+- Studio 931×511 tile selection, Apply and interrupted recovery — passed;
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
 
 The personal compositor and personal applications were not used for input or

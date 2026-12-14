@@ -80,6 +80,7 @@ test -s "$plugin_dir/media_ribbon.luau"
 rg -q 'flagship_calendar' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'responsive_widget_defaults' "$repo_dir/scripts/noctalia-session.sh"
 test -s "$repo_dir/tests/fixtures/profile_matrix_review.py"
+rg -q 'studio-choice:' "$repo_dir/integrations/noctalia/plugins/ambient-instrument/theme_picker_panel.luau"
 if rg -q 'flagship_clock' "$repo_dir/scripts/noctalia-session.sh"; then
   printf 'Obsolete flagship clock generator remains in the session helper.\n' >&2
   exit 1
