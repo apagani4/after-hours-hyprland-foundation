@@ -162,7 +162,7 @@ major_interval = 4
 [desktop_widgets.widget.paper_calendar]
 type = "calendar"
 cx = 300
-cy = 240
+cy = 285
 box_width = 0
 box_height = 0
 rotation = 0
