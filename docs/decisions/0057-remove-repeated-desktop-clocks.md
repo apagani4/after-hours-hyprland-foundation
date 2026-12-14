@@ -46,10 +46,12 @@ remain authoritative and are not rewritten by the session adapter.
 
 ## Validation
 
-TOML parsing, shell syntax and repository validation pass. The complete
-five-profile matrix must be rerun at 1366×768 on the release built from this
-commit, followed by full-resolution inspection of Paper, Atelier and Tidal and
-the existing everyday, Studio, Ambient and Settings regression journeys.
+TOML parsing, shell syntax and repository validation pass. The release
+`3d79ac6d3872-1a3545f82e19` passed the five-profile matrix at 1366×768,
+full-resolution inspection of Paper, Atelier and Tidal, the Everyday/Guide
+journey, Studio at 931×511, Ambient Instrument and Settings Basic/Advanced.
+The Paper and generated Viaduct calendars show all seven weekday columns in
+the final captures.
 
 ## Rollback
 

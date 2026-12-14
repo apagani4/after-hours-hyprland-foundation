@@ -48,8 +48,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
 - full-resolution review of the three formerly shadowed docks — passed;
 - Studio 931×511 tile selection, Apply and interrupted recovery — passed;
 - repository validation, shell syntax, TOML parsing and diff hygiene — passed.
-- The new profile seeds pass TOML parsing; the isolated five-profile matrix and
-  the focused regression journeys are pending on the release from this commit.
+- The new profile seeds pass TOML parsing. Release
+  `3d79ac6d3872-1a3545f82e19` passed the isolated five-profile matrix,
+  Everyday/Guide/apps, Studio 931×511 with recovery, Ambient Instrument and
+  Settings Basic/Advanced.
 - The first matrix capture exposed the 300 px Saturday-column clip; it was
   corrected and the matrix was rerun on the subsequent release.
 
