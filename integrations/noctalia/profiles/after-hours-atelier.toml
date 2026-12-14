@@ -160,8 +160,8 @@ major_interval = 4
 type = "calendar"
 cx = 290.0
 cy = 430.0
-box_width = 300.0
-box_height = 344.0
+box_width = 280.0
+box_height = 320.0
 rotation = 0.0
 
 [desktop_widgets.widget.atelier_calendar.settings]

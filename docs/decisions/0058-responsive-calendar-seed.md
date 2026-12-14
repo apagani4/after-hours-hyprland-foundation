@@ -13,7 +13,7 @@ large on short logical outputs and lets the reserved dock overlap them.
 
 ## Decision
 
-Keep the authored calendar at 300×344 logical pixels on normal outputs. During
+Keep the authored calendar at 280×320 logical pixels on normal outputs. During
 the first-run responsive overlay only, use a 260×298 box below 620 logical
 pixels of height and place its centre from the reserved bottom dock. The
 overlay writes `cy`, `box_width` and `box_height` only when native Settings
@@ -27,7 +27,7 @@ but it does not retain a hidden duplicate-clock writer outside their
 `widget_order`.
 
 The same proportional compact geometry is used for Paper and Atelier. The
-generated Viaduct/flagship calendars retain their verified 300×344 composition
+generated Viaduct/flagship calendars retain their verified 280×320 composition
 and output-local placement. A calendar remains a real native widget, not a
 decorative replacement or a screenshot.
 
@@ -43,7 +43,8 @@ decorative replacement or a screenshot.
 
 ## Validation
 
-The five-profile isolated matrix passed at 1366×768. Fresh Paper and Atelier
+The five-profile isolated matrix passed at 1366×768 with the smaller 280×320
+normal seed. Fresh Paper and Atelier
 profiles were captured at 960×540 before and after the responsive overlay;
 the final captures retain all seven weekday columns and leave a visible gap
 above the dock. TOML parsing, shell syntax and repository validation pass.

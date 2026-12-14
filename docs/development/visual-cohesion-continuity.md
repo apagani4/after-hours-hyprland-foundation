@@ -33,7 +33,7 @@ authority.
   desktop clocks. The overlay still adjusts only the authored media or
   visualizer studies that remain in each profile's widget order.
 - Kept the verified seven-column grid while using the native two-dimensional
-  box-fit path: Paper and Atelier seed at 300×344 on normal outputs and at
+  box-fit path: Paper and Atelier seed at 280×320 on normal outputs and at
   260×298 below 620 logical pixels, with positions derived from the dock
   reserve. Existing native widget state remains authoritative.
 - Compiled the pinned Hyprbars source externally and validated its close/
