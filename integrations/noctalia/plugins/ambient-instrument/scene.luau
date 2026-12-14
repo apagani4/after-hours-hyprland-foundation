@@ -121,9 +121,17 @@ function update()
     props.border = "primary/0.34"
     props.borderWidth = 1
   end
+  local detailsProps = { gap = 9, align = "start", flexGrow = 1, minWidth = 360 }
+  if not background then
+    -- Keep the cover open to the desktop, but give editorial text a quiet
+    -- reading plane instead of placing it directly over busy artwork.
+    detailsProps.padding = 12
+    detailsProps.fill = "surface/0.28"
+    detailsProps.radius = 18
+  end
   desktopWidget.render(ui.row(props, {
     artwork,
-    ui.column({ gap = 9, align = "start", flexGrow = 1, minWidth = 360 }, {
+    ui.column(detailsProps, {
       ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),
       ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
       ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),

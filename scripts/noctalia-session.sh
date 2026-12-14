@@ -491,7 +491,10 @@ generate_overlay() {
                 # existing native Settings state is never rewritten.
                 scene_width=680
                 scene_x=$((x + widget_default_width / 2 + 40 + scene_width / 2))
-                scene_y=$((calendar_height * 31 / 100))
+                # Share the calendar's vertical axis: the media plane is
+                # shorter than the calendar, so its centre uses the same y
+                # coordinate instead of floating above the composition.
+                scene_y=$y
                 printf '[desktop_widgets.widget.after_hours_scene_0]\n'
                 printf 'type = "after-hours/ambient-instrument:scene"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = 250\nrotation = 0\n\n' \
                     "$(toml_quote "$calendar_output")" "$scene_x" "$scene_y" "$scene_width"

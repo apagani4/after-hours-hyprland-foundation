@@ -106,6 +106,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   transport directly over the desktop instead of drawing a redundant outer
   card. The default remains material-backed for compatibility, and the
   fixture verifies both treatments plus compact mode.
+- Aligned the open Viaduct media field with the calendar's vertical axis and
+  added a restrained editorial reading plane behind only the metadata column.
+  The cover remains open to the artwork, while the material-backed default and
+  native widget authority remain unchanged.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -138,4 +142,6 @@ with synthetic MPRIS data in the nested compositor but remains pending owner
 review and a physical daily-player session.
 The Ambient Instrument open-field treatment is Functional/Experimental; it is
 validated in the nested compositor and remains subject to visual review on
-light surfaces and physical playback.
+light surfaces and physical playback. The latest refinement aligns the media
+and calendar axes and keeps the open text legible without restoring a full
+outer card.

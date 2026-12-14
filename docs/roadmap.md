@@ -904,6 +904,8 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Make Ambient Instrument's existing material option effective, allowing
       Viaduct's wide ambient scene to use an open desktop field while keeping
       the material-backed default and localized Settings labels.
+- [x] Align the Viaduct open media field to the calendar axis and add a
+      restrained editorial text plane without enclosing the cover again.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 
