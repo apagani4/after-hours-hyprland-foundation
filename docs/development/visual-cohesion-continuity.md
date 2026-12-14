@@ -110,6 +110,9 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   added a restrained editorial reading plane behind only the metadata column.
   The cover remains open to the artwork, while the material-backed default and
   native widget authority remain unchanged.
+- Reused the existing 260×298 compact seed for first-run ambient calendars.
+  This reduces the calendar's visual weight beside the 680×250 media field
+  without rewriting saved widget layouts or adding another behavior mode.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -144,4 +147,5 @@ The Ambient Instrument open-field treatment is Functional/Experimental; it is
 validated in the nested compositor and remains subject to visual review on
 light surfaces and physical playback. The latest refinement aligns the media
 and calendar axes and keeps the open text legible without restoring a full
-outer card.
+outer card. The ambient first-run calendar now uses the compact seed as well;
+existing native widget state remains untouched.

@@ -4,10 +4,11 @@ from pathlib import Path
 import subprocess as sp
 import sys
 import time
+import tomllib
 
 from PIL import Image, ImageChops
 
-from review import capture, inspect, outputs
+from review import capture, check, inspect, outputs
 from review_apps import prepare
 from review_session import Session
 from spatial_review import until
@@ -24,6 +25,10 @@ def main():
     # calendar anchors the left field and Ambient Instrument occupies the
     # adjacent plane only while a real MPRIS player is active.
     session.start("--theme", "viaduct", "--mode", "ambient")
+    settings = tomllib.loads(session.settings.read_text())
+    calendar = settings["desktop_widgets"]["widget"]["viaduct_calendar"]
+    check(calendar["box_width"] == 260.0 and calendar["box_height"] == 298.0,
+          "Ambient seed did not use the compact calendar geometry")
 
     def scene():
         inspect()

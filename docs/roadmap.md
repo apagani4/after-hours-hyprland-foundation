@@ -906,6 +906,8 @@ and the [beta staging procedure](development/beta-stage.md).
       the material-backed default and localized Settings labels.
 - [x] Align the Viaduct open media field to the calendar axis and add a
       restrained editorial text plane without enclosing the cover again.
+- [x] Use the existing compact calendar density for first-run ambient fields,
+      preserving native layouts and the three behavior modes.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

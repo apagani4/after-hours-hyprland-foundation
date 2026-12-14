@@ -428,10 +428,10 @@ generate_overlay() {
     if [[ ! -f "$state_home/noctalia/settings.toml" ]]; then
         responsive_widget_defaults=1
     fi
-    # Everyday keeps the ambient canvas quiet and leaves more room for
-    # applications; ambient retains the larger calendar composition. This is
-    # a first-run seed only. Native Settings remains authoritative afterwards.
-    if [[ "$behavior_mode" == everyday ]]; then
+    # Everyday and ambient keep the calendar compact so the artwork and the
+    # media field retain breathing room; this is a first-run seed only. Native
+    # Settings remains authoritative afterwards.
+    if [[ "$behavior_mode" == everyday || "$behavior_mode" == ambient ]]; then
         widget_default_width=260
         widget_default_height=298
     fi
@@ -536,9 +536,10 @@ generate_overlay() {
             primary_height=$(jq -r '.[0].height' <<<"$monitors_json")
             case "$theme" in
                 paper)
-                    # The ambient seed is 280x320; everyday is 260x298. On a
-                    # short output, fit it into the space between the bar and
-                    # reserved dock rather than clipping or overlapping either.
+                    # The ambient and everyday seeds are compact. On a short
+                    # output, fit them further into the space between the bar
+                    # and reserved dock rather than clipping or overlapping
+                    # either.
                     calendar_width=$widget_default_width
                     calendar_height=$widget_default_height
                     if (( primary_height < 620 )); then
