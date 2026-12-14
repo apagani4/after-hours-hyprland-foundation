@@ -31,7 +31,7 @@ def main():
 
     def stage_cmd(*args, fail=False):
         inspect()
-        p = sp.run(["./scripts/beta-stage.py", *args], text=True, capture_output=True, timeout=30)
+        p = sp.run([sys.executable, "scripts/after-hours.py", *args], text=True, capture_output=True, timeout=30)
         check((p.returncode != 0) == fail, f"{args}: {p.stdout} {p.stderr}")
         return p.stdout if not fail else p.stderr
 
@@ -61,7 +61,9 @@ def main():
     old_revision = old_revision_override or build_revision(old)
     stage_cmd("plan", "--build", old, "--revision", old_revision)
     check(not pre.exists() and not profile.exists(), "Dry-run wrote user files")
-    initial = stage(old, old_revision)
+    stage_cmd("install", "--build", old, "--revision", old_revision, "--appearance", "viaduct")
+    initial = (pre / "current").resolve()
+    check(initial.is_dir(), "Consolidated install did not select the first release")
     candidate = stage(new, revision)
     stage_cmd("activate", initial.name)
     s = start(initial)

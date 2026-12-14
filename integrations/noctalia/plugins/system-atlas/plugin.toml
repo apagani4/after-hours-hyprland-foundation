@@ -1,0 +1,45 @@
+id = "after-hours/system-atlas"
+name = "After Hours System Atlas"
+version = "0.1.0"
+plugin_api = 55
+author = "After Hours"
+license = "MIT"
+icon = "activity"
+description = "Useful system information from Noctalia's native monitor."
+tags = ["desktop", "system", "monitoring"]
+
+[[desktop_widget]]
+id = "atlas"
+entry = "atlas.luau"
+
+  [[desktop_widget.setting]]
+  key = "density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "compact"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "expanded", label_key = "settings.density.expanded" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "show_gpu"
+  type = "bool"
+  label_key = "settings.show_gpu.label"
+  description_key = "settings.show_gpu.description"
+  default = false
+
+  [[desktop_widget.setting]]
+  key = "show_storage"
+  type = "bool"
+  label_key = "settings.show_storage.label"
+  description_key = "settings.show_storage.description"
+  default = false
+
+  [[desktop_widget.setting]]
+  key = "show_network"
+  type = "bool"
+  label_key = "settings.show_network.label"
+  description_key = "settings.show_network.description"
+  default = false

@@ -94,6 +94,8 @@ def main():
     parser.add_argument("--dev", type=Path, default=STATE / "runtime-development/noctalia-v5.6.0")
     parser.add_argument("--tools", type=Path, default=STATE / "build-tools/noctalia-v5.6/bin")
     parser.add_argument("-j", "--jobs", type=int, default=3)
+    parser.add_argument("--write-manifest", type=Path,
+                        help="write the audited identity JSON outside the checkout")
     args = parser.parse_args()
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", args.name) and args.jobs > 0, "Invalid name or jobs")
     dev = args.dev.resolve()
@@ -126,6 +128,11 @@ def main():
                env=env, check=True)
         sp.run([tools / "ninja", "-C", build, "-j", str(args.jobs)], env=env, check=True)
     result = manifest(src, build, dev, patches, expected)
+    if args.write_manifest:
+        destination = args.write_manifest.expanduser().resolve()
+        require(not destination.is_relative_to(REPO), "Keep generated manifests outside After Hours")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

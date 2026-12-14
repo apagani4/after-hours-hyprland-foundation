@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Small stable entry point for the user-owned After Hours release manager.
+
+The existing beta-stage.py remains the implementation authority. This wrapper
+only resolves it relative to the checkout, so Fish commands do not depend on
+the current working directory or a build directory name.
+"""
+from pathlib import Path
+import subprocess
+import sys
+
+
+SCRIPT = Path(__file__).resolve().with_name("beta-stage.py")
+COMMANDS = {
+    "install", "update", "plan", "stage", "activate", "start", "restore",
+    "recover-stale", "migrate", "rollback", "remove", "status",
+}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        commands = ", ".join(sorted(COMMANDS))
+        print(f"Usage: {Path(sys.argv[0]).name} <command> [options]", file=sys.stderr)
+        print(f"Commands: {commands}", file=sys.stderr)
+        return 2
+    result = subprocess.run([sys.executable, str(SCRIPT), *sys.argv[1:]], cwd=SCRIPT.parent.parent)
+    return result.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

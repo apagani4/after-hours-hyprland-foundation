@@ -402,11 +402,13 @@ generate_overlay() {
     local scene_x scene_y scene_width
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local widget_default_width=280 widget_default_height=320
-    local seed_widgets=0
+    local seed_widgets=0 seed_system_atlas=0
     local viaduct=0
     local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
     grep -Fxq "[bar.viaduct]" "$profile_file" && viaduct=1
+    [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS:-0}" == 1 ]] && seed_system_atlas=1
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
+    [[ -f "$plugin_root/system-atlas/plugin.toml" ]] || { echo "System Atlas plugin is missing: $plugin_root/system-atlas" >&2; exit 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq is required to place the local widget." >&2; exit 1; }
     # Hyprland dimensions are physical before the output transform. Widget
     # centres use logical pixels relative to the output, including at x < 0.
@@ -451,7 +453,10 @@ generate_overlay() {
             printf '[wallpaper.default]\npath = %s\n\n' "$(toml_quote "$background_dir/$wallpaper")"
         fi
         printf '[plugins]\n'
-        printf 'enabled = ["after-hours/ambient-instrument", "after-hours/window-tools"]\n\n'
+        # System Atlas is enabled as a catalog entry only; it is not placed in
+        # a profile automatically. The native widget editor remains the sole
+        # authority for choosing its output, position and settings.
+        printf 'enabled = ["after-hours/ambient-instrument", "after-hours/window-tools", "after-hours/system-atlas"]\n\n'
         printf '[[plugins.source]]\n'
         printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
         printf '[plugin_settings."after-hours/ambient-instrument"]\n'
@@ -465,7 +470,18 @@ generate_overlay() {
         printf 'enable_daemon = true\n\n'
         printf '[desktop_widgets]\n'
         printf 'enabled = %s\n' "$([[ "$behavior_mode" == gaming ]] && printf false || printf true)"
-        if [[ "$seed_widgets" -eq 1 && "$viaduct" -eq 1 ]]; then
+        if [[ "$seed_widgets" -eq 1 && "$seed_system_atlas" -eq 1 ]]; then
+            calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
+            calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
+            calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
+            printf 'schema_version = 2\nwidget_order = ["after_hours_system_atlas"]\n\n'
+            printf '[desktop_widgets.widget.after_hours_system_atlas]\n'
+            printf 'type = "after-hours/system-atlas:atlas"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = 130\nrotation = 0\n\n' \
+                "$(toml_quote "$calendar_output")" "$((calendar_width / 2))" "$((calendar_height * 39 / 100))" \
+                "$((calendar_width < 900 ? 360 : 430))"
+            printf '[desktop_widgets.widget.after_hours_system_atlas.settings]\n'
+            printf 'density = "compact"\nshow_gpu = false\nshow_storage = false\nshow_network = false\n\n'
+        elif [[ "$seed_widgets" -eq 1 && "$viaduct" -eq 1 ]]; then
             calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
             calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")

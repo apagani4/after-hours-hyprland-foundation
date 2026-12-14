@@ -1,0 +1,16 @@
+{
+  "settings.density.label": "Widget density",
+  "settings.density.description": "Use a quiet two-metric view or include optional system details.",
+  "settings.density.compact": "Compact",
+  "settings.density.expanded": "Expanded",
+  "settings.show_gpu.label": "Show GPU metrics",
+  "settings.show_gpu.description": "Request native GPU usage, temperature and VRAM probes when available.",
+  "settings.show_storage.label": "Show storage",
+  "settings.show_storage.description": "Show the native usage snapshot for the root filesystem.",
+  "settings.show_network.label": "Show network",
+  "settings.show_network.description": "Show native receive and transmit rates.",
+  "atlas.title": "System atlas",
+  "atlas.live": "LIVE",
+  "atlas.unavailable": "System monitor unavailable",
+  "atlas.enable_monitor": "Enable Noctalia system monitoring to show real readings."
+}

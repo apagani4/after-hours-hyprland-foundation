@@ -17,11 +17,18 @@ if set -q XDG_STATE_HOME
     set ah_state "$XDG_STATE_HOME"
 end
 set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/everyday-release-v13"
-./scripts/beta-stage.py plan --build "$ah_build" --appearance viaduct
-./scripts/beta-stage.py stage --build "$ah_build" --appearance viaduct
-./scripts/beta-stage.py activate RELEASE_PRINTED_BY_STAGE
-./scripts/beta-stage.py start
+python3 scripts/after-hours.py install --build "$ah_build" --appearance viaduct
+python3 scripts/after-hours.py start
 ```
+
+`install` is the consolidated release operation: it preflights the audited
+artifact, stages it when absent, backs up the stopped private profile and
+selects the new `current` release atomically. It is idempotent for an already
+staged identity. `update` is an explicit alias. The lower-level `plan`,
+`stage` and `activate` commands remain available for diagnostics and are not a
+second persistence system. The wrapper resolves `beta-stage.py` from the
+checkout, so a build-directory name is only needed for the audited `--build`
+argument.
 
 After readiness, `start` returns to the Fish prompt. Closing Fish or its
 window leaves After Hours running. The staging command enables the opt-in
@@ -37,7 +44,7 @@ Use Ctrl-C in that mode.
 Recover from a terminal in the same Hyprland session.
 
 ```fish
-./scripts/beta-stage.py restore
+python3 scripts/after-hours.py restore
 ```
 
 The profile keeps `supervisor.log` and `noctalia.log`. Use `status` for progress
@@ -53,7 +60,7 @@ removing markers. It never restarts a service and refuses a record that still
 has a live owner.
 
 ```fish
-./scripts/beta-stage.py recover-stale
+python3 scripts/after-hours.py recover-stale
 ```
 
 Run this only for the matching profile and release prefix. A normal active
@@ -116,9 +123,9 @@ keeps the existing native Settings, widgets, favorites and appearance.
 Select another initial appearance only for a new profile.
 
 ```fish
-./scripts/beta-stage.py status
-./scripts/beta-stage.py rollback
-./scripts/beta-stage.py start
+python3 scripts/after-hours.py status
+python3 scripts/after-hours.py rollback
+python3 scripts/after-hours.py start
 ```
 
 `remove RELEASE` removes a staged inactive release

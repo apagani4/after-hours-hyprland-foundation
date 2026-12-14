@@ -1,0 +1,16 @@
+{
+  "settings.density.label": "Densidad del widget",
+  "settings.density.description": "Usa una vista discreta de dos métricas o muestra detalles opcionales.",
+  "settings.density.compact": "Compacta",
+  "settings.density.expanded": "Expandida",
+  "settings.show_gpu.label": "Mostrar métricas de GPU",
+  "settings.show_gpu.description": "Solicita lecturas nativas de uso, temperatura y VRAM cuando estén disponibles.",
+  "settings.show_storage.label": "Mostrar almacenamiento",
+  "settings.show_storage.description": "Muestra el uso nativo del sistema de archivos raíz.",
+  "settings.show_network.label": "Mostrar red",
+  "settings.show_network.description": "Muestra las tasas nativas de recepción y transmisión.",
+  "atlas.title": "Atlas del sistema",
+  "atlas.live": "EN VIVO",
+  "atlas.unavailable": "Monitor del sistema no disponible",
+  "atlas.enable_monitor": "Activa el monitor del sistema de Noctalia para mostrar lecturas reales."
+}

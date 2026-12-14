@@ -27,13 +27,15 @@ XDG = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 CONTENTS = (
     "README.md", "assets/backgrounds", "components/quickshell", "config/personal/preferences.example.json",
     "docs/dependencies.md", "docs/development/noctalia-v5.6-runtime.md", "docs/development/beta-stage.md",
+    "docs/development/hyprbars-controls.md", "docs/development/system-atlas.md",
     "integrations/noctalia", "patches/noctalia-v5.6", "prototypes/waybar",
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
-    "scripts/session-guard.py", "scripts/window-treatment.lua",
+    "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/after-hours.py",
 )
-OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py")
+OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py",
+                     "scripts/hyprbars-controls.lua")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
@@ -400,7 +402,7 @@ def detached_start(launcher, argv, env, profile):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "stage", "activate", "start", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
+    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
@@ -425,7 +427,7 @@ def main():
     if "AH_REVIEW_RUNTIME" in os.environ:
         review = Path(os.environ["AH_REVIEW_RUNTIME"]).resolve()
         need(root.resolve().is_relative_to(review) and profile.is_relative_to(review), "Review staging paths must be private")
-    if command_name in ("plan", "stage"):
+    if command_name in ("plan", "stage", "install", "update"):
         need(args.build, "Provide --build with an audited Noctalia release")
         plan = preflight(args)
         print(f"{plan[-1]}\nRelease {plan[0]}\nApplication assets and runtime → {root}/releases/{plan[0]}")
@@ -453,6 +455,22 @@ def main():
         release = root / "releases" / args.release if args.release else current
         if command_name == "stage":
             print(stage(root, plan, args.appearance))
+            return
+        if command_name in ("install", "update"):
+            # Installation is the one user-facing transactional operation:
+            # stage the audited artifact, back up the profile, then move the
+            # current pointer. It never mutates a running session and is
+            # idempotent when the same release is already present.
+            idle(profile)
+            candidate = root / "releases" / plan[0]
+            if candidate.exists():
+                verify_release(candidate)
+            else:
+                candidate = stage(root, plan, args.appearance)
+            backup(profile)
+            choose(root, candidate)
+            print(f"Installed and selected release: {candidate.name}")
+            print(f"Profile: {profile}")
             return
         if command_name == "status":
             print("Current:", current.name if current else "none")
