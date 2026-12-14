@@ -29,9 +29,13 @@ authority.
   a compact calendar, while Atelier keeps its calendar/media study and Tidal
   keeps its activity-conditioned visualizer. The three bars now expose
   explicit navigation, date, media and system groups using native controls.
-- Kept all calendar widgets at their upstream natural width after observing
-  that an explicit 300 px tile clips the fixed seven-column grid. The first-run
-  Viaduct/flagship overlay and Atelier seed now use `box_width = 0`.
+- Kept the verified seven-column grid while using the native two-dimensional
+  box-fit path: Paper and Atelier seed at 300×344 on normal outputs and at
+  260×298 below 620 logical pixels, with positions derived from the dock
+  reserve. Existing native widget state remains authoritative.
+- Compiled the pinned Hyprbars source externally and validated its close/
+  maximize title controls only in the nested compositor. It remains an
+  Experimental POC and is not a release dependency.
 
 ## Verification
 
@@ -54,6 +58,9 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   Settings Basic/Advanced.
 - The first matrix capture exposed the 300 px Saturday-column clip; it was
   corrected and the matrix was rerun on the subsequent release.
+- Paper and Atelier short-output captures at 960×540 initially showed dock
+  overlap; the two-dimensional compact seed and bottom-reserve placement were
+  added, then recaptured with all columns visible.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -63,9 +70,10 @@ is updated only to that reviewed revision.
 
 ## Remaining
 
-The bar/dock language is improved but not owner-accepted. Traditional title
-buttons, universal GTK/Qt/Firefox theming, physical hardware acceptance and
-gaming claims remain outside this checkpoint. The official Noctalia binary is
-not available in PATH for a binary-to-binary performance comparison. The
-clock-removal/profile-group change is Functional pending its isolated visual
-matrix and remains reversible.
+The bar/dock language is improved but not owner-accepted. Hyprbars remains a
+nested-only Experimental POC; safe minimize/title-button distribution,
+universal GTK/Qt/Firefox theming, physical hardware acceptance and gaming
+claims remain outside this checkpoint. The official Noctalia binary is not
+available in PATH for a binary-to-binary performance comparison. The
+clock-removal/profile-group and responsive calendar changes are Functional
+pending owner acceptance and remain reversible.

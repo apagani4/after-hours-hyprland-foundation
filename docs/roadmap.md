@@ -875,6 +875,11 @@ and the [beta staging procedure](development/beta-stage.md).
       transaction semantics explicit.
 - [x] Remove repeated desktop clocks from Paper, Atelier and Tidal; use a
       compact Paper calendar and align their native bar groups by function.
+- [x] Fit Paper and Atelier calendar seeds to short logical outputs with the
+      native two-dimensional widget box path, preserving edited Settings state.
+- [x] Compile and exercise the pinned Hyprbars controls only in the verified
+      nested compositor; keep the ABI-sensitive third-party plugin out of the
+      private release.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 
