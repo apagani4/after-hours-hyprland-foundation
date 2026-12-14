@@ -895,6 +895,9 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Give STUDIO choice tiles real visual hierarchy with local samples,
       palette markers and Applied/Pending state without changing its native
       transaction authority.
+- [x] Integrate Viaduct's launcher, workspaces and Overview into a restrained
+      native field bar while preserving Guide, system controls and exclusive
+      space.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

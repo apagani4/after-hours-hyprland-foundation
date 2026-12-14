@@ -26,6 +26,10 @@ def main():
     spanish = os.environ.get("LC_MESSAGES", "").lower().startswith("es")
     windows_tab_x = 588 if spanish else 538
     system_tab_x = 676 if spanish else 618
+    # Viaduct's navigation group now contains launcher, workspaces and
+    # overview; the system group is consequently narrower and Guide begins
+    # at this stable interior point rather than the old right edge.
+    guide_x = 1250
 
     def click(x, y):
         inp.move(x, y)
@@ -36,7 +40,7 @@ def main():
         until(lambda: s.status()["activePanelId"] == panel_id, "Expected " + panel_id)
 
     def guide():
-        click(1285, 31)
+        click(guide_x, 31)
         shown(guide_id)
 
     def cancel():

@@ -93,6 +93,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   palette tiles now carry real wallpaper samples, a compact swatch strip and
   explicit Applied/Pending markers; the tested 931×511 viewport still keeps
   the footer usable and the first three choices readable.
+- Reorganized Viaduct's native bar into a material field composition: launcher,
+  workspaces and Overview share navigation, while a restrained translucent
+  field lets the artwork remain present and native system groups retain their
+  own surfaces. Guide and everyday routes remain discoverable.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -117,3 +121,6 @@ truncation. The native overview and media interaction models remain unchanged.
 The STUDIO choice hierarchy is also Functional/Experimental pending owner
 review; it changes presentation only and does not create a second settings
 authority.
+The Viaduct field bar is Functional/Experimental pending comparison by the
+owner across wallpapers, scales and physical input. The other four profiles
+were not rewritten by this change.
