@@ -374,8 +374,9 @@ attempt supplied a ten-patch manifest to a fourteen-patch source revision and
 was rejected by provenance checks. The corrected rerun used two compatible
 fourteen-patch manifests and passed plan, install, locked-session protection,
 update, preference preservation, rollback, restore and active-release removal
-guards. The selected private release is `7f94dd3207b2-c747770a9fe4`; the
-previous `2c77e296c517-c747770a9fe4` remains available for rollback.
+guards. The selected private release is
+`3ec983cb94e8-c747770a9fe4`; the previous
+`7f94dd3207b2-c747770a9fe4` remains available for rollback.
 
 The staged payload's own launcher was exercised with the checkout fixtures:
 System Atlas passed native load, compact/expanded rendering and persistence;

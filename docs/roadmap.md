@@ -932,8 +932,8 @@ See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
       neither is promoted to the default experience.
 - [x] Repeat the clean install/update/rollback fixture with two manifests
       from revisions whose fourteen-patch series match exactly, then select
-      private release `7f94dd3207b2-c747770a9fe4` while preserving the previous
-      release as rollback.
+      private release `3ec983cb94e8-c747770a9fe4` while preserving the
+      previous release as rollback.
 
 See [ADR 0072](decisions/0072-desktop-capabilities-product-consolidation.md)
 and the [beta staging procedure](development/beta-stage.md).
