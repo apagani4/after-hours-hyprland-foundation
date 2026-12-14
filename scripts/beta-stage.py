@@ -58,7 +58,9 @@ def preflight(args):
     metadata = json.loads((build / "after-hours-manifest.json").read_text())
     exe = build / "noctalia"
     revision = command("git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}")
-    need(metadata["upstream"] == UPSTREAM and metadata["sha256"] == sha(exe), "Artifact does not match the recorded build")
+    need(metadata["upstream"] == UPSTREAM and metadata["after_hours"] == revision
+         and metadata["sha256"] == sha(exe),
+         "Artifact provenance does not match the selected After Hours revision")
     build_dirs = json.loads((build / "meson-info/meson-info.json").read_text())["directories"]
     source = Path(build_dirs["source"]).resolve(strict=True)
     need(Path(build_dirs["build"]).resolve() == build, "Artifact is outside its original build")
