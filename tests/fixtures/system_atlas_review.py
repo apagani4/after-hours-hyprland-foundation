@@ -6,7 +6,7 @@ import sys
 import time
 import tomllib
 
-from review import capture, check, inspect
+from review import capture, check, inspect, outputs
 from review_session import Session
 from spatial_review import until
 
@@ -16,6 +16,7 @@ def main():
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     os.environ["AFTER_HOURS_SEED_SYSTEM_ATLAS"] = "1"
+    outputs((1366, 768, 1, 0, 0, 0))
     session = Session(runtime)
     session.start("--theme", "paper", "--mode", "everyday")
     try:
