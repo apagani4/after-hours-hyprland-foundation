@@ -84,6 +84,8 @@ rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-o
 rg -q '^members = \["launcher", "workspaces", "after-hours/ambient-instrument:overview"\]$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
 rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
 rg -q '^background_opacity = 0\.14$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
+rg -q 'widget_order = \["viaduct_calendar", "after_hours_scene_0"\]' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'background_opacity = 0\.74' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'panel = "after-hours/ambient-instrument:media_ribbon"' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^id = "media_ribbon"$' "$plugin_dir/plugin.toml"
 test -s "$plugin_dir/media_ribbon.luau"

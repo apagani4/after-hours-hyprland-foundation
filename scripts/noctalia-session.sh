@@ -399,6 +399,7 @@ write_default_favorites() {
 generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width calendar_height
+    local scene_x scene_y scene_width
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local widget_default_width=280 widget_default_height=320
     local seed_widgets=0
@@ -472,13 +473,31 @@ generate_overlay() {
             # artwork room to breathe and leaves the dock/bar as the primary
             # navigation instruments. Native Settings remains authoritative
             # once the user has edited the widget list.
-            printf 'schema_version = 2\nwidget_order = ["viaduct_calendar"]\n\n'
+            if [[ "$behavior_mode" == ambient && "$calendar_width" -ge 1200 ]]; then
+                printf 'schema_version = 2\nwidget_order = ["viaduct_calendar", "after_hours_scene_0"]\n\n'
+            else
+                printf 'schema_version = 2\nwidget_order = ["viaduct_calendar"]\n\n'
+            fi
             printf '[desktop_widgets.widget.viaduct_calendar]\n'
             x=$((calendar_width / 5 + 36))
             y=$((calendar_height * 42 / 100))
             printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y" "$widget_default_width" "$widget_default_height"
             printf '[desktop_widgets.widget.viaduct_calendar.settings]\n'
-            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.90\nbackground_radius = 14.0\nbackground_padding = 12.0\nfont_family = "Fira Sans"\n\n'
+            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.74\nbackground_radius = 18.0\nbackground_padding = 13.0\nfont_family = "Fira Sans"\n\n'
+            if [[ "$behavior_mode" == ambient && "$calendar_width" -ge 1200 ]]; then
+                # On a sufficiently wide output the calendar anchors the left
+                # field and the real media composition occupies the open plane
+                # beside it. Narrow outputs keep the safe calendar-only seed;
+                # existing native Settings state is never rewritten.
+                scene_width=680
+                scene_x=$((x + widget_default_width / 2 + 40 + scene_width / 2))
+                scene_y=$((calendar_height * 31 / 100))
+                printf '[desktop_widgets.widget.after_hours_scene_0]\n'
+                printf 'type = "after-hours/ambient-instrument:scene"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = 250\nrotation = 0\n\n' \
+                    "$(toml_quote "$calendar_output")" "$scene_x" "$scene_y" "$scene_width"
+                printf '[desktop_widgets.widget.after_hours_scene_0.settings]\n'
+                printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\ncompact_mode = false\nbackground = false\n\n'
+            fi
         elif [[ "$seed_widgets" -eq 1 ]]; then
             printf 'schema_version = 2\n'
             printf 'widget_order = ['

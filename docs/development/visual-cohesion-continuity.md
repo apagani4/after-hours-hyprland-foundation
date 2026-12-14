@@ -97,6 +97,10 @@ The focused nested tests run with private Wayland, D-Bus and XDG state:
   workspaces and Overview share navigation, while a restrained translucent
   field lets the artwork remain present and native system groups retain their
   own surfaces. Guide and everyday routes remain discoverable.
+- Added a first-run Viaduct ambient field: a softened native calendar anchors
+  the left side, while the existing Ambient Instrument appears beside it only
+  in ambient mode, on sufficiently wide outputs and during real playback. The
+  narrow fallback remains calendar-only and existing Settings state wins.
 
 The personal compositor and personal applications were not used for input or
 mutation. Evidence was first generated under the working persistent review
@@ -124,3 +128,6 @@ authority.
 The Viaduct field bar is Functional/Experimental pending comparison by the
 owner across wallpapers, scales and physical input. The other four profiles
 were not rewritten by this change.
+The Viaduct ambient field is Functional/Experimental; it has been validated
+with synthetic MPRIS data in the nested compositor but remains pending owner
+review and a physical daily-player session.

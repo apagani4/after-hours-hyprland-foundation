@@ -898,6 +898,9 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Integrate Viaduct's launcher, workspaces and Overview into a restrained
       native field bar while preserving Guide, system controls and exclusive
       space.
+- [x] Add a first-run Viaduct ambient field that places the existing MPRIS
+      widget beside a softened calendar only in wide ambient sessions, with a
+      calendar-only narrow fallback and native Settings authority.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

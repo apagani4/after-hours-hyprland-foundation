@@ -20,7 +20,10 @@ def main():
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     session = Session(release)
-    session.start("--theme", "observatory", "--mode", "ambient")
+    # Viaduct's wide ambient seed is the composition under review: the
+    # calendar anchors the left field and Ambient Instrument occupies the
+    # adjacent plane only while a real MPRIS player is active.
+    session.start("--theme", "viaduct", "--mode", "ambient")
 
     def scene():
         inspect()
