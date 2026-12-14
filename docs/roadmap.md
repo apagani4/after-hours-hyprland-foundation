@@ -880,6 +880,8 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Compile and exercise the pinned Hyprbars controls only in the verified
       nested compositor; keep the ABI-sensitive third-party plugin out of the
       private release.
+- [x] Use the native workspace Focus Hint style to add focused-application
+      context without duplicating the dock or global window titles.
 - [ ] Obtain owner acceptance of the visual language and physical input;
       current classification remains Functional/Experimental.
 

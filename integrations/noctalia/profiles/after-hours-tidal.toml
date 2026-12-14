@@ -123,6 +123,13 @@ radius = 8
 widget_spacing = 6
 accordion = false
 
+[widget.workspaces]
+style = "focus_hint"
+show_labels = true
+show_icons = true
+focused_output_only = true
+change_color_on_hover = true
+
 [dock]
 enabled = true
 position = "left"

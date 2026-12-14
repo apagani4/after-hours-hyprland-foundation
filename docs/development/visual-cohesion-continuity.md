@@ -32,6 +32,9 @@ authority.
 - Removed stale first-run overlay definitions for the retired Atelier and Tidal
   desktop clocks. The overlay still adjusts only the authored media or
   visualizer studies that remain in each profile's widget order.
+- Enabled Noctalia's native workspace `focus_hint` style in all five profiles:
+  labels remain available, the focused app icon provides context when a
+  workspace is in use, and focus highlighting stays output-local.
 - Kept the verified seven-column grid while using the native two-dimensional
   box-fit path: Paper and Atelier seed at 280×320 on normal outputs and at
   260×298 below 620 logical pixels, with positions derived from the dock

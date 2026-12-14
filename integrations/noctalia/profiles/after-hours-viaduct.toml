@@ -126,6 +126,13 @@ radius = 7
 format = "%H:%M"
 tooltip_format = "%A, %d %B"
 
+[widget.workspaces]
+style = "focus_hint"
+show_labels = true
+show_icons = true
+focused_output_only = true
+change_color_on_hover = true
+
 [dock]
 enabled = true
 position = "bottom"

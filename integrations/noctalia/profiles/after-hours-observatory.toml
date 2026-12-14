@@ -153,6 +153,13 @@ accordion_direction = "start"
 accordion_delay_ms = 80
 accordion_duration = 180
 
+[widget.workspaces]
+style = "focus_hint"
+show_labels = true
+show_icons = true
+focused_output_only = true
+change_color_on_hover = true
+
 [dock]
 enabled = true
 position = "bottom"
