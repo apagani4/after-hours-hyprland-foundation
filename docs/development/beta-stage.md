@@ -16,7 +16,7 @@ set ah_state ~/.local/state
 if set -q XDG_STATE_HOME
     set ah_state "$XDG_STATE_HOME"
 end
-set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/everyday-release-v13"
+set ah_build "$ah_state/after-hours/runtime-development/noctalia-v5.6.0/build/desktop-capabilities-15-release"
 python3 scripts/after-hours.py install --build "$ah_build" --appearance viaduct
 python3 scripts/after-hours.py start
 ```
@@ -29,6 +29,11 @@ staged identity. `update` is an explicit alias. The lower-level `plan`,
 second persistence system. The wrapper resolves `beta-stage.py` from the
 checkout, so a build-directory name is only needed for the audited `--build`
 argument.
+
+The current local private selection is `d5ccfcc65932-2d2a2266f2c4` with
+`023892f1604f-2d2a2266f2c4` retained as `previous`. The selected session is
+stopped. The runtime binary is Noctalia v5.6.0 with the fixed fifteen-patch
+series; no personal-session runtime or login entry is changed by staging.
 
 After readiness, `start` returns to the Fish prompt. Closing Fish or its
 window leaves After Hours running. The staging command enables the opt-in

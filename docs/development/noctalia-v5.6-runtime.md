@@ -239,3 +239,21 @@ release is 023892f1604f-2d2a2266f2c4; its retained previous release is
 The official CachyOS Noctalia 5.6.0-2.1 extraction remains registered
 separately. The 15-patch release is a private experimental candidate and is
 not enabled at login.
+
+## Release follow-up · d5ccfcc
+
+The minimized-window panel refinement used Noctalia's existing plugin-panel
+`height = "content"` contract and did not change native runtime source. After
+commit `d5ccfcc65932d2e675ba43bce02cfd4c55474da0`, the audit helper replayed
+the pinned series and refreshed both the build companion manifest and its
+external audit copy. Both now identify that project revision, the same
+upstream commit, fifteen patch hashes, source-diff hash
+`a6adb2cea8bafbd93fac9f039d147852ae2116f8f94bdfd7c96d066c65df7787`, and
+the same runtime digest. The separate audit copy had previously retained
+revision f449f6a; it was corrected from the exact validated build manifest.
+
+The 207/207 native suite belongs to this unchanged runtime artifact and was
+not rerun for the plugin-only follow-up. The nested update/rollback fixture
+and the minimization fixture were rerun with the 15-patch artifact. The unified
+manager now selects `d5ccfcc65932-2d2a2266f2c4`, with
+`023892f1604f-2d2a2266f2c4` as previous. The profile remains stopped.

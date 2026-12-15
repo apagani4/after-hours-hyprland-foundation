@@ -461,5 +461,7 @@ runtime after the plugin manifest change. It captured one- and two-window
 states, checked exact restore, restore-all and stale-client cleanup. The single
 window panel visibly contracts to its content. This review used synthetic
 clients only. See the commit-specific evidence directory and the updated
-roadmap entry. The runtime binary is unchanged; the private profile remains
-stopped until the updated project revision is staged explicitly.
+roadmap entry. The runtime binary is unchanged. The unified manager staged and
+selected project revision `d5ccfcc65932d2e675ba43bce02cfd4c55474da0`; release
+`023892f1604f-2d2a2266f2c4` is its rollback target. The private profile remains
+stopped and no autostart was added.

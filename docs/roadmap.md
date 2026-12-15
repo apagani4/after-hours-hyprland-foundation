@@ -964,6 +964,9 @@ and the [beta staging procedure](development/beta-stage.md).
 - [x] Fit the minimized-window panel to its content using Noctalia's native
       content-height contract, cap long lists at 320 logical pixels, and
       recheck one/two-window states plus exact restore in the isolated review.
+- [x] Re-run isolated install/update/rollback on the revised source package
+      and select `d5ccfcc65932-2d2a2266f2c4`, retaining `023892f1604f-2d2a2266f2c4`
+      as the stopped private rollback.
 
 This checkpoint is documented in
 [beta-candidate progress](development/beta-candidate-progress.md).
