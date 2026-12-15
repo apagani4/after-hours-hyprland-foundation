@@ -506,7 +506,13 @@ needed because no C++ or patch source changed; the matching runtime suite is
 historically 207/207. The isolated compositor logs include expected missing
 host-service warnings for D-Bus/PipeWire and offline palette refresh; these
 are environment limits, not claims about physical hardware controls. No
-performance measurement was made.
+A follow-up sampled the Noctalia process alone three times for six seconds per
+state after a four-second warm-up (CLK_TCK=100): median CPU was 0.167% of one
+logical core idle, 0.167% with the spatial overview open and 0% after closing;
+median PSS was 152020, 154117 and 154030 KiB respectively. The post-close
+footprint remains about 2 MiB above idle, which is not enough evidence to call
+a leak. This short isolated sample is not a full-stack comparison or gaming
+benchmark; raw values are retained with the review evidence.
 
 The private profile was stopped before staging. The release manager selected
 `6dd9be3c9aec-2d2a2266f2c4`, built from source commit
