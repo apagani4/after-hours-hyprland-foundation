@@ -151,6 +151,9 @@ function render()
   local input = {
     row(tr("sensitivity"), tr("sensitivity_detail"),
       slider("mouse_sensitivity", -1, 1, 0.1, function(v) return string.format("%+.1f", v) end)),
+    row(tr("accel_profile"), tr("accel_profile_detail"),
+      select("mouse_accel_profile", { "adaptive", "flat" },
+        { tr("accel_adaptive"), tr("accel_flat") })),
     row(tr("focus"), tr("focus_detail"),
       select("focus_mode", { 0, 1, 2, 3 },
         { tr("focus_disabled"), tr("focus_follow"), tr("focus_detached"), tr("focus_separate") })),
@@ -160,6 +163,14 @@ function render()
     table.insert(input, row(tr("touchpad_scroll"), tr("touchpad_scroll_detail"),
       toggle("touchpad_natural_scroll")))
   end
+
+  local keyboard = {
+    row(tr("repeat_rate"), tr("repeat_rate_detail"),
+      slider("key_repeat_rate", 1, 60, 1, function(v) return tostring(math.floor(v + 0.5)) .. " / s" end)),
+    row(tr("repeat_delay"), tr("repeat_delay_detail"),
+      slider("key_repeat_delay", 100, 1000, 25,
+        function(v) return tostring(math.floor(v + 0.5)) .. " ms" end)),
+  }
 
   local windows = {
     row(tr("inner_gaps"), tr("inner_gaps_detail"),
@@ -179,6 +190,8 @@ function render()
     and (tr("draft_count") .. " · " .. tostring(pendingCount)) or tr("all_applied")
   local body = {
     section(tr("input_section"), tr("input_intro"), input),
+    ui.separator({ color = "outline_variant", spacing = 4 }),
+    section(tr("keyboard_section"), tr("keyboard_intro"), keyboard),
     ui.separator({ color = "outline_variant", spacing = 4 }),
     section(tr("windows_section"), tr("windows_intro"), windows),
   }

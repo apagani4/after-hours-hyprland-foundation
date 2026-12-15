@@ -192,15 +192,11 @@ type = "bluetooth"
 [[control_center.shortcuts]]
 type = "notification"
 [[control_center.shortcuts]]
-type = "nightlight"
-[[control_center.shortcuts]]
-type = "session"
-[[control_center.shortcuts]]
 type = "audio"
 [[control_center.shortcuts]]
 type = "media"
 [[control_center.shortcuts]]
-type = "clipboard"
+type = "after-hours/ambient-instrument:desktop_tools"
 
 [control_center.media]
 show_visualizer = false

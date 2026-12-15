@@ -32,15 +32,25 @@ def main():
 
     initial = call("status")
     baseline = initial["values"]
-    check(isinstance(baseline["gaps_inner"], int) and isinstance(baseline["natural_scroll"], bool),
+    check(isinstance(baseline["gaps_inner"], int) and isinstance(baseline["natural_scroll"], bool)
+          and baseline["mouse_accel_profile"] in ("adaptive", "flat")
+          and isinstance(baseline["key_repeat_rate"], int)
+          and isinstance(baseline["key_repeat_delay"], int),
           "Typed effective compositor values were not decoded")
     call("begin")
     next_gap = baseline["gaps_inner"] + 1 if baseline["gaps_inner"] < 40 else baseline["gaps_inner"] - 1
-    requested = {"gaps_inner": next_gap, "natural_scroll": not baseline["natural_scroll"]}
+    next_rate = baseline["key_repeat_rate"] + 1 if baseline["key_repeat_rate"] < 200 else baseline["key_repeat_rate"] - 1
+    next_delay = baseline["key_repeat_delay"] + 25 if baseline["key_repeat_delay"] <= 1975 else baseline["key_repeat_delay"] - 25
+    requested = {"gaps_inner": next_gap, "natural_scroll": not baseline["natural_scroll"],
+                 "mouse_accel_profile": "flat" if baseline["mouse_accel_profile"] == "adaptive" else "adaptive",
+                 "key_repeat_rate": next_rate, "key_repeat_delay": next_delay}
     call("apply", {"values": requested, "expected": baseline})
     current = call("status")
     check(current["values"]["gaps_inner"] == next_gap
-          and current["values"]["natural_scroll"] is (not baseline["natural_scroll"]),
+          and current["values"]["natural_scroll"] is (not baseline["natural_scroll"])
+          and current["values"]["mouse_accel_profile"] == requested["mouse_accel_profile"]
+          and current["values"]["key_repeat_rate"] == next_rate
+          and current["values"]["key_repeat_delay"] == next_delay,
           "Apply did not update both typed preferences")
     check(current["saved"] == requested, "Applied choices were not persisted in the private profile")
 
@@ -49,6 +59,8 @@ def main():
     check("changed outside this panel" in stale, "Stale Apply token was not rejected")
     unchanged = call("status")
     check(unchanged["values"]["gaps_inner"] == next_gap, "A stale Apply changed the compositor")
+    call("apply", {"values": {"mouse_accel_profile": "custom"},
+                    "expected": {"mouse_accel_profile": requested["mouse_accel_profile"]}}, fail=True)
 
     # A later writer owns its value: session restore must return only the
     # settings that still equal this session's own last applied value.

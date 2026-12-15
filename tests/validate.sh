@@ -10,7 +10,7 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
-rg -q '^version = "0\.7\.0"$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.9\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "background"[[:space:]]*$' "$plugin_dir/plugin.toml"
@@ -37,8 +37,19 @@ rg -q '^entry = "guide\.luau"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "spatial_overview"$' "$plugin_dir/plugin.toml"
 rg -q '^entry = "spatial_overview\.luau"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "guide_panel"$' "$plugin_dir/plugin.toml"
+rg -q '^id = "desktop_tools_panel"$' "$plugin_dir/plugin.toml"
 test -s "$plugin_dir/guide.luau"
 test -s "$plugin_dir/guide_panel.luau"
+test -s "$plugin_dir/desktop_compositions.luau"
+test -s "$plugin_dir/desktop_tools.luau"
+test -s "$plugin_dir/desktop_tools_panel.luau"
+rg -q 'desktop_widgets\.widget_order' "$plugin_dir/desktop_compositions.luau"
+rg -q 'config-set' "$plugin_dir/desktop_compositions.luau"
+rg -q 'validateComposition' "$plugin_dir/desktop_compositions.luau"
+rg -q 'desktop-composition-transaction.json' "$plugin_dir/desktop_compositions.luau"
+rg -q 'affected_one' "$plugin_dir/translations/en.json"
+rg -q 'copyToClipboard' "$plugin_dir/desktop_compositions.luau"
+rg -q 'desktop_compositions' "$plugin_dir/desktop_tools_panel.luau"
 test -s "$plugin_dir/spatial_overview.luau"
 test -s "$plugin_dir/workspace-model.luau"
 if command -v lua >/dev/null; then
@@ -75,12 +86,47 @@ for profile in \
   rg -q 'after-hours/ambient-instrument:guide' "$profile"
   rg -q '^type = "audio"$' "$profile"
   rg -q '^type = "media"$' "$profile"
-  rg -q '^type = "clipboard"$' "$profile"
+  rg -F -q 'type = "after-hours/ambient-instrument:desktop_tools"' "$profile"
   if rg -q '(^|[ ,])"theme_picker"([ ,]|$)' "$profile"; then
     printf 'Unqualified Noctalia plugin widget in %s.\n' "$profile" >&2
     exit 1
   fi
 done
+
+python3 - "$repo_dir" <<'PY'
+from pathlib import Path
+import json, re, sys, tomllib
+root = Path(sys.argv[1])
+expected = ["wifi", "bluetooth", "notification", "audio", "media",
+            "after-hours/ambient-instrument:desktop_tools"]
+for name in ("atelier", "observatory", "paper", "tidal", "viaduct"):
+    path = root / "integrations/noctalia/profiles" / f"after-hours-{name}.toml"
+    with path.open("rb") as stream:
+        profile = tomllib.load(stream)
+    actual = [item["type"] for item in profile["control_center"]["shortcuts"]]
+    if actual != expected or len(actual) > 6:
+        raise SystemExit(f"Invalid Control Center shortcut set in {path.name}: {actual}")
+plugin = tomllib.loads((root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text())
+entries = {item["id"]: item for item in plugin.get("panel", [])}
+if entries.get("desktop_compositions", {}).get("entry") != "desktop_compositions.luau":
+    raise SystemExit("Desktop composition panel is not registered")
+if not any(item.get("id") == "desktop_tools" for item in plugin.get("shortcut", [])):
+    raise SystemExit("After Hours Control Center shortcut is not registered")
+ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar_widget", "panel")
+       for entry in plugin.get(kind, [])]
+if len(ids) != len(set(ids)):
+    raise SystemExit(f"Plugin entry IDs must be unique across entry kinds: {ids}")
+composition_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_compositions.luau").read_text()
+composition_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', composition_source))
+composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambient_tip",
+                         "system", "system_tip", "clock", "calendar", "ambient"})
+for locale in ("en", "es"):
+    catalog = json.loads((root / "integrations/noctalia/plugins/ambient-instrument/translations" / f"{locale}.json").read_text())
+    missing = sorted(f"compositions.{key}" for key in composition_keys
+                     if f"compositions.{key}" not in catalog)
+    if missing:
+        raise SystemExit(f"Missing {locale} desktop-composition translations: {missing}")
+PY
 
 rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^members = \["launcher", "workspaces", "after-hours/ambient-instrument:overview"\]$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"

@@ -970,3 +970,29 @@ and the [beta staging procedure](development/beta-stage.md).
 
 This checkpoint is documented in
 [beta-candidate progress](development/beta-candidate-progress.md).
+
+## Desktop experience and composition
+
+- [x] Add reusable Minimal, Everyday, Ambient and System widget layouts,
+      preserving Noctalia's editor and Settings as the placement authority.
+- [x] Add an explicit Draft/Apply/Discard flow, Undo, interruption recovery,
+      bounded saved layouts and validated clipboard import plus JSON export,
+      without changing widget settings, order, favorites or appearance choices.
+- [x] Route an After Hours Tools tile from the native Control Center to the
+      widget editor, compositions, Displays, compositor preferences, STUDIO,
+      Guide and native Settings across all five appearances.
+- [x] Extend the existing typed compositor-preferences panel with pointer
+      acceleration and keyboard repeat rate/delay, including Apply, persistence,
+      baseline reset and preservation of later external changes.
+- [x] Validate the routes and composition transaction with virtual pointer
+      interaction in isolated Hyprland at 1366×768; validate preference values
+      against Hyprland and persistence across a Noctalia restart.
+- [ ] Obtain owner acceptance through physical everyday use; the new surfaces
+      remain Functional/Experimental.
+
+The composition manager only touches recognized clock, calendar, Ambient
+Instrument and System Atlas instances. It changes visibility and placement,
+not widget creation, per-widget settings, order or output assignment. The
+saved library is bounded to eight schema-versioned layouts and maps normalized
+coordinates by sorted output role. Its journal provides conditional recovery,
+not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-reusable-widget-compositions.md).

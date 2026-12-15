@@ -20,7 +20,10 @@ ranges, applies only the supported `hl.config` properties in the current
 isolated compositor, stores a private snapshot and journal, and restores only
 values that still match After Hours' last applied value. It rejects stale
 expectations and preserves subsequent external edits. It does not evaluate
-arbitrary Lua or write the user's main Hyprland config.
+arbitrary Lua or write the user's main Hyprland config. The graphical set now
+also includes the libinput pointer-acceleration profile and keyboard repeat
+rate/delay. Their typed options remain in the existing private preference
+document and use the same Apply, restart persistence and baseline Reset path.
 
 Keep System Atlas as one plugin and retain its original combined widget. Add
 five independently placeable modules that read Noctalia's native monitor API.
@@ -61,6 +64,13 @@ input, and checks configuration persistence. Hyprbars is compiled against the
 installed Hyprland 0.57.2 headers and its pointer actions are tested on two
 synthetic clients only. Full runtime build and release staging evidence is
 recorded in `docs/development/beta-candidate-progress.md`.
+
+Noctalia rejects duplicate plugin entry IDs across entry kinds. The desktop
+tools shortcut therefore keeps the ID `desktop_tools`, while its panel uses
+`desktop_tools_panel`; the first live run exposed this registry rule because
+the plugin and its existing widgets were ignored. The manifest now has a
+static uniqueness check and the nested UI test opens the tile from the native
+Control Center.
 
 To roll back, restore the previous private release with the unified release
 manager. The preferences panel can reset its journaled options; the System

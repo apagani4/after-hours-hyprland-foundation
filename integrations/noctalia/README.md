@@ -147,9 +147,36 @@ After Hours field guide, a small route map for real everyday actions: launcher,
 terminal, files, browser, workspaces, close-window, audio, notifications,
 clipboard, Settings and STUDIO. The guide uses fixed reviewed argument lists
 and Noctalia's own panels; it is not a second command runner or preference
-store. Profiles additionally seed native Control Center shortcuts for audio,
-media and clipboard. The guide reports the current compositor, bar, dock,
-theme mode and clipboard availability, and keeps the keyboard route visible.
+store. Profiles seed native Control Center shortcuts for Wi-Fi, Bluetooth,
+notifications, audio, media and one After Hours `Tools` shortcut. That shortcut
+opens a small route list for the native widget editor, reusable widget
+compositions, Displays, this session's compositor preferences, STUDIO, Guide
+and full Noctalia Settings. The native Control Center remains responsible for
+network, audio, notification and media controls; the Tools panel is a route
+into existing surfaces, not another settings store. The guide reports the
+current compositor, bar, dock, theme mode and clipboard availability, and keeps
+the keyboard route visible.
+
+`Widget compositions` is distinct from STUDIO's palette, wallpaper and
+bar/dock appearance choices. It applies four reusable widget arrangements or
+user-saved layouts through Noctalia's native `config-set` boundary. It only
+changes `enabled`, `cx`, `cy` and placement dimensions for the clock, calendar,
+Ambient Instrument and System Atlas entries it recognizes. It does not add
+widgets or change their order, per-widget settings, favorites, bar modules or
+behavior preferences; use Noctalia's widget editor to add and place widgets.
+Draft selection is separate from Apply. The transaction record allows Undo and
+recovers an interrupted write only where current values still match the
+After Hours target, preserving later external edits. User layouts are stored
+in the plugin's private data directory as bounded, versioned JSON; import is
+explicitly from clipboard and rejects unknown widget types and malformed data.
+Output positions are normalized against sorted output roles, not saved
+connector names, so a saved layout can adapt to a different display set.
+
+The `Windows and input` panel also exposes pointer acceleration profile,
+keyboard repeat rate and delay. These use the same allowlisted, session-scoped
+compositor preference helper as pointer focus, spacing and window effects.
+Reset returns to the session baseline. No option is written to the user's main
+Hyprland configuration.
 
 Application integration remains deliberately scoped: the session helper can
 generate a temporary GTK/Kitty appearance profile, while Qt applications and

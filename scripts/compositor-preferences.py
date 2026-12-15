@@ -18,8 +18,11 @@ import sys
 # Only these options can cross the helper boundary. UI input is data, never Lua.
 OPTIONS = {
     "mouse_sensitivity": ("input:sensitivity", "float", -1.0, 1.0),
+    "mouse_accel_profile": ("input:accel_profile", "enum", {"adaptive", "flat"}, None),
     "natural_scroll": ("input:natural_scroll", "bool", None, None),
     "focus_mode": ("input:follow_mouse", "int", 0, 3),
+    "key_repeat_rate": ("input:repeat_rate", "int", 1, 200),
+    "key_repeat_delay": ("input:repeat_delay", "int", 100, 2000),
     "touchpad_natural_scroll": ("input:touchpad:natural_scroll", "bool", None, None),
     "gaps_inner": ("general:gaps_in", "css", 0, 40),
     "gaps_outer": ("general:gaps_out", "css", 0, 48),
@@ -112,9 +115,15 @@ def raw_option(instance: str, key: str) -> dict:
 
 def decode_value(key: str, item: dict):
     kind = OPTIONS[key][1]
-    field = {"float": "float", "int": "int", "bool": "bool", "css": "css"}[kind]
+    field = {"float": "float", "int": "int", "bool": "bool", "css": "css",
+             "enum": "str"}[kind]
     value = item.get(field)
     require(value is not None, f"No effective value for {OPTIONS[key][0]}")
+    if kind == "enum" and value == "[[EMPTY]]":
+        # Hyprland reports the unset libinput default with this sentinel. Its
+        # effective profile is adaptive; persist that explicit equivalent if
+        # the user later changes and restores this setting.
+        return "adaptive"
     if kind == "css":
         try:
             values = [int(x) for x in str(value).split()]
@@ -147,6 +156,9 @@ def config_value(key: str, value):
     elif kind == "int":
         require(type(value) is int and low <= value <= high,
                 f"{key} is outside its supported range")
+    elif kind == "enum":
+        require(type(value) is str and value in low,
+                f"{key} is not a supported choice")
     elif kind == "css":
         if type(value) is int:
             require(low <= value <= high, f"{key} is outside its supported range")
@@ -225,6 +237,8 @@ def lua_literal(key: str, value) -> str:
         return "{ " + ", ".join(f"{name} = {number}" for name, number in zip(names, value)) + " }"
     if kind == "bool":
         return "true" if value else "false"
+    if kind == "enum":
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return str(value)
 
 

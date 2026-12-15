@@ -465,3 +465,50 @@ roadmap entry. The runtime binary is unchanged. The unified manager staged and
 selected project revision `d5ccfcc65932d2e675ba43bce02cfd4c55474da0`; release
 `023892f1604f-2d2a2266f2c4` is its rollback target. The private profile remains
 stopped and no autostart was added.
+
+## Desktop experience and composition · 2026-12-15
+
+This work began at project HEAD `f9e79044a6ee15f38632afad1755fb2f5bf1946e`.
+It adds a Control Center route to reusable desktop-widget compositions and
+extends the existing reversible compositor-preferences panel. The runtime
+source and fifteen-patch native series did not change; the already audited
+Noctalia v5.6.0 release artifact was reused without recompilation.
+
+The five distributable appearances now provide six native Control Center
+shortcuts: Wi-Fi, Bluetooth, notifications, audio, media and one After Hours
+Tools route. Tools links to the existing widget editor, desktop compositions,
+Displays, compositor preferences, STUDIO, Guide and native Settings. Native
+Noctalia still owns its respective control and preference services.
+
+Desktop compositions provides four built-in widget layouts and an eight-entry
+private JSON library. The isolated UI run opened both routes with pointer
+input, applied and undid a widget arrangement, preserved favorites and widget
+settings/order, imported a valid normalized layout, rejected invalid clipboard
+data, persisted the library across restart, and recovered a controlled
+interrupted journal while preserving a later external edit. This verifies
+conditional recovery; it does not claim atomic multi-key writes. The final
+import capture waits for the UI frame and shows the imported one-widget Draft.
+That review exposed a missing close-label translation, now fixed in English
+and Spanish with a static key-coverage check.
+
+Compositor preferences now include an adaptive/flat pointer-acceleration
+selector and keyboard repeat rate/delay. Isolated pointer Apply changed the
+actual Hyprland options, the values persisted across Noctalia restart, and
+Reset returned to the session baseline. A helper fixture also checked typed
+validation, stale apply rejection and preservation of an external compositor
+edit.
+
+Validation: `tests/validate.sh`, Python bytecode compilation, the typed helper
+fixture, and both pointer-driven nested UI fixtures passed. Visual review used
+Paper at 1366×768, scale 1, with the Noctalia v5.6.0 artifact carrying the
+audited fifteen-patch series. No runtime rebuild or native-suite rerun was
+needed because no C++ or patch source changed; the matching runtime suite is
+historically 207/207. The isolated compositor logs include expected missing
+host-service warnings for D-Bus/PipeWire and offline palette refresh; these
+are environment limits, not claims about physical hardware controls. No
+performance measurement was made.
+
+The private profile was stopped before staging. Final source commit, selected
+release identity, rollback identity and persistent evidence index are recorded
+after the release-manager handoff. No personal session received input or IPC;
+no autostart or administrative package changes were made.
