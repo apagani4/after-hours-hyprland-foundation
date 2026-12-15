@@ -51,8 +51,9 @@ local function meter(label, value, detail, color)
   local progress = clamp(value)
   return ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
     ui.row({ align = "center", justify = "space_between" }, {
-      ui.label({ text = label, fontSize = 11, color = "on_surface_variant" }),
-      ui.label({ text = detail or percent(value), fontSize = 11, fontWeight = "medium", color = "on_surface" }),
+      ui.label({ text = label, fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
+      ui.label({ text = detail or percent(value), fontSize = 11, fontWeight = "medium",
+        color = "on_surface", maxLines = 1 }),
     }),
     ui.progress({ progress = progress / 100, fill = color or "primary", track = "outline_variant/0.44",
       radius = 3, height = 5 }),
@@ -75,49 +76,39 @@ local function graph()
 end
 
 local function optionalRows(stats, showGpu, showStorage, showNetwork)
-  local rows = {}
+  local details = {}
   local cpuTemp = number(stats.cpu and stats.cpu.tempC)
   if cpuTemp ~= nil then
-    table.insert(rows, ui.row({ gap = 6, align = "center" }, {
-      ui.glyph({ name = "temperature", size = 14, color = "tertiary" }),
-      ui.label({ text = noctalia.tr("atlas.cpu_temperature"), fontSize = 10, color = "on_surface_variant" }),
-      ui.label({ text = string.format("%.0f°C", cpuTemp), fontSize = 11, fontWeight = "medium" }),
-    }))
+    table.insert(details, noctalia.tr("atlas.cpu_temperature") .. " " .. string.format("%.0f°C", cpuTemp))
   end
 
   if showGpu and stats.gpu then
     local gpuUse = number(stats.gpu.usagePercent)
     local gpuTemp = number(stats.gpu.tempC)
     if gpuUse ~= nil then
-      table.insert(rows, meter("GPU", gpuUse, percent(gpuUse), "secondary"))
+      table.insert(details, noctalia.tr("atlas.gpu") .. " " .. percent(gpuUse))
     elseif gpuTemp ~= nil then
-      table.insert(rows, ui.row({ gap = 6, align = "center" }, {
-        ui.glyph({ name = "temperature", size = 14, color = "secondary" }),
-        ui.label({ text = noctalia.tr("atlas.gpu_temperature"), fontSize = 10, color = "on_surface_variant" }),
-        ui.label({ text = string.format("%.0f°C", gpuTemp), fontSize = 11, fontWeight = "medium" }),
-      }))
+      table.insert(details, noctalia.tr("atlas.gpu_temperature") .. " " .. string.format("%.0f°C", gpuTemp))
     end
   end
 
   if showStorage then
     local disk = noctalia.diskStats("/")
     if disk then
-      table.insert(rows, meter("Storage", disk.usagePercent,
-        string.format("%.0f%% · %s free", disk.usagePercent, megabytes(disk.freeBytes / (1024 * 1024))), "tertiary"))
+      table.insert(details, noctalia.tr("atlas.storage") .. " " ..
+        string.format("%.0f%% · %s %s", disk.usagePercent,
+          megabytes(disk.freeBytes / (1024 * 1024)), noctalia.tr("atlas.free")))
     end
   end
 
   if showNetwork and stats.net then
     local rx = bytesPerSecond(stats.net.rxBytesPerSec)
     local tx = bytesPerSecond(stats.net.txBytesPerSec)
-    table.insert(rows, ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
-      ui.row({ align = "center", justify = "space_between" }, {
-        ui.label({ text = "Network", fontSize = 11, color = "on_surface_variant" }),
-        ui.label({ text = "↓ " .. rx .. "  ↑ " .. tx, fontSize = 11, fontWeight = "medium", color = "on_surface" }),
-      }),
-    }))
+    table.insert(details, noctalia.tr("atlas.network") .. " ↓ " .. rx .. " ↑ " .. tx)
   end
-  return rows
+  if #details == 0 then return {} end
+  return { ui.label({ text = table.concat(details, " · "), fontSize = 10,
+    color = "on_surface_variant", maxWidth = 380, maxLines = 2 }) }
 end
 
 local function unavailable()
@@ -160,13 +151,16 @@ function update()
 
   if density == "compact" then
     desktopWidget.setVisible(true)
-    desktopWidget.render(ui.row({ gap = 12, padding = 10, align = "center", fill = "surface_container/0.55", radius = 14 }, {
+    -- Let the native desktop-widget wrapper own its configurable material,
+    -- padding and radius. Drawing another filled box here creates nested
+    -- surfaces and makes the combined widget look heavier than the modules.
+    desktopWidget.render(ui.row({ gap = 12, align = "center" }, {
       ring("CPU", cpu, cpuDetail, "primary"),
       ring("RAM", ram, percent(ram), "secondary"),
       ui.column({ gap = 5, flexGrow = 1, align = "stretch" }, {
         ui.row({ gap = 6, align = "center", justify = "space_between" }, {
-          ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12, fontWeight = "medium", flexGrow = 1 }),
-          ui.label({ text = "· " .. ramDetail, fontSize = 10, color = "on_surface_variant", maxWidth = 180, maxLines = 1 }),
+        ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12, fontWeight = "medium", flexGrow = 1, maxLines = 1 }),
+        ui.label({ text = "· " .. ramDetail, fontSize = 10, color = "on_surface_variant", maxWidth = 180, maxLines = 1 }),
         }),
         graph(),
       }),
@@ -186,13 +180,17 @@ function update()
       meter("CPU", cpu, cpuDetail, "primary"),
       meter("RAM", ram, ramDetail, "secondary"),
     }),
-    graph(),
   }
   if #extras > 0 then
-    table.insert(body, ui.row({ gap = 12, align = "start" }, extras))
+    -- Detail modules can have very different intrinsic widths (notably a
+    -- network row with two live rates). Stacking prevents the row from
+    -- exceeding a normal desktop-widget tile and being clipped at both ends.
+    for _, extra in ipairs(extras) do table.insert(body, extra) end
+  else
+    table.insert(body, graph())
   end
   desktopWidget.setVisible(true)
-  desktopWidget.render(ui.column({ gap = 9, padding = 12, align = "stretch", fill = "surface_container/0.55", radius = 16 }, body))
+  desktopWidget.render(ui.column({ gap = 9, align = "stretch" }, body))
 end
 
 function onConfigChanged()

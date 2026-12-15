@@ -45,3 +45,9 @@ The build procedure and dependency/license boundary are recorded in
 [`patches/hyprbars/README.md`](../../patches/hyprbars/README.md). To roll back,
 unload Hyprbars in the nested compositor and omit the adapter configuration;
 no installed runtime or personal compositor files are changed.
+
+The same real-pointer fixture was rerun against the current 15-patch private
+release runtime. It passed titlebar hover, the delayed focus-race action,
+maximize/restore, minimize/recovery and exact close. The tested plugin remains
+the pinned ABI-specific .so in the user's development tree; it is not copied
+into or loaded by the normal private beta release.

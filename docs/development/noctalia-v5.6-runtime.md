@@ -211,3 +211,28 @@ the existing XDG popup, switcher tiles and one-shot capture service. The
 window membership and capture contract are documented in
 [ADR 0041](../decisions/0041-dock-window-gallery.md). The previous runtime
 can be re-registered with `runtime-experimental` after closing the alpha.
+
+## Audited 15-patch release · 2026-12-15
+
+The current release build is desktop-capabilities-15-release, audited from
+upstream commit a5444b9a2c2bc7c1aed5c59298a268e45de14055 and all patches
+0001–0015. The release executable SHA-256 is
+2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1, ELF
+BuildID cd90f59a226ee7b3ebf23b6482f055b57735e36b. Source-diff hash is
+a6adb2cea8bafbd93fac9f039d147852ae2116f8f94bdfd7c96d066c65df7787.
+Meson 1.12.1, Ninja 1.13.2 and CMake 4.5.1 ran in the user-owned tool
+environment with release build, tests enabled, native optimizations disabled,
+jemalloc automatic and wrap downloads disabled. The staged nlohmann-json
+3.12.0 and STB headers are recorded in the manifest. The complete native
+suite passed 207/207 with the matching source assets.
+
+The build helper now writes after-hours-manifest.json into the exact build
+directory consumed by scripts/after-hours.py stage, in addition to the
+external audit copy. This closes the previous provenance handoff failure;
+the release manager does not need a manually copied or reconstructed
+manifest. After the final After Hours commit, rerun audit to update the
+manifest's After Hours revision before staging.
+
+The official CachyOS Noctalia 5.6.0-2.1 extraction remains registered
+separately. The 15-patch release is a private experimental candidate and is
+not enabled at login.

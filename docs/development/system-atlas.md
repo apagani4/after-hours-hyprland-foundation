@@ -31,3 +31,20 @@ composition and utility during a real session.
 The combined entry remains useful for users who prefer one compact-to-expanded
 widget. The five individual modules are each editable and positionable through
 the existing native editor; they do not add a competing layout store.
+
+### Tile fit and optional detail refinement
+
+The independent graphics widget uses a compact vertical hierarchy (load,
+progress, VRAM and temperature) sized for the native 210×100 tile. Its GPU
+request remains per-entry and asynchronous; evidence waits for the first
+sample, while systems without readings retain an explicit unavailable state.
+No values are synthesized.
+
+The combined widget leaves material, padding and radius to Noctalia's native
+desktop-widget wrapper, avoiding a second nested surface. When optional
+details are enabled, they use a bounded, two-line summary rather than a row
+whose CPU-temperature, storage and network children overflow a normal widget
+width. In the 1366×768 isolated review, both GPU readings and the combined
+detail state rendered without clipping. A log assertion now catches Luau
+errors after live setting changes, not only manifest/initial-load errors.
+These corrections are Functional pending owner visual acceptance.

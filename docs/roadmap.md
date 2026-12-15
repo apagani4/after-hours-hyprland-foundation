@@ -944,3 +944,22 @@ See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
 
 See [ADR 0072](decisions/0072-desktop-capabilities-product-consolidation.md)
 and the [beta staging procedure](development/beta-stage.md).
+
+### Follow-up: 15-patch private release and desktop widget validation
+
+- [x] Re-audit and run the complete v5.6 runtime release suite (207/207)
+      with the pinned fifteen-patch series and persist its build manifest
+      beside the staged artifact.
+- [x] Exercise compositor preferences through pointer Apply, restart
+      persistence, baseline restore and profile cleanup in nested Hyprland.
+- [x] Verify all five System Atlas modules through the native picker and
+      editor; fix GPU tile overflow, redundant combined-widget material,
+      expanded detail clipping and a real Luau regression.
+- [x] Re-run Hyprbars pointer actions and focus-race protection using two
+      synthetic clients and the current private release runtime.
+- [ ] Run the final source revision through the unified install/update/rollback
+      fixture and select it as the stopped private candidate; owner daily and
+      artistic acceptance remain separate.
+
+This checkpoint is documented in
+[beta-candidate progress](development/beta-candidate-progress.md).

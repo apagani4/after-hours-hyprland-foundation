@@ -54,12 +54,17 @@ def main():
                   "Module was assigned to an unexpected output")
         check(settings["desktop_widgets"]["widget_order"] == list(expected),
               "Native widget order did not retain the modular entries")
-        time.sleep(2.2)
+        # GPU sampling is intentionally asynchronous and opt-in. Allow its
+        # first native sample to settle before the evidence capture; systems
+        # without an available sensor still exercise the truthful fallback.
+        time.sleep(6.2)
         check(modules.status()["barVisible"], "Noctalia did not expose a live bar")
         log = (modules.state / "noctalia.log").read_text()
         check("system-atlas" in log, "System Atlas did not appear in the runtime log")
         check("Failed to compile" not in log and "Unknown desktop widget" not in log,
               "One or more System Atlas entries failed to compile or register")
+        check("unknown setting" not in log.lower(),
+              "The active profile contains an unsupported desktop-widget setting")
         capture(evidence / "01-system-atlas-modules.png")
         open_editor(modules)
         time.sleep(.45)
@@ -71,6 +76,16 @@ def main():
         keys.click()
         time.sleep(.25)
         capture(evidence / "03-system-atlas-widget-picker.png")
+        # The picker is a bounded scrollable native Select. System Atlas labels
+        # sort after several built-in widget types, so inspect its end rather
+        # than treating the first viewport as the complete catalog.
+        keys.key(107)  # End
+        time.sleep(.3)
+        capture(evidence / "04-system-atlas-widget-picker-end.png")
+        for _ in range(8):
+            keys.key(103)  # Up, from the final built-in type to System Atlas.
+        time.sleep(.25)
+        capture(evidence / "05-system-atlas-widget-picker-modules.png")
         keys.key(1)  # Dismiss the Select popup; the editor itself remains open.
         time.sleep(.12)
         keys.move(1125, 95)
@@ -103,12 +118,15 @@ def main():
         until(lambda: tomllib.loads(composite.settings.read_text())["desktop_widgets"]["widget"]
               ["after_hours_system_atlas"]["settings"]["density"] == "expanded",
               "Composite System Atlas density did not persist")
-        time.sleep(1.0)
+        time.sleep(1.4)
         capture(evidence / "05-system-atlas-composite-expanded.png")
         composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_network", "true")
         composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_storage", "true")
-        time.sleep(1.0)
+        time.sleep(1.4)
         capture(evidence / "06-system-atlas-composite-details.png")
+        composite_log = (composite.state / "noctalia.log").read_text()
+        check("plugin after-hours/system-atlas:atlas: call to 'chunk' failed" not in composite_log,
+              "System Atlas composite raised a Luau runtime error after a settings change")
         print("PASS System Atlas composite, compact/expanded modes and live native-settings updates")
     finally:
         composite.stop()

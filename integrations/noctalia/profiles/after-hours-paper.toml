@@ -183,7 +183,6 @@ background_color = "surface"
 background_opacity = 0.74
 background_radius = 14.0
 background_padding = 13.0
-color = "on_surface"
 font_family = "Fira Sans"
 
 [control_center]

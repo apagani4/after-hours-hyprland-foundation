@@ -154,3 +154,22 @@ light surfaces and physical playback. The latest refinement aligns the media
 and calendar axes and keeps the open text legible without restoring a full
 outer card. The ambient first-run calendar now uses the compact seed as well;
 existing native widget state remains untouched.
+
+## Continuation · compositor controls and modular system widgets · 2026-12-15
+
+Current code and captures were reviewed against the 15-patch Noctalia v5.6
+release runtime. The compositor preferences panel passed isolated pointer
+Draft/Apply, exact option readback, runtime restart persistence and baseline
+reset. System Atlas's five individual widget entries and combined compact /
+expanded forms passed the native editor test. Visual review found and fixed
+the GPU module overflowing a 210×100 tile, redundant nested material on the
+combined widget, and the combined detail row exceeding its tile. A live
+settings update also exposed a missing helper reference that had escaped the
+earlier persistence-only assertion; the runtime fixture now rejects this
+class of Luau error. The Paper calendar's stale color option was removed
+after native logs identified it as unsupported.
+
+Hyprbars again passed a real pointer path in the nested compositor against
+synthetic clients and the exact 15-patch runtime. The plugin remains optional
+and Experimental. Release manifest handoff is fixed and is being verified
+through the unified manager's clean stage/update/rollback fixture.

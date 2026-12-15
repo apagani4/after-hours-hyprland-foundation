@@ -387,3 +387,47 @@ distributable payload.
 Quality classification: release manager Functional; System Atlas Functional;
 Hyprbars controls Experimental. Owner physical interaction, daily visual
 acceptance and personal-session Hyprbars approval remain open.
+
+## Desktop preferences and modular widgets · 2026-12-15
+
+This checkpoint verifies the audited Noctalia v5.6 release with patches
+0001–0015, SHA-256
+2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1, against
+the private nested compositor. The source revision at the start was f449f6a;
+follow-up source and review-fixture changes are committed after this
+checkpoint. The full Meson suite remains 207/207 from the matching release
+build.
+
+The compositor-preferences panel now has a completed pointer path in the
+isolated compositor: open, toggle Draft, Apply the exact Hyprland option,
+close, restart Noctalia, confirm persistence, restore the session baseline,
+and verify removal of the profile override. Four full-resolution screenshots
+are under after-hours/previews/desktop-preferences-modular-widgets/iteration-compositor-ui-final/.
+
+System Atlas registration and native-picker selection passed for five
+independent entries and the combined widget. The test scrolls to the actual
+translated labels and completes the native widget editor without changing its
+saved layout. GPU sampling was allowed to settle; this host returned real
+usage, VRAM and temperature readings. The GPU module was refit to the
+210×100 tile, and the combined widget now uses one native material and a
+bounded detail summary. Removing an unsupported color setting from the
+Paper calendar profile also eliminated its repeated native validation warning.
+The fixture now fails if a plugin Luau error appears after a settings update;
+this caught and drove a real regression fix during visual inspection.
+
+The pinned Hyprbars plugin passed another real virtual-pointer run against
+two synthetic windows using this release runtime. It validated hover,
+owner-bound maximize/restore, recoverable minimize, and exact close while
+the other client remained intact after a forced focus change. The optional
+plugin is still not bundled into the normal release.
+
+The release helper now writes the audit manifest beside the exact build
+artifact consumed by the unified manager. The 15-patch candidate stages
+without manually copying provenance. The previous installed release remains
+the rollback target; the final source revision's install, status and rollback
+fixture results are recorded below after the final audit/stage run.
+
+Evidence is persistent under
+$XDG_STATE_HOME/after-hours/previews/desktop-preferences-modular-widgets/.
+All interaction tests used the nested Wayland/Hyprland session with isolated
+IPC, D-Bus and XDG state. No personal session input or mutation was used.
