@@ -30,10 +30,11 @@ second persistence system. The wrapper resolves `beta-stage.py` from the
 checkout, so a build-directory name is only needed for the audited `--build`
 argument.
 
-The current local private selection is `75d28a21d533-2d2a2266f2c4` with
-`302e4c6e7915-2d2a2266f2c4` retained as `previous`. The selected session is
-stopped. The runtime binary is Noctalia v5.6.0 with the fixed fifteen-patch
-series; no personal-session runtime or login entry is changed by staging.
+The mutable `current` and `previous` selections are reported by
+`python3 scripts/after-hours.py status`; do not infer them from this procedure
+or a historical report. The current candidate uses Noctalia v5.6.0 with the
+fixed fifteen-patch series. Staging never changes the personal-session runtime
+or adds a login entry.
 
 After readiness, `start` returns to the Fish prompt. Closing Fish or its
 window leaves After Hours running. The staging command enables the opt-in
