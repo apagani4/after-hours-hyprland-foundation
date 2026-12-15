@@ -620,3 +620,33 @@ portability remains unverified outside CachyOS x86-64 / Hyprland 0.57.2;
 Fastfetch is now less CachyOS-specific, but that is not full portability.
 Physical touchpad behavior, owner acceptance and project-wide licensing remain
 open.
+
+### Daily composition completion and distribution checkpoint · 2026-12-15
+
+The native widget path is now demonstrated end to end rather than only showing
+the composition manager's missing-role notice. In a verified nested session,
+the test opened Noctalia's editor, added the missing Clock and System Monitor,
+confirmed that the draft did not write settings before **Done**, and verified
+that the new widgets were added without changing existing widget settings,
+the calendar, media-player preferences or dock favorites. It then applied
+Ambient with an identified local synthetic MPRIS publisher, Everyday, and
+System; all three captured actual visible widgets and persisted across a
+runtime restart. The first test attempt selected the After Hours GPU entry
+because the editor picker includes plugin widgets; the test was corrected to
+navigate to the visible native System Monitor option and now checks the saved
+type. This was a test-fixture navigation error, not a product-settings bug.
+
+System Atlas was rerun on Paper at 1366×768. Its five picker entries, compact
+and expanded composite, optional details, native settings changes and runtime
+logs passed. The previous clipping observation was not reproduced in the
+current release: full-resolution captures show the text and values within the
+widget. Hyprbars' pinned experimental build also passed nested pointer tests
+for owner-bound maximize/restore, minimize/recovery and close while a second
+synthetic client remained focused. It remains optional, uninstalled and
+excluded from the regular release.
+
+The portability table now separates the tested same-host XDG stage from the
+still-unverified clean Arch and other-distribution installs, and explains the
+shared-library and x86_64_v4 fallback boundaries. The root project license
+grant and asset redistribution review remain owner-level release blockers;
+this checkpoint does not change those rights.

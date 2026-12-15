@@ -1023,6 +1023,16 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
       with the prior candidate available through rollback.
 - [x] Re-run the principal composition, tools-route and compact-layout flows
       against the staged binary inside verified nested Hyprland.
+- [x] Complete the missing Clock/System Monitor journey through the native
+      widget editor; apply Ambient, Everyday and System with live widgets,
+      preserve unrelated preferences and verify persistence after restart.
+- [x] Recheck System Atlas's native picker, compact/expanded layouts and
+      optional detail rows at full resolution; investigate the earlier
+      clipping report against the current release.
+- [x] Re-run optional Hyprbars controls only in nested Hyprland with two
+      identified synthetic clients and verify exact-target actions.
+- [x] Clarify the current same-host distribution validation and the clean
+      Arch, shared-library, x86_64_v4 and project-license blockers.
 - [ ] Refine compact explanatory copy after owner review; essential controls
       are reachable at 931×511 but density remains Experimental.
 - [ ] Validate touchpad behavior on physical hardware and build/test on a clean

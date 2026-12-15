@@ -157,6 +157,24 @@ a user service nor edits a login configuration.
 | Other Linux distributions and aarch64 | Unverified. Build with the target dependencies |
 | CachyOS official Noctalia 5.6.0-2.1 | Preserved as a separate fallback. Package uses x86_64_v4 |
 
+This matrix describes the limits of the current validation, not a promise of
+cross-distribution compatibility. The release manager checks the build's ELF
+architecture, locally linked libraries, required tools and Hyprland 0.57
+version on the machine where it runs. The current successful install/stage
+path is a user-owned XDG prefix on CachyOS; it has not yet been repeated from a
+clean Arch installation or a different distribution. A generic-CPU build
+avoids `-march=native`, but still links to the target system's Qt, Wayland,
+graphics and other shared libraries. The extracted official CachyOS fallback
+is separately optimized for x86_64_v4 and must not be used as evidence of
+portable deployment.
+
+The next portability gate is a clean, non-privileged Arch session with the
+documented dependencies, followed by another distribution only if its
+Hyprland/Lua API and linked libraries can be tested. No package installer or
+system-wide unit is provided. A public or redistributable release also remains
+blocked on an explicit project-wide license grant and a per-resource rights
+review; the private beta stage does not grant those rights.
+
 Disabling native optimizations removes the build's native-CPU requirement.
 The binary still depends on the target dynamic libraries. Build locally
 for another platform. Compiler and Meson are development dependencies

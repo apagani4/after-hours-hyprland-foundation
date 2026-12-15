@@ -95,8 +95,10 @@ done
 
 python3 - "$repo_dir" <<'PY'
 from pathlib import Path
+import ast
 import json, re, sys, tomllib
 root = Path(sys.argv[1])
+ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]
 for name in ("atelier", "observatory", "paper", "tidal", "viaduct"):
@@ -176,6 +178,7 @@ test -s "$plugin_dir/media_ribbon.luau"
 rg -q 'flagship_calendar' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'responsive_widget_defaults' "$repo_dir/scripts/noctalia-session.sh"
 test -s "$repo_dir/tests/fixtures/profile_matrix_review.py"
+test -s "$repo_dir/tests/fixtures/native_composition_completion_review.py"
 rg -q 'studio-choice:' "$repo_dir/integrations/noctalia/plugins/ambient-instrument/theme_picker_panel.luau"
 if rg -q 'flagship_clock' "$repo_dir/scripts/noctalia-session.sh"; then
   printf 'Obsolete flagship clock generator remains in the session helper.\n' >&2
