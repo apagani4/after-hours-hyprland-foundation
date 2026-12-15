@@ -1039,3 +1039,20 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
       second distribution before broadening compatibility claims.
 - [ ] Obtain project-wide license direction and owner artistic acceptance
       before any public release.
+
+#### Focused follow-up · 2026-12-16
+
+- [x] Refine System Atlas detail hierarchy into labeled rows and localize the
+      storage usage wording; validate actual Noctalia rendering at desktop and
+      compact logical sizes.
+- [x] Exercise the optional Hyprbars CSD exemption and verify that the hidden
+      bar releases its reserved window extent without removing the decoration
+      object or adding a global rule.
+- [x] Verify a real guarded titlebar-button click on a synthetic 1.25-scale
+      headless output; keep this plugin-only result distinct from full-session
+      fractional-scale validation.
+- [x] Stage and select the source revision as a stopped private release while
+      preserving the prior release and a profile backup.
+- [ ] Validate Hyprbars and the CSD rule in a full Noctalia physical session;
+      the plugin remains Experimental and is not included in the normal beta.
+- [ ] Obtain owner acceptance of System Atlas's revised composition.

@@ -650,3 +650,43 @@ still-unverified clean Arch and other-distribution installs, and explains the
 shared-library and x86_64_v4 fallback boundaries. The root project license
 grant and asset redistribution review remain owner-level release blockers;
 this checkpoint does not change those rights.
+
+## Focused visual/runtime follow-up · 2026-12-16
+
+Commit `72439abeb7a884d347de21fc6b1e1a88019f2ba9` refines the optional
+System Atlas detail layout and expands the isolated Hyprbars compatibility
+checks. System Atlas 0.3.0 now shows CPU temperature, storage and network in
+separate aligned rows; storage usage and availability wording comes from the
+English and Spanish catalogs. The combined widget and each module were loaded
+in Noctalia's native editor, checked at 1366×768 and 931×511 logical sizes, and
+exercised after live setting changes. No clipping or Luau errors appeared.
+The visual treatment remains Functional and awaits owner acceptance.
+
+The Hyprbars fixture verifies the plugin's documented per-application
+`hyprbars:no_bar` rule against a synthetic GTK CSD window. The decoration
+object remains attached but is hidden; the client top edge moved from y=96 to
+y=64 and its height grew from 568 to 600, matching the released 32-pixel
+reservation. No global rule was added. A separate fixture loads the pinned
+plugin without Noctalia, creates a headless 1920×1080 output at scale 1.25
+(1536×864 logical), and clicks its titlebar button with the guarded virtual
+pointer. These tests use synthetic, identity-checked clients. Hyprbars remains
+Experimental, optional and outside the normal release runtime. Full-session
+fractional-scale behavior remains unvalidated because the Noctalia fixture
+reloads its output configuration during startup; the plugin-only test does
+not claim daily-session compatibility.
+
+Validation: `tests/validate.sh`, Python fixture AST parsing and `git diff
+--check` passed. The full nested System Atlas review passed on the newly staged
+release. Hyprbars owner-bound maximize/restore, minimize/recover, exact close,
+CSD exemption and fractional-scale button tests passed. No C++ patch or
+runtime source changed, so the recorded Meson result remains the historical
+207/207 result; executable SHA-256 is unchanged at
+`2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`.
+
+The private release manager selected `72439abeb7a8-2d2a2266f2c4` and retained
+`eec05f9cbff8-2d2a2266f2c4` as `previous`; it backed up the stopped native
+profile. The selected session remains stopped, the official Noctalia runtime
+is unchanged, and no login activation was added. Persistent new evidence is at
+`after-hours/previews/daily-driver-feature-closure/72439ab/`; `latest` points
+to that directory. The captures are new synthetic evidence, not replacements
+represented as the historic screenshots.
