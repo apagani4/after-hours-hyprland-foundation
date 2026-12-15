@@ -87,6 +87,22 @@ def manifest(source, build, dev, patches, expected):
     }
 
 
+def write_manifest(path: Path, result: dict) -> None:
+    """Atomically keep provenance beside the executable the release manager stages."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    payload = json.dumps(result, indent=2, sort_keys=True) + "\n"
+    try:
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        with os.fdopen(fd, "w") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("replay", "build", "audit"))
@@ -128,11 +144,14 @@ def main():
                env=env, check=True)
         sp.run([tools / "ninja", "-C", build, "-j", str(args.jobs)], env=env, check=True)
     result = manifest(src, build, dev, patches, expected)
+    # `scripts/after-hours.py stage` consumes this exact companion file. Keep
+    # the audited provenance with the build so staging never depends on a
+    # separately remembered --write-manifest path or a manual copy.
+    write_manifest(build / "after-hours-manifest.json", result)
     if args.write_manifest:
         destination = args.write_manifest.expanduser().resolve()
         require(not destination.is_relative_to(REPO), "Keep generated manifests outside After Hours")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        write_manifest(destination, result)
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

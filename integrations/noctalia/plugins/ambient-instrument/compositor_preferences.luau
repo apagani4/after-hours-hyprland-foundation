@@ -189,7 +189,7 @@ function render()
   panel.render(ui.column({ gap = 10, padding = 16, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
-        ui.label({ text = tr("title"), fontSize = 22, fontWeight = "bold" }),
+        ui.label({ text = tr("title"), fontSize = 20, fontWeight = "bold", maxLines = 1 }),
         ui.label({ text = tr("subtitle"), fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
       }),
       ui.label({ text = appliedText, fontSize = 11,
