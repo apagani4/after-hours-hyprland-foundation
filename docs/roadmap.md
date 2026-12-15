@@ -987,6 +987,9 @@ This checkpoint is documented in
 - [x] Validate the routes and composition transaction with virtual pointer
       interaction in isolated Hyprland at 1366×768; validate preference values
       against Hyprland and persistence across a Noctalia restart.
+- [x] Stage a stopped private release from the current source commit using the
+      re-audited existing 15-patch runtime; keep the prior private release as
+      rollback and the official runtime untouched.
 - [ ] Obtain owner acceptance through physical everyday use; the new surfaces
       remain Functional/Experimental.
 

@@ -508,7 +508,18 @@ host-service warnings for D-Bus/PipeWire and offline palette refresh; these
 are environment limits, not claims about physical hardware controls. No
 performance measurement was made.
 
-The private profile was stopped before staging. Final source commit, selected
-release identity, rollback identity and persistent evidence index are recorded
-after the release-manager handoff. No personal session received input or IPC;
-no autostart or administrative package changes were made.
+The private profile was stopped before staging. The release manager selected
+`6dd9be3c9aec-2d2a2266f2c4`, built from source commit
+`6dd9be3c9aecf45fb5413347ec37cb9b51114b8a`; `d5ccfcc65932-2d2a2266f2c4`
+remains the immediate rollback. Both release trees passed their full staged
+file-manifest check and contain the same audited 15-patch Noctalia runtime
+(`2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`). The
+new profile backup was created by the unified manager. Status confirms the
+private session is stopped.
+
+Persistent evidence is indexed at
+`after-hours/previews/desktop-experience-composition/6dd9be3/`; `latest` points
+to this review. The evidence manifest records source revision, runtime digest,
+Noctalia version and isolated 1366×768 Paper configuration. No personal
+session received input or IPC; no autostart or administrative package changes
+were made.
