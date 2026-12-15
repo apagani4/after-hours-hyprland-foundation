@@ -26,6 +26,12 @@ and the tagged process stack separately using `CLK_TCK=100`. Stack CPU is
 variable in occupied/overview-closed states and is not attributed to one
 process; do not make a performance or gaming claim from these samples.
 
+After selecting the new private release, the full composition pointer fixture
+was run once more with that release's own `runtime/bin/noctalia`; Apply/Undo,
+disabled-state save/load, two different saved names, import, persistence and
+interrupted recovery all passed. The release manifest's composition-plugin
+hash matches the tested repository file.
+
 ## Known limits
 
 - The composition panel remains Functional/Experimental. Explanatory copy is

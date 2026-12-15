@@ -563,4 +563,6 @@ The unified manager staged `7f99f88bcb86-2d2a2266f2c4` from source commit
 `7f99f88bcb86d996eeb97f586a2dbe459a6e01d3`, preserving
 `6dd9be3c9aec-2d2a2266f2c4` as rollback. It reuses the audited release artifact
 with the same 15 patches and executable digest; Noctalia was not rebuilt. The
-private profile is stopped and no login activation was added.
+pointer-driven composition transaction suite was repeated against this newly
+selected release and passed. The private profile is stopped and no login
+activation was added.
