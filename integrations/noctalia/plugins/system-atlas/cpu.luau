@@ -17,7 +17,7 @@ local function render()
       ui.glyph({ name = "cpu", size = 17, color = "primary" }),
       ui.label({ text = noctalia.tr("atlas.cpu"), fontSize = 11,
         color = "on_surface_variant", flexGrow = 1 }),
-      ui.label({ text = string.format("%.0f%%", value), fontSize = 18,
+      ui.label({ text = string.format("%.0f%%", value), fontSize = 16,
         fontWeight = "bold", color = "on_surface" }),
     }),
     ui.progress({ progress = value / 100, fill = "primary",

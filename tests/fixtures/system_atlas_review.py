@@ -1,11 +1,13 @@
 """Exercise composite and independently placeable System Atlas widgets."""
 import os
 from pathlib import Path
+import shutil
+import subprocess as sp
 import sys
 import time
 import tomllib
 
-from review import Input, capture, check, inspect, outputs
+from review import Input, capture, check, inspect, mutate, outputs
 from review_session import Session
 from spatial_review import until
 
@@ -124,6 +126,36 @@ def main():
         composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_storage", "true")
         time.sleep(1.4)
         capture(evidence / "06-system-atlas-composite-details.png")
+        # A compact logical output catches long summaries that technically fit
+        # at desktop size but wrap units or lose their labels in daily use.
+        mutate("eval", 'hl.monitor({output="Review-A",mode="931x511@60",position="0x0",scale=1,transform=0})')
+        until(lambda: next((m for m in inspect()[0] if m["name"] == "Review-A"), {}).get("width") == 931,
+              "Compact output mode did not apply")
+        time.sleep(1.2)
+        capture(evidence / "07-system-atlas-details-compact-output.png")
+        if shutil.which("tesseract"):
+            try:
+                from PIL import Image
+                image = Image.open(evidence / "07-system-atlas-details-compact-output.png")
+                width, height = image.size
+                zoom = image.crop((max(0, width // 2 - 250), height // 4,
+                                   min(width, width // 2 + 250), height * 3 // 4))
+                zoom = zoom.resize((zoom.width * 3, zoom.height * 3))
+                zoom_path = evidence / "07-system-atlas-details-compact-output-zoom.png"
+                zoom.save(zoom_path)
+                text = sp.check_output(["tesseract", str(zoom_path), "stdout", "--psm", "6"],
+                                       text=True, timeout=8)
+                lines = [line.lower() for line in text.splitlines()]
+                storage_lines = [line for line in lines if "storage" in line]
+                network_lines = [line for line in lines if "network" in line]
+                check(storage_lines and network_lines,
+                      f"Compact System Atlas lost a labeled detail row: {text!r}")
+                check(storage_lines[0] != network_lines[0],
+                      "Storage and network values collapsed into a single diagnostic sentence")
+                check("gb" in storage_lines[0] and "%" in storage_lines[0],
+                      f"Storage value lost its units or percentage: {storage_lines[0]!r}")
+            except ImportError:
+                pass
         composite_log = (composite.state / "noctalia.log").read_text()
         check("plugin after-hours/system-atlas:atlas: call to 'chunk' failed" not in composite_log,
               "System Atlas composite raised a Luau runtime error after a settings change")

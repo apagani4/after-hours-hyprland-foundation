@@ -124,6 +124,7 @@ def main():
         monitor = next(m for m in inspect()[0] if m["id"] == owner["monitor"])
         check(monitor["name"].startswith(("Review-", "WAYLAND-")),
               "Owner is not on a verified nested output: " + json.dumps(monitor))
+        check(monitor["scale"] == 1, "Unit-scale owner output was not retained")
         (evidence / "geometry.json").write_text(json.dumps({
             "owner": owner, "other": other, "monitor": monitor,
         }, indent=2) + "\n")
@@ -135,6 +136,56 @@ def main():
             "other": {key: other[key] for key in ("address", "pid", "title", "initialClass")},
             "runtime_sha256": __import__("hashlib").sha256(plugin.read_bytes()).hexdigest(),
         }, indent=2) + "\n")
+
+        # Zenity is a real GTK CSD dialog launched with a disposable profile.
+        # Verify the default bar and then demonstrate the pinned plugin's
+        # supported per-class `hyprbars:no_bar` exemption. This is isolated
+        # evidence, not a rule imposed on the user's applications.
+        csd_process = launch("zenity")
+        clients.append(csd_process)
+        until(lambda: any(c["title"] == "Reading notes" for c in inspect()[1]),
+              "Synthetic GTK dialog did not map")
+        csd = next(c for c in inspect()[1] if c["title"] == "Reading notes")
+        check(csd["initialClass"].lower() in ("zenity", "review-gtk"),
+              "GTK dialog identity was not the expected synthetic client: " + json.dumps(csd))
+        check("Hyprbar" in command("decorations", "address:" + csd["address"]),
+              "Pinned Hyprbars behavior changed: the CSD client did not receive a bar")
+        default_csd_geometry = {key: list(csd[key]) for key in ("at", "size")}
+        capture(evidence / "04-csd-default-plugin-bar.png", monitor["name"])
+        csd_process.terminate()
+        csd_process.wait(timeout=5)
+        until(lambda: not any(c["address"] == csd["address"] for c in inspect()[1]),
+              "Synthetic GTK client did not close before the exemption test")
+
+        lua('hl.window_rule({name="review-csd-exemption",match={class="^(zenity|review-gtk)$"},["hyprbars:no_bar"]=true})')
+        csd_process = launch("zenity")
+        clients.append(csd_process)
+        until(lambda: any(c["title"] == "Reading notes" for c in inspect()[1]),
+              "Synthetic GTK dialog did not remap after adding its no-bar rule")
+        csd = next(c for c in inspect()[1] if c["title"] == "Reading notes")
+        # `hyprbars:no_bar` hides the attached decoration instead of removing
+        # it from the window's decoration list. Validate its observable
+        # effect: the CSD client's top edge moves up and its client area grows
+        # by the released bar extent, while its identity and width remain intact.
+        check("Hyprbar" in command("decorations", "address:" + csd["address"]),
+              "The CSD client's Hyprbar decoration object disappeared unexpectedly")
+        released = default_csd_geometry["at"][1] - csd["at"][1]
+        check(released >= 16 and csd["at"][0] == default_csd_geometry["at"][0]
+              and csd["size"][0] == default_csd_geometry["size"][0]
+              and csd["size"][1] - default_csd_geometry["size"][1] == released,
+              "The per-application CSD no-bar rule did not release its reserved top extent: "
+              + json.dumps({"default": default_csd_geometry, "exempt": {key: csd[key] for key in ("at", "size")},
+                            "class": csd["initialClass"]}))
+        (evidence / "csd-no-bar-geometry.json").write_text(json.dumps({
+            "class": csd["initialClass"], "default": default_csd_geometry,
+            "exempt": {key: list(csd[key]) for key in ("at", "size")},
+            "decoration_object_retained_but_hidden": True,
+        }, indent=2) + "\n")
+        capture(evidence / "05-csd-rule-exemption.png", monitor["name"])
+        csd_process.terminate()
+        csd_process.wait(timeout=5)
+        until(lambda: not any(c["address"] == csd["address"] for c in inspect()[1]),
+              "Synthetic GTK client did not close after the exemption test")
 
         lua('hl.config({ input = { follow_mouse = 0 } })')
 

@@ -9,6 +9,7 @@ fi
 command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.example.json" "$repo_dir/prototypes/waybar/config.jsonc" 2>/dev/null || true
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
+atlas_dir="$repo_dir/integrations/noctalia/plugins/system-atlas"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
 rg -q '^version = "0\.10\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
@@ -16,6 +17,13 @@ rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "background"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'ui\.progress' "$plugin_dir/scene.luau"
 rg -q 'setUpdateInterval' "$plugin_dir/scene.luau"
+rg -q '^version = "0\.3\.0"$' "$atlas_dir/plugin.toml"
+rg -q 'local function detailRow' "$atlas_dir/atlas.luau"
+rg -q 'detailRow\("thermometer"' "$atlas_dir/atlas.luau"
+rg -q 'detailRow\("database"' "$atlas_dir/atlas.luau"
+rg -q 'detailRow\("arrows-down-up"' "$atlas_dir/atlas.luau"
+rg -q 'noctalia\.tr\("atlas\.used"\)' "$atlas_dir/atlas.luau"
+! rg -q 'table\.concat\(details' "$atlas_dir/atlas.luau"
 rg -q 'setWantsSecondTicks\(showSeconds and not showMedia\)' "$plugin_dir/scene.luau"
 rg -q 'getConfig\("background"\)' "$plugin_dir/scene.luau"
 rg -q 'function onIpc\(event, _payload\)' "$plugin_dir/theme_picker_panel.luau"
@@ -118,6 +126,11 @@ ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar
        for entry in plugin.get(kind, [])]
 if len(ids) != len(set(ids)):
     raise SystemExit(f"Plugin entry IDs must be unique across entry kinds: {ids}")
+atlas = tomllib.loads((root / "integrations/noctalia/plugins/system-atlas/plugin.toml").read_text())
+if atlas.get("version") != "0.3.0":
+    raise SystemExit("System Atlas layout revision must update its plugin version")
+for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py"):
+    ast.parse((root / "tests/fixtures" / fixture).read_text())
 composition_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_compositions.luau").read_text()
 composition_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', composition_source))
 composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambient_tip",

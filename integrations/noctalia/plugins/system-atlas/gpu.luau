@@ -31,7 +31,7 @@ local function render()
   }
   if usage ~= nil then
     table.insert(heading, ui.label({ text = string.format("%.0f%%", usage),
-      fontSize = 14, fontWeight = "bold" }))
+      fontSize = 16, fontWeight = "bold" }))
   end
 
   local children = { ui.row({ gap = 7, align = "center" }, heading) }

@@ -33,7 +33,7 @@ The combined entry remains useful for users who prefer one compact-to-expanded
 widget. The five individual modules are each editable and positionable through
 the existing native editor; they do not add a competing layout store.
 
-### Tile fit and optional detail refinement
+### Optional detail layout refinement
 
 The independent graphics widget uses a compact vertical hierarchy (load,
 progress, VRAM and temperature) sized for the native 210×100 tile. Its GPU
@@ -42,10 +42,15 @@ sample, while systems without readings retain an explicit unavailable state.
 No values are synthesized.
 
 The combined widget leaves material, padding and radius to Noctalia's native
-desktop-widget wrapper, avoiding a second nested surface. When optional
-details are enabled, they use a bounded, two-line summary rather than a row
-whose CPU-temperature, storage and network children overflow a normal widget
-width. In the 1366×768 isolated review, both GPU readings and the combined
-detail state rendered without clipping. A log assertion now catches Luau
-errors after live setting changes, not only manifest/initial-load errors.
-These corrections are Functional pending owner visual acceptance.
+desktop-widget wrapper, avoiding a second nested surface. Optional sensor,
+storage and network readings are separate aligned rows with an icon, a stable
+label column and a value column. This avoids combining all values into a
+sentence that wraps unpredictably inside the native tile. The units and
+availability wording use the plugin's English and Spanish catalogs.
+
+The layout was rendered with the real Noctalia runtime at 1366×768 and then
+931×511 logical output sizes. Storage, network and temperature rows remained
+distinct and unclipped. The individual CPU and GPU headline metrics now share
+the same visual size. A log assertion catches Luau errors after live setting
+changes, not only manifest/initial-load errors. The result is **Functional**;
+the owner has not accepted the visual treatment.

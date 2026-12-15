@@ -75,40 +75,69 @@ local function graph()
     lineWidth = 2, fillOpacity = 0.12, height = 30, flexGrow = 1 })
 end
 
+local function detailRow(icon, label, value, color)
+  return ui.row({ gap = 8, align = "center" }, {
+    ui.glyph({ name = icon, size = 15, color = color or "on_surface_variant" }),
+    ui.label({ text = label, fontSize = 12, color = "on_surface_variant",
+      flexGrow = 1, maxLines = 1 }),
+    type(value) == "string"
+      and ui.label({ text = value, fontSize = 12, fontWeight = "medium",
+        color = "on_surface", maxLines = 1 })
+      or value,
+  })
+end
+
 local function optionalRows(stats, showGpu, showStorage, showNetwork)
   local details = {}
   local cpuTemp = number(stats.cpu and stats.cpu.tempC)
   if cpuTemp ~= nil then
-    table.insert(details, noctalia.tr("atlas.cpu_temperature") .. " " .. string.format("%.0f°C", cpuTemp))
+    table.insert(details, detailRow("thermometer", noctalia.tr("atlas.cpu_temperature"),
+      string.format("%.0f °C", cpuTemp), "tertiary"))
   end
 
   if showGpu and stats.gpu then
     local gpuUse = number(stats.gpu.usagePercent)
     local gpuTemp = number(stats.gpu.tempC)
-    if gpuUse ~= nil then
-      table.insert(details, noctalia.tr("atlas.gpu") .. " " .. percent(gpuUse))
-    elseif gpuTemp ~= nil then
-      table.insert(details, noctalia.tr("atlas.gpu_temperature") .. " " .. string.format("%.0f°C", gpuTemp))
+    if gpuUse ~= nil or gpuTemp ~= nil then
+      local values = {}
+      if gpuUse ~= nil then table.insert(values, percent(gpuUse)) end
+      if gpuTemp ~= nil then table.insert(values, string.format("%.0f °C", gpuTemp)) end
+      local label = gpuUse ~= nil and noctalia.tr("atlas.gpu")
+        or noctalia.tr("atlas.gpu_temperature")
+      table.insert(details, detailRow("device-desktop-analytics", label,
+        table.concat(values, " · "), "secondary"))
     end
   end
 
   if showStorage then
     local disk = noctalia.diskStats("/")
-    if disk then
-      table.insert(details, noctalia.tr("atlas.storage") .. " " ..
-        string.format("%.0f%% · %s %s", disk.usagePercent,
-          megabytes(disk.freeBytes / (1024 * 1024)), noctalia.tr("atlas.free")))
+    local usage = number(disk and disk.usagePercent)
+    local available = number(disk and (disk.availableBytes or disk.freeBytes))
+    if usage ~= nil and available ~= nil then
+      local value = string.format("%.0f%% %s · %s %s", clamp(usage),
+        noctalia.tr("atlas.used"),
+        megabytes(available / (1024 * 1024)), noctalia.tr("atlas.free"))
+      table.insert(details, detailRow("database", noctalia.tr("atlas.storage"),
+        value, "tertiary"))
     end
   end
 
   if showNetwork and stats.net then
     local rx = bytesPerSecond(stats.net.rxBytesPerSec)
     local tx = bytesPerSecond(stats.net.txBytesPerSec)
-    table.insert(details, noctalia.tr("atlas.network") .. " ↓ " .. rx .. " ↑ " .. tx)
+    local rates = ui.row({ gap = 10, align = "center" }, {
+      ui.row({ gap = 3, align = "center" }, {
+        ui.glyph({ name = "arrow-down", size = 14, color = "secondary" }),
+        ui.label({ text = rx, fontSize = 12, fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+      }),
+      ui.row({ gap = 3, align = "center" }, {
+        ui.glyph({ name = "arrow-up", size = 14, color = "tertiary" }),
+        ui.label({ text = tx, fontSize = 12, fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+      }),
+    })
+    table.insert(details, detailRow("arrows-down-up", noctalia.tr("atlas.network"), rates))
   end
-  if #details == 0 then return {} end
-  return { ui.label({ text = table.concat(details, " · "), fontSize = 10,
-    color = "on_surface_variant", maxWidth = 380, maxLines = 2 }) }
+  return details
 end
 
 local function unavailable()

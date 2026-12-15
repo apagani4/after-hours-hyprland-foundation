@@ -24,7 +24,13 @@ controls using a virtual pointer connected only to the nested compositor. The
 fixture creates two synthetic clients and keeps the second focused while
 clicking the first client's titlebar, proving that the action stays attached
 to the clicked window. It exercises maximize/restore, minimize/recovery, and
-close, then checks the other client remains unchanged.
+close, then checks the other client remains unchanged. A synthetic GTK CSD
+dialog is also tested with and without the plugin's documented
+`hyprbars:no_bar` rule. The decoration object remains attached, but the rule
+hides its rendering/input and releases its reserved top extent; the CSD client
+gains that same extent. A separate nested fixture verifies the button path on
+a 1920×1080 output at scale 1.25 (1536×864 logical), without a running Noctalia
+session whose config reload could reconfigure the test output.
 
 ## Boundaries
 
@@ -32,14 +38,20 @@ close, then checks the other client remains unchanged.
   artifact stays in the user-owned runtime-development tree and is not staged
   as a required release dependency.
 - CSD applications may draw their own buttons. An application-specific
-  no-bar rule and fullscreen exemption require separate review before any
-  daily-session use.
+  no-bar rule is supported and tested in the isolated fixture; an application-
+  specific rule still requires review before any daily-session use. No global
+  CSD exemption is installed.
 - Maximize uses Hyprland's maximized state and is not fullscreen. Fullscreen
   clients are refused. Minimize uses the existing recoverable special
   workspace service; exact original tiled geometry is subject to compositor
   layout changes.
 - Pointer validation is virtual and nested. It does not constitute
   acceptance of the controls in a physical daily session.
+- Fractional scale is tested on the pinned plugin in an isolated compositor,
+  but not in a complete Noctalia daily session. The Noctalia session fixture
+  currently reloads its monitor configuration during startup, so it resets
+  dynamically created outputs; this harness limitation is kept separate from
+  the plugin-only geometry/input result.
 
 The build procedure and dependency/license boundary are recorded in
 [`patches/hyprbars/README.md`](../../patches/hyprbars/README.md). To roll back,
