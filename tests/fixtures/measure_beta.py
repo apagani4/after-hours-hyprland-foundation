@@ -96,7 +96,7 @@ def main():
     s = Session(executable)
 
     with Audio(), path.open("x", newline="", buffering=1) as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, delimiter="\t")
         writer.writerow(FIELDS)
         s.start("--theme", "viaduct", official=variant == "official")
 
