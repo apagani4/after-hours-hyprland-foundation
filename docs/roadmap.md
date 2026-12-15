@@ -957,9 +957,10 @@ and the [beta staging procedure](development/beta-stage.md).
       expanded detail clipping and a real Luau regression.
 - [x] Re-run Hyprbars pointer actions and focus-race protection using two
       synthetic clients and the current private release runtime.
-- [ ] Run the final source revision through the unified install/update/rollback
-      fixture and select it as the stopped private candidate; owner daily and
-      artistic acceptance remain separate.
+- [x] Run the final source revision through the unified install/update/rollback
+      fixture and select it as the stopped private candidate
+      (023892f1604f-2d2a2266f2c4); owner daily and artistic acceptance remain
+      separate.
 
 This checkpoint is documented in
 [beta-candidate progress](development/beta-candidate-progress.md).

@@ -173,3 +173,12 @@ Hyprbars again passed a real pointer path in the nested compositor against
 synthetic clients and the exact 15-patch runtime. The plugin remains optional
 and Experimental. Release manifest handoff is fixed and is being verified
 through the unified manager's clean stage/update/rollback fixture.
+
+The unified release fixture passed after making archive selection relative
+to the requested source commit; the prior fallback revision predated the
+compositor-preferences helper and had previously been rejected by git-archive
+for that absent path. Guide and Overview were then opened through isolated
+pointer input in the updated release, and rollback returned the preserved
+old release with its edited favorites intact. The final private selection is
+023892f1604f-2d2a2266f2c4; its session remains stopped and owner daily/visual
+acceptance remains pending.

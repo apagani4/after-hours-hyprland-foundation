@@ -122,6 +122,13 @@ configuration and state under the private beta profile's `backups/`. It
 keeps the existing native Settings, widgets, favorites and appearance.
 Select another initial appearance only for a new profile.
 
+When staging an older revision for rollback or comparison, the manager resolves
+its fixed project-content allowlist against that exact Git tree before calling
+git-archive. Paths added in later releases are omitted from the older payload;
+the selected revision must still contain the Noctalia session launcher and
+integration. This keeps release contents tied to their source commit without
+making older rollback candidates unstageable.
+
 ```fish
 python3 scripts/after-hours.py status
 python3 scripts/after-hours.py rollback

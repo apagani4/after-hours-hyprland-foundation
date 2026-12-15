@@ -15,11 +15,12 @@ selected. It does not execute `top`, `free`, `df`, `sensors` or another host
 command, and it does not start a polling daemon.
 
 The compact layout gives CPU and RAM a quiet at-a-glance treatment. Expanded
-mode adds a bounded 24-sample history graph and optional native GPU, storage
-and network rows. Missing sensors stay absent; the widget never substitutes a
-fake zero or a synthetic temperature. The two-second render interval matches
-the native monitor's normal CPU cadence, so faster updates would only redraw
-the same snapshot.
+mode adds a bounded 24-sample history graph; when optional sensors are
+selected, a bounded summary replaces the graph to preserve the tile's width.
+Missing sensors stay absent; the widget never substitutes a fake zero or a
+synthetic temperature. The two-second render interval matches the native
+monitor's normal CPU cadence, so faster updates would only redraw the same
+snapshot.
 
 Add it from Noctalia's native widget editor. The plugin is deliberately not
 inserted into every appearance automatically: widget placement remains the

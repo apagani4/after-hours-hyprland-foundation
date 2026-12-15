@@ -431,3 +431,18 @@ Evidence is persistent under
 $XDG_STATE_HOME/after-hours/previews/desktop-preferences-modular-widgets/.
 All interaction tests used the nested Wayland/Hyprland session with isolated
 IPC, D-Bus and XDG state. No personal session input or mutation was used.
+
+Final release handoff: the source fix in 4d9ef60 makes archive contents
+revision-aware, so older release revisions can be staged even when newer
+helpers were not present at their commit. The manager fixture passed clean
+install, update, active-session lock, favorite/widget preservation, Guide and
+Overview pointer navigation, rollback, restore and release guards. A transient
+null activePanelId and a click at the edge of Guide were test-fixture defects;
+the fixture now waits safely and clicks the center of the control.
+
+The private manager now selects 023892f1604f-2d2a2266f2c4, built from project
+revision 023892f1604f27f80ebf74c5dedc1efbd745f87 and the 15-patch runtime
+above. Release 9e93ee5ed794-c747770a9fe4 remains the previous rollback.
+The selected session is stopped; no login activation was added. The exact
+selected release and six reviewed captures are indexed under the commit
+directory in the persistent preview tree.

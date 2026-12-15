@@ -231,7 +231,10 @@ directory consumed by scripts/after-hours.py stage, in addition to the
 external audit copy. This closes the previous provenance handoff failure;
 the release manager does not need a manually copied or reconstructed
 manifest. After the final After Hours commit, rerun audit to update the
-manifest's After Hours revision before staging.
+manifest's After Hours revision before staging. Audit was rerun after final
+source commit 023892f1604f27f80ebf74c5dedc1efbd745f87c. The selected private
+release is 023892f1604f-2d2a2266f2c4; its retained previous release is
+9e93ee5ed794-c747770a9fe4.
 
 The official CachyOS Noctalia 5.6.0-2.1 extraction remains registered
 separately. The 15-patch release is a private experimental candidate and is
