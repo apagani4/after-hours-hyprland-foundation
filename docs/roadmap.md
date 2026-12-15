@@ -928,6 +928,13 @@ See [ADR 0054](decisions/0054-visual-cohesion-and-everyday-polish.md) and the
       backups, rollback and explicit start/restore.
 - [x] Add the optional System Atlas widget using Noctalia's native monitor
       service for CPU/RAM and opt-in GPU, storage and network metrics.
+- [x] Split System Atlas into independently placeable native desktop widgets
+      and give each entry a distinct localized label in the native picker.
+- [x] Add the isolated, typed compositor-preferences surface with reversible
+      apply/reset and preserve externally changed options during recovery.
+- [x] Validate the optional Hyprbars controls through real pointer button
+      events, including maximize/restore, minimize/recover, close and a focus
+      race against a second synthetic client.
 - [ ] Obtain owner acceptance for title controls and System Atlas composition;
       neither is promoted to the default experience.
 - [x] Repeat the clean install/update/rollback fixture with two manifests

@@ -16,16 +16,25 @@ def main():
     (state / "session-state.json").write_text(json.dumps({"session": old_session, "services": {}}))
     (state / "window-treatment.active").write_text(old_signature + "\n")
     (state / "super-launcher.active").write_text(old_signature + "\n")
+    (state / "compositor-preferences.active").write_text(json.dumps({
+        "version": 1, "instance": old_signature, "before": {}, "before_raw": {},
+        "last_applied": {}, "transaction": None,
+    }))
     env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(state)}
     result = sp.run([str(Path(__file__).parents[2] / "scripts/noctalia-session.sh"), "recover-stale"],
                     env=env, text=True, capture_output=True, timeout=12)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     if any((state / name).exists() for name in
-           ("session-state.json", "window-treatment.active", "super-launcher.active", "noctalia.pid")):
+           ("session-state.json", "window-treatment.active", "super-launcher.active",
+            "compositor-preferences.active", "noctalia.pid")):
         raise RuntimeError("Stale recovery left a marker behind")
     (state / "session-state.json").write_text(json.dumps({"session": old_session, "services": {}}))
     (state / "window-treatment.active").write_text("unexpected-signature\n")
+    (state / "compositor-preferences.active").write_text(json.dumps({
+        "version": 1, "instance": "unexpected-signature", "before": {}, "before_raw": {},
+        "last_applied": {}, "transaction": None,
+    }))
     rejected = sp.run([str(Path(__file__).parents[2] / "scripts/noctalia-session.sh"), "recover-stale"],
                       env=env, text=True, capture_output=True, timeout=12)
     if rejected.returncode == 0 or not (state / "session-state.json").exists():

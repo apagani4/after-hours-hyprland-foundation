@@ -112,6 +112,7 @@ class Input:
     def __init__(self, tool):
         self.tool = Path(tool).resolve(strict=True)
         self.point = None
+        self.pointer_geometry = None
 
     def send(self, *args):
         inspect()
@@ -124,6 +125,7 @@ class Input:
 
     def move(self, x, y, output="Review-A"):
         self.point = None
+        self.pointer_geometry = None
         monitors = inspect()[0]
         dest = next(m for m in monitors if m["name"] == output)
         w, h = dimensions(dest)
@@ -138,6 +140,7 @@ class Input:
         pos = state[-1]
         check(abs(pos["x"] - tx) <= 1 and abs(pos["y"] - ty) <= 1, "Cursor did not reach target")
         self.point = state, self.region(pos)
+        self.pointer_geometry = (tx - ox, ty - oy, tw, th)
 
     @staticmethod
     def region(pos):
@@ -149,8 +152,17 @@ class Input:
     def click(self, button="left", client=None):
         check(self.point and button in ("left", "right"), "Move to a fresh target before each click")
         state, target = self.point
+        geometry = self.pointer_geometry
         self.point = None
-        check(signature() == state and self.region(state[-1]) == target, "Target changed after hover")
+        self.pointer_geometry = None
+        current = signature()
+        changed = [name for name, old, new in zip(
+            ("monitors", "clients", "layers", "cursor"), state, current
+        ) if old != new]
+        check(not changed, "Target state changed after hover: " + ", ".join(changed))
+        check(self.region(current[-1]) == target, "Target pixels changed after hover")
         if client:
             check(any(identity(c) == identity(client) for c in inspect()[1]), "Window disappeared")
-        self.send(button)
+        check(button == "left", "Only guarded left-click is supported by this fixture")
+        check(geometry is not None, "Missing checked pointer geometry")
+        self.send("click", *geometry)

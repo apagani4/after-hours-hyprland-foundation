@@ -78,7 +78,11 @@ local function optionalRows(stats, showGpu, showStorage, showNetwork)
   local rows = {}
   local cpuTemp = number(stats.cpu and stats.cpu.tempC)
   if cpuTemp ~= nil then
-    table.insert(rows, meter("CPU temp", cpuTemp, string.format("%.0f°C", cpuTemp), "tertiary"))
+    table.insert(rows, ui.row({ gap = 6, align = "center" }, {
+      ui.glyph({ name = "temperature", size = 14, color = "tertiary" }),
+      ui.label({ text = noctalia.tr("atlas.cpu_temperature"), fontSize = 10, color = "on_surface_variant" }),
+      ui.label({ text = string.format("%.0f°C", cpuTemp), fontSize = 11, fontWeight = "medium" }),
+    }))
   end
 
   if showGpu and stats.gpu then
@@ -87,7 +91,11 @@ local function optionalRows(stats, showGpu, showStorage, showNetwork)
     if gpuUse ~= nil then
       table.insert(rows, meter("GPU", gpuUse, percent(gpuUse), "secondary"))
     elseif gpuTemp ~= nil then
-      table.insert(rows, meter("GPU temp", gpuTemp, string.format("%.0f°C", gpuTemp), "secondary"))
+      table.insert(rows, ui.row({ gap = 6, align = "center" }, {
+        ui.glyph({ name = "temperature", size = 14, color = "secondary" }),
+        ui.label({ text = noctalia.tr("atlas.gpu_temperature"), fontSize = 10, color = "on_surface_variant" }),
+        ui.label({ text = string.format("%.0f°C", gpuTemp), fontSize = 11, fontWeight = "medium" }),
+      }))
     end
   end
 
@@ -107,7 +115,6 @@ local function optionalRows(stats, showGpu, showStorage, showNetwork)
         ui.label({ text = "Network", fontSize = 11, color = "on_surface_variant" }),
         ui.label({ text = "↓ " .. rx .. "  ↑ " .. tx, fontSize = 11, fontWeight = "medium", color = "on_surface" }),
       }),
-      ui.box({ height = 5, fill = "outline_variant/0.35", radius = 3 }),
     }))
   end
   return rows

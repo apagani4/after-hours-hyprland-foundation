@@ -205,6 +205,14 @@ local function activeClient(callback)
   end)
 end
 
+local function parseDecoratedIdentity(payload)
+  if type(payload) ~= "string" then return nil end
+  local address, pidText = payload:match("^identity%s+(0x[%da-fA-F]+)%s+(%d+)$")
+  local pid = tonumber(pidText)
+  if not validAddress(address) or not validId(pid) then return nil end
+  return address, pid
+end
+
 local function remember(address, client)
   local workspace = client.workspace or {}
   if not validId(workspace.id) or type(workspace.name) ~= "string" or workspace.name:match("^special:") then
@@ -258,8 +266,11 @@ local function windowActionExpression(client, action)
   return nil
 end
 
-local function windowAction(action)
-  activeClient(function(client)
+local function windowAction(action, address, expectedPid)
+  local function runFor(client)
+    if not client or (address and client.address ~= address)
+        or (expectedPid and client.pid ~= expectedPid) or client.mapped == false
+        or client.acceptsInput == false then return end
     local code = windowActionExpression(client, action)
     if not code then return end
     run({ "hyprctl", "eval", code }, function(result)
@@ -267,7 +278,9 @@ local function windowAction(action)
         noctalia.log("window-tools: action failed: " .. action)
       end
     end)
-  end)
+  end
+  if address then findClient(address, runFor)
+  else activeClient(runFor) end
 end
 
 local function activeWorkspace(callback)
@@ -277,9 +290,10 @@ local function activeWorkspace(callback)
   end)
 end
 
-local function minimize(address)
+local function minimize(address, expectedPid)
   local function target(client)
-    if not client or not validAddress(client.address) or client.mapped == false then return end
+    if not client or not validAddress(client.address) or client.mapped == false
+        or client.acceptsInput == false or (expectedPid and client.pid ~= expectedPid) then return end
     if not remember(client.address, client) then return end
     local origin = state.origins[client.address]
     dispatch(client.address, "minimize", origin.workspaceId, client.pid, function(ok)
@@ -334,8 +348,15 @@ local function restoreAll()
 end
 
 local function handle(action, payload)
-  if action == "minimize" then minimize(payload)
-  elseif action == "maximize" or action == "close" then windowAction(action)
+  local address, pid = parseDecoratedIdentity(payload)
+  if type(payload) == "string" and payload:match("^identity") and not address then
+    noctalia.log("window-tools: rejected malformed decorated-window identity")
+    return
+  end
+  if action == "minimize" then
+    if not address and validAddress(payload) then address = payload end
+    minimize(address, pid)
+  elseif action == "maximize" or action == "close" then windowAction(action, address, pid)
   elseif action == "restore" then restore(payload)
   elseif action == "restore-last" then restore(state.order[1])
   elseif action == "restore-all" then restoreAll()

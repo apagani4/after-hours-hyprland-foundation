@@ -251,12 +251,22 @@ def recover_stale():
         require(not verified_runtime_alive(runtime_data.get("runtime")),
                 "The recorded Noctalia process still appears alive; refusing stale cleanup")
     markers = []
-    for marker in ("window-treatment.active", "super-launcher.active"):
+    for marker in ("window-treatment.active", "super-launcher.active",
+                   "compositor-preferences.active"):
         path = root / marker
         if not path.exists():
             continue
-        require(path.is_file() and path.read_text().strip() == old_values["HYPRLAND_INSTANCE_SIGNATURE"],
-                f"Unexpected {marker}; refusing stale cleanup")
+        require(path.is_file() and not path.is_symlink(), f"Unexpected {marker}; refusing stale cleanup")
+        if marker == "compositor-preferences.active":
+            try:
+                preferences = json.loads(path.read_text())
+            except (OSError, ValueError) as error:
+                raise SystemExit(f"Invalid {marker}; refusing stale cleanup: {error}")
+            require(preferences.get("instance") == old_values["HYPRLAND_INSTANCE_SIGNATURE"],
+                    f"Unexpected {marker}; refusing stale cleanup")
+        else:
+            require(path.read_text().strip() == old_values["HYPRLAND_INSTANCE_SIGNATURE"],
+                    f"Unexpected {marker}; refusing stale cleanup")
         markers.append(path)
     if runtime_pid.exists():
         runtime_pid.unlink()

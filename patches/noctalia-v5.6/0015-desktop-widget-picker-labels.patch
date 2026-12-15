@@ -1,0 +1,134 @@
+diff --git a/docs/user/plugins/development/manifest.mdx b/docs/user/plugins/development/manifest.mdx
+index a840881..69d12f8 100644
+--- a/docs/user/plugins/development/manifest.mdx
++++ b/docs/user/plugins/development/manifest.mdx
+@@ -49,6 +49,8 @@ A plugin ships one or more entries. Each declares an `id` (unique within the plu
+ 
+ An entry is addressed `<author>/<plugin>:<entry-id>` - e.g. a bar widget is configured with `type = "me/hello:hello"`.
+ 
++A desktop widget can set `display_name_key = "widgets.cpu"` on its `[[desktop_widget]]` entry. Noctalia resolves this key from the plugin's `translations/<lang>.json` and uses it in the widget picker. When the key is absent or untranslated, the plugin name remains the fallback.
++
+ ```toml
+ [[widget]]
+ id    = "hello"
+diff --git a/src/scripting/plugin_manifest.cpp b/src/scripting/plugin_manifest.cpp
+index f7c8167..f05d85d 100644
+--- a/src/scripting/plugin_manifest.cpp
++++ b/src/scripting/plugin_manifest.cpp
+@@ -430,6 +430,14 @@ namespace scripting {
+         if (entry.id.empty()) {
+           continue;
+         }
++        if (kind == PluginEntryKind::DesktopWidget && (*entryTable)["display_name_key"]) {
++          const auto* displayNameKey = (*entryTable)["display_name_key"].as_string();
++          if (displayNameKey == nullptr || displayNameKey->get().empty()) {
++            error = "desktop_widget entry '" + entry.id + "': display_name_key must be a non-empty string";
++            return false;
++          }
++          entry.displayNameKey = displayNameKey->get();
++        }
+         if (const auto* settings = (*entryTable)["setting"].as_array()) {
+           if (!entryKindSupportsSettings(kind)) {
+             error = "entry '"
+diff --git a/src/scripting/plugin_manifest.h b/src/scripting/plugin_manifest.h
+index cb549f1..0064264 100644
+--- a/src/scripting/plugin_manifest.h
++++ b/src/scripting/plugin_manifest.h
+@@ -94,6 +94,7 @@ namespace scripting {
+     PluginEntryKind kind = PluginEntryKind::Widget;
+     std::string id;    // unique within the plugin
+     std::string entry; // relative .luau filename
++    std::string displayNameKey; // optional translations/<lang>.json key for desktop-widget picker
+     std::vector<ManifestField> settings;
+ 
+     // Bar gesture defaults declared by a [[widget]] entry, as raw gesture-key/action pairs
+diff --git a/src/shell/desktop/desktop_widget_settings_registry.cpp b/src/shell/desktop/desktop_widget_settings_registry.cpp
+index 7b55902..83b813a 100644
+--- a/src/shell/desktop/desktop_widget_settings_registry.cpp
++++ b/src/shell/desktop/desktop_widget_settings_registry.cpp
+@@ -20,6 +20,18 @@ namespace desktop_settings {
+     using settings::WidgetSettingVisibility;
+     using settings::WidgetSettingVisibilityCondition;
+ 
++    std::string pluginDesktopWidgetLabel(const scripting::ResolvedPluginEntry& entry) {
++      const std::string fallback = entry.manifest->name.empty() ? entry.fullId() : entry.manifest->name;
++      if (entry.entry->displayNameKey.empty()) {
++        return fallback;
++      }
++      scripting::PluginTranslationCatalog translations;
++      translations.load(entry.pluginDir);
++      return translations.has(entry.entry->displayNameKey)
++          ? translations.translate(entry.entry->displayNameKey)
++          : fallback;
++    }
++
+     const std::vector<DesktopWidgetTypeSpec> kDesktopWidgetTypeSpecs = {
+         {.type = "audio_visualizer", .labelKey = "desktop-widgets.editor.types.audio-visualizer"},
+         {.type = "button", .labelKey = "desktop-widgets.editor.types.button"},
+@@ -143,9 +155,7 @@ namespace desktop_settings {
+     scripting::PluginRegistry::instance().ensureScanned();
+     for (const auto& entry :
+          scripting::PluginRegistry::instance().entriesOfKind(scripting::PluginEntryKind::DesktopWidget)) {
+-      const std::string entryId = entry.fullId();
+-      std::string label = entry.manifest->name.empty() ? entryId : entry.manifest->name;
+-      options.push_back(DesktopWidgetTypeOption{.value = entryId, .label = std::move(label)});
++      options.push_back(DesktopWidgetTypeOption{.value = entry.fullId(), .label = pluginDesktopWidgetLabel(entry)});
+     }
+ 
+     std::ranges::sort(options, {}, &DesktopWidgetTypeOption::label);
+@@ -161,8 +171,8 @@ namespace desktop_settings {
+     if (type == "login_box") {
+       return i18n::tr("desktop-widgets.editor.types.login-box");
+     }
+-    if (auto entry = resolvePluginDesktopWidget(type); entry.has_value() && !entry->manifest->name.empty()) {
+-      return entry->manifest->name;
++    if (auto entry = resolvePluginDesktopWidget(type); entry.has_value()) {
++      return pluginDesktopWidgetLabel(*entry);
+     }
+ 
+     return std::string(type);
+diff --git a/tests/plugin_manifest_test.cpp b/tests/plugin_manifest_test.cpp
+index a6d86fb..05cb400 100644
+--- a/tests/plugin_manifest_test.cpp
++++ b/tests/plugin_manifest_test.cpp
+@@ -1283,5 +1283,40 @@ int main() {
+     TEST_CHECK(error == expected);
+   }
+ 
++  const auto desktopWidgetLabelPath = root / "desktop-widget-label" / "plugin.toml";
++  TEST_CHECK(writeManifest(
++      desktopWidgetLabelPath,
++      "id = \"me/desktop-widget-label\"\n"
++      "name = \"Shared Plugin Name\"\n"
++      "plugin_api = 36\n"
++      "[[desktop_widget]]\n"
++      "id = \"cpu\"\n"
++      "entry = \"cpu.luau\"\n"
++      "display_name_key = \"widgets.cpu\"\n"
++  ));
++  error.clear();
++  const auto desktopWidgetLabel = scripting::parsePluginManifest(desktopWidgetLabelPath, &error);
++  TEST_CHECK(desktopWidgetLabel.has_value());
++  TEST_CHECK(desktopWidgetLabel->entries.size() == 1);
++  if (!desktopWidgetLabel->entries.empty()) {
++    TEST_CHECK(desktopWidgetLabel->entries.front().kind == scripting::PluginEntryKind::DesktopWidget);
++    TEST_CHECK(desktopWidgetLabel->entries.front().displayNameKey == "widgets.cpu");
++  }
++
++  const auto desktopWidgetBadLabelPath = root / "desktop-widget-bad-label" / "plugin.toml";
++  TEST_CHECK(writeManifest(
++      desktopWidgetBadLabelPath,
++      "id = \"me/desktop-widget-bad-label\"\n"
++      "name = \"Broken Label\"\n"
++      "plugin_api = 36\n"
++      "[[desktop_widget]]\n"
++      "id = \"cpu\"\n"
++      "entry = \"cpu.luau\"\n"
++      "display_name_key = 12\n"
++  ));
++  error.clear();
++  TEST_CHECK(!scripting::parsePluginManifest(desktopWidgetBadLabelPath, &error).has_value());
++  TEST_CHECK(error == "desktop_widget entry 'cpu': display_name_key must be a non-empty string");
++
+   return 0;
+ }

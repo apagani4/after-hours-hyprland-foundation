@@ -1,53 +1,118 @@
-"""Exercise the original System Atlas widget in the isolated compositor."""
+"""Exercise composite and independently placeable System Atlas widgets."""
 import os
 from pathlib import Path
-import subprocess as sp
 import sys
 import time
 import tomllib
 
-from review import capture, check, inspect, outputs
+from review import Input, capture, check, inspect, outputs
 from review_session import Session
 from spatial_review import until
 
 
+def open_editor(session):
+    session.msg("desktop-widgets-edit")
+    until(lambda: any(layer["namespace"] == "noctalia-desktop-widgets-editor"
+                      for output in inspect()[2].values()
+                      for level in output["levels"].values() for layer in level),
+          "Native widget editor did not open")
+
+
+def close_editor(session):
+    session.msg("desktop-widgets-edit")
+    until(lambda: not any(layer["namespace"] == "noctalia-desktop-widgets-editor"
+                          for output in inspect()[2].values()
+                          for level in output["levels"].values() for layer in level),
+          "Native widget editor did not close")
+
+
 def main():
-    runtime, evidence = sys.argv[1:]
+    runtime, input_tool, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
-    os.environ["AFTER_HOURS_SEED_SYSTEM_ATLAS"] = "1"
     outputs((1366, 768, 1, 0, 0, 0))
-    session = Session(runtime)
-    session.start("--theme", "paper", "--mode", "everyday")
+    review_root = Path(os.environ["AH_REVIEW_RUNTIME"])
+    keys = Input(input_tool)
+
+    # First validate five separate native widget entries and their placement
+    # through Noctalia's editor. Each test profile is disposable and isolated.
+    module_state = review_root / "state/after-hours/system-atlas-modules"
+    os.environ["AFTER_HOURS_SEED_SYSTEM_ATLAS_MODULES"] = "1"
+    modules = Session(runtime, profile=module_state)
+    modules.start("--theme", "paper", "--mode", "everyday")
     try:
-        settings = tomllib.loads(session.settings.read_text())
-        widget = settings["desktop_widgets"]["widget"]["after_hours_system_atlas"]
-        check(widget["type"] == "after-hours/system-atlas:atlas", "System Atlas was not seeded")
-        check(session.status()["barVisible"], "Noctalia did not expose a live bar")
+        settings = tomllib.loads(modules.settings.read_text())
+        widgets = settings["desktop_widgets"]["widget"]
+        expected = {
+            "atlas_cpu": "cpu", "atlas_memory": "memory", "atlas_gpu": "gpu",
+            "atlas_storage": "storage", "atlas_network": "network",
+        }
+        for widget_id, module in expected.items():
+            check(widgets[widget_id]["type"] == "after-hours/system-atlas:" + module,
+                  "System Atlas module missing from persistent widget configuration: " + module)
+            check(widgets[widget_id]["output"] == inspect()[0][0]["name"],
+                  "Module was assigned to an unexpected output")
+        check(settings["desktop_widgets"]["widget_order"] == list(expected),
+              "Native widget order did not retain the modular entries")
         time.sleep(2.2)
-        inspect()
-        check("system-atlas" in (session.state / "noctalia.log").read_text(),
-              "System Atlas did not appear in the runtime log")
-        capture(evidence / "01-system-atlas-compact.png")
-
-        # config-set parses a TOML value; select strings must be quoted.
-        session.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.density", '"expanded"')
-        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
-              ["after_hours_system_atlas"]["settings"]["density"] == "expanded",
-              "System Atlas density did not persist")
-        time.sleep(1.0)
-        capture(evidence / "02-system-atlas-expanded.png")
-
-        session.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_network", "true")
-        session.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_storage", "true")
-        time.sleep(1.0)
-        capture(evidence / "03-system-atlas-details.png")
-        print("PASS System Atlas manifest, native runtime load, compact/expanded render and settings persistence")
+        check(modules.status()["barVisible"], "Noctalia did not expose a live bar")
+        log = (modules.state / "noctalia.log").read_text()
+        check("system-atlas" in log, "System Atlas did not appear in the runtime log")
+        check("Failed to compile" not in log and "Unknown desktop widget" not in log,
+              "One or more System Atlas entries failed to compile or register")
+        capture(evidence / "01-system-atlas-modules.png")
+        open_editor(modules)
+        time.sleep(.45)
+        capture(evidence / "02-system-atlas-native-editor.png")
+        # Open the native widget-type picker to verify that the plugin entries
+        # are available from the real editor, then finish with its real Done
+        # action. Coordinates are fresh, local to the verified virtual output.
+        keys.move(465, 95)
+        keys.click()
+        time.sleep(.25)
+        capture(evidence / "03-system-atlas-widget-picker.png")
+        keys.key(1)  # Dismiss the Select popup; the editor itself remains open.
+        time.sleep(.12)
+        keys.move(1125, 95)
+        keys.click()
+        until(lambda: not any(layer["namespace"] == "noctalia-desktop-widgets-editor"
+                              for output in inspect()[2].values()
+                              for level in output["levels"].values() for layer in level),
+              "Native widget editor did not finish through its Done control")
+        after = tomllib.loads(modules.settings.read_text())["desktop_widgets"]
+        check(after["widget_order"] == settings["desktop_widgets"]["widget_order"],
+              "Closing the editor changed the user's widget layout")
+        print("PASS System Atlas module registration, pointer navigation in native editor, layout preservation and render")
     finally:
-        try:
-            session.stop()
-        finally:
-            os.environ.pop("AFTER_HOURS_SEED_SYSTEM_ATLAS", None)
+        modules.stop()
+        os.environ.pop("AFTER_HOURS_SEED_SYSTEM_ATLAS_MODULES", None)
+
+    # Validate that the original composite widget remains available too.
+    composite_state = review_root / "state/after-hours/system-atlas-composite"
+    os.environ["AFTER_HOURS_SEED_SYSTEM_ATLAS"] = "1"
+    composite = Session(runtime, profile=composite_state)
+    composite.start("--theme", "paper", "--mode", "everyday")
+    try:
+        settings = tomllib.loads(composite.settings.read_text())
+        widget = settings["desktop_widgets"]["widget"]["after_hours_system_atlas"]
+        check(widget["type"] == "after-hours/system-atlas:atlas", "Composite System Atlas was not seeded")
+        time.sleep(2.2)
+        capture(evidence / "04-system-atlas-composite-compact.png")
+
+        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.density", '"expanded"')
+        until(lambda: tomllib.loads(composite.settings.read_text())["desktop_widgets"]["widget"]
+              ["after_hours_system_atlas"]["settings"]["density"] == "expanded",
+              "Composite System Atlas density did not persist")
+        time.sleep(1.0)
+        capture(evidence / "05-system-atlas-composite-expanded.png")
+        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_network", "true")
+        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_storage", "true")
+        time.sleep(1.0)
+        capture(evidence / "06-system-atlas-composite-details.png")
+        print("PASS System Atlas composite, compact/expanded modes and live native-settings updates")
+    finally:
+        composite.stop()
+        os.environ.pop("AFTER_HOURS_SEED_SYSTEM_ATLAS", None)
 
 
 if __name__ == "__main__":

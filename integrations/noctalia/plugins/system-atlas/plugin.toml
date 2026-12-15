@@ -1,6 +1,6 @@
 id = "after-hours/system-atlas"
 name = "After Hours System Atlas"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -11,6 +11,7 @@ tags = ["desktop", "system", "monitoring"]
 [[desktop_widget]]
 id = "atlas"
 entry = "atlas.luau"
+display_name_key = "widgets.atlas"
 
   [[desktop_widget.setting]]
   key = "density"
@@ -43,3 +44,28 @@ entry = "atlas.luau"
   label_key = "settings.show_network.label"
   description_key = "settings.show_network.description"
   default = false
+
+[[desktop_widget]]
+id = "cpu"
+entry = "cpu.luau"
+display_name_key = "widgets.cpu"
+
+[[desktop_widget]]
+id = "memory"
+entry = "memory.luau"
+display_name_key = "widgets.memory"
+
+[[desktop_widget]]
+id = "gpu"
+entry = "gpu.luau"
+display_name_key = "widgets.gpu"
+
+[[desktop_widget]]
+id = "storage"
+entry = "storage.luau"
+display_name_key = "widgets.storage"
+
+[[desktop_widget]]
+id = "network"
+entry = "network.luau"
+display_name_key = "widgets.network"

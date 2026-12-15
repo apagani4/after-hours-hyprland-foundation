@@ -18,6 +18,8 @@ runtime.
 - Patch 0011: temporarily reveal an auto-hide dock with its native launcher
 - Patch 0012: use existing Settings filters for technical bar options and improve Spanish labels
 - Patch 0013: default to basic Settings and adapt filter groups and segmented controls to narrow windows
+- Patch 0014: progressively disclose technical bar options
+- Patch 0015: translated display names for independently placeable plugin widgets
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current

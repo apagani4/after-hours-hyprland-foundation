@@ -1,0 +1,54 @@
+diff --git a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
+index 218b809..ff24165 100644
+--- a/hyprbars/barDeco.cpp
++++ b/hyprbars/barDeco.cpp
+@@ -1,5 +1,8 @@
+ #include "barDeco.hpp"
+ 
++#include <iomanip>
++#include <sstream>
++
+ #include <hyprland/src/Compositor.hpp>
+ #include <hyprland/src/desktop/state/FocusState.hpp>
+ #include <hyprland/src/desktop/state/WindowState.hpp>
+@@ -29,6 +32,23 @@
+ #include "globals.hpp"
+ #include "BarPassElement.hpp"
+ 
++static std::string commandForWindow(const std::string& command, const PHLWINDOW& window) {
++    std::ostringstream address;
++    address << "0x" << std::hex << reinterpret_cast<uintptr_t>(window.get());
++
++    std::string result = command;
++    const auto replace = [&result](const std::string& token, const std::string& value) {
++        size_t position = 0;
++        while ((position = result.find(token, position)) != std::string::npos) {
++            result.replace(position, token.size(), value);
++            position += value.size();
++        }
++    };
++    replace("{window_address}", address.str());
++    replace("{window_pid}", std::to_string(window->backend().pid()));
++    return result;
++}
++
+ #include <climits>
+ 
+ using namespace Render::GL;
+@@ -341,8 +361,14 @@ bool CHyprBar::doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButt
+         Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - barButtonPadding - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
+ 
+         if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + barButtonPadding, currentPos.y + b.size)) {
+-            // hit on close
+-            Config::Supplementary::executor()->spawn(b.cmd);
++            // Button actions may be delayed by process startup. Bind them to
++            // this decoration's owner now instead of consulting mutable focus.
++            const auto OWNER = m_pWindow.lock();
++            if (!OWNER || !validMapped(m_pWindow)) {
++                LOG(Log::WARN, "[hyprbars] Ignoring a button press for a stale window");
++                return true;
++            }
++            Config::Supplementary::executor()->spawn(commandForWindow(b.cmd, OWNER));
+             return true;
+         }
+ 

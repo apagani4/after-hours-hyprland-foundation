@@ -1,0 +1,235 @@
+-- A small graphical editor for the reversible Hyprland preferences owned by
+-- this private After Hours profile. Settings remains authoritative for shell
+-- configuration; this panel only edits its explicitly allowlisted options.
+
+local snapshot, draft, notice
+local open, busy, generation = false, false, 0
+
+local function tr(key) return noctalia.tr("compositor." .. key) end
+
+local function copy(source)
+  local result = {}
+  for key, value in pairs(source or {}) do result[key] = value end
+  return result
+end
+
+local function changedKeys()
+  local keys = {}
+  for key, value in pairs(draft or {}) do
+    local available = key ~= "touchpad_natural_scroll" or (snapshot and snapshot.touchpad_available)
+    if available and snapshot and snapshot.values[key] ~= value then keys[key] = value end
+  end
+  return keys
+end
+
+local function sortedKeys(values)
+  local keys = {}
+  for key in pairs(values or {}) do table.insert(keys, key) end
+  table.sort(keys)
+  return keys
+end
+
+local function setDraft(key, value)
+  if busy then return end
+  draft[key] = value
+  render()
+end
+
+local function request(action, payload)
+  local helper = noctalia.getenv("AFTER_HOURS_COMPOSITOR_PREFERENCES")
+  if type(helper) ~= "string" or helper == "" then
+    notice = tr("unavailable")
+    render()
+    return
+  end
+  local ticket = generation
+  busy = true
+  notice = nil
+  render()
+  local args = { helper, action }
+  if payload then table.insert(args, noctalia.json.encode(payload) or "{}") end
+  if not noctalia.runAsync(args, function(result)
+    if ticket ~= generation or not open then return end
+    busy = false
+    local response = result.exitCode == 0 and noctalia.json.decode(result.stdout or "") or nil
+    if type(response) == "table" and not response.error then
+      snapshot = response
+      if action == "status" then
+        draft = copy(response.values)
+      elseif action == "apply" then
+        draft = copy(response.values)
+      end
+      notice = response.recovered_transaction and #response.recovered_transaction > 0
+        and tr("recovered") or nil
+    else
+      local text = type(response) == "table" and response.error or result.stderr
+        or result.stdout or tr("failed")
+      notice = tostring(text):sub(1, 200)
+      if action ~= "status" then
+        -- A conflict or failed write never leaves a stale editable snapshot.
+        request("status")
+        return
+      end
+    end
+    render()
+  end, 6000) then
+    return
+  end
+  busy = false
+  notice = tr("unavailable")
+  render()
+end
+
+local function section(title, description, children)
+  local body = {
+    ui.label({ text = title, fontSize = 15, fontWeight = "bold", color = "on_surface" }),
+  }
+  if description and description ~= "" then
+    table.insert(body, ui.label({ text = description, fontSize = 11,
+      color = "on_surface_variant", maxLines = 2 }))
+  end
+  table.insert(body, ui.column({ gap = 9, paddingV = 4, align = "stretch" }, children))
+  return ui.column({ gap = 6, align = "stretch" }, body)
+end
+
+local function row(label, detail, control)
+  return ui.row({ gap = 12, align = "center", paddingV = 3 }, {
+    ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
+      ui.label({ text = label, fontSize = 12, fontWeight = "medium", maxLines = 1 }),
+      ui.label({ text = detail, fontSize = 10, color = "on_surface_variant", maxLines = 2 }),
+    }),
+    control,
+  })
+end
+
+local function slider(key, min, max, step, format)
+  local current = draft[key]
+  return ui.column({ gap = 2, width = 164, align = "stretch" }, {
+    ui.label({ text = format(current), fontSize = 11, textAlign = "center", color = "on_surface_variant" }),
+    ui.slider({ key = "compositor:" .. key, min = min, max = max, step = step,
+      value = current, controlSize = "sm", enabled = not busy,
+      onChange = function(value) draft[key] = math.round(tonumber(value) / step) * step; render() end,
+      onDragEnd = function(value) draft[key] = math.round(tonumber(value) / step) * step; render() end }),
+  })
+end
+
+local function toggle(key)
+  return ui.toggle({ key = "compositor:" .. key, checked = draft[key] == true,
+    enabled = not busy, onChange = function(value) setDraft(key, value == "true" or value == true) end })
+end
+
+local function select(key, options, labels)
+  local selected = table.find(options, draft[key]) or 1
+  return ui.select({ key = "compositor:" .. key, options = labels, selectedIndex = selected - 1,
+    width = 164, controlSize = "sm", enabled = not busy,
+    onChange = function(index)
+      setDraft(key, options[tonumber(index or 0) + 1] or options[1])
+    end })
+end
+
+local function action(key, glyph, variant, fn, enabled)
+  return ui.button({ key = "compositor-action:" .. key, text = tr(key), glyph = glyph,
+    controlSize = "sm", variant = variant, enabled = enabled ~= false and not busy,
+    onClick = fn })
+end
+
+function render()
+  if not snapshot or not draft then
+    panel.render(ui.column({ gap = 12, padding = 18, align = "stretch" }, {
+      ui.row({ align = "center" }, {
+        ui.label({ text = tr("title"), fontSize = 22, fontWeight = "bold", flexGrow = 1 }),
+        ui.button({ glyph = "close", tooltip = tr("close"), variant = "ghost",
+          controlSize = "sm", onClick = function() panel.close() end }),
+      }),
+      ui.label({ text = notice or tr("reading"), color = "on_surface_variant", maxLines = 3 }),
+    }))
+    return
+  end
+
+  local pending = changedKeys()
+  local pendingCount = #sortedKeys(pending)
+  local input = {
+    row(tr("sensitivity"), tr("sensitivity_detail"),
+      slider("mouse_sensitivity", -1, 1, 0.1, function(v) return string.format("%+.1f", v) end)),
+    row(tr("focus"), tr("focus_detail"),
+      select("focus_mode", { 0, 1, 2, 3 },
+        { tr("focus_disabled"), tr("focus_follow"), tr("focus_detached"), tr("focus_separate") })),
+    row(tr("natural_scroll"), tr("natural_scroll_detail"), toggle("natural_scroll")),
+  }
+  if snapshot.touchpad_available then
+    table.insert(input, row(tr("touchpad_scroll"), tr("touchpad_scroll_detail"),
+      toggle("touchpad_natural_scroll")))
+  end
+
+  local windows = {
+    row(tr("inner_gaps"), tr("inner_gaps_detail"),
+      slider("gaps_inner", 0, 40, 1, function(v) return tostring(math.floor(v + 0.5)) .. " px" end)),
+    row(tr("outer_gaps"), tr("outer_gaps_detail"),
+      slider("gaps_outer", 0, 48, 1, function(v) return tostring(math.floor(v + 0.5)) .. " px" end)),
+    row(tr("border_size"), tr("border_size_detail"),
+      slider("border_size", 0, 5, 1, function(v) return tostring(math.floor(v + 0.5)) .. " px" end)),
+    row(tr("corner_radius"), tr("corner_radius_detail"),
+      slider("corner_radius", 0, 24, 1, function(v) return tostring(math.floor(v + 0.5)) .. " px" end)),
+    row(tr("shadows"), tr("shadows_detail"), toggle("shadows")),
+    row(tr("blur"), tr("blur_detail"), toggle("blur")),
+    row(tr("animations"), tr("animations_detail"), toggle("animations")),
+  }
+
+  local appliedText = pendingCount > 0
+    and (tr("draft_count") .. " · " .. tostring(pendingCount)) or tr("all_applied")
+  local body = {
+    section(tr("input_section"), tr("input_intro"), input),
+    ui.separator({ color = "outline_variant", spacing = 4 }),
+    section(tr("windows_section"), tr("windows_intro"), windows),
+  }
+  if notice then
+    table.insert(body, ui.label({ text = notice, color = "error", fontSize = 11, maxLines = 3 }))
+  end
+
+  panel.render(ui.column({ gap = 10, padding = 16, align = "stretch", flexGrow = 1 }, {
+    ui.row({ gap = 10, align = "center" }, {
+      ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
+        ui.label({ text = tr("title"), fontSize = 22, fontWeight = "bold" }),
+        ui.label({ text = tr("subtitle"), fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
+      }),
+      ui.label({ text = appliedText, fontSize = 11,
+        color = pendingCount > 0 and "tertiary" or "secondary", maxWidth = 140, maxLines = 1 }),
+      ui.button({ glyph = "close", tooltip = tr("close"), variant = "ghost",
+        controlSize = "sm", onClick = function() panel.close() end }),
+    }),
+    ui.scroll({ flexGrow = 1, align = "stretch", gap = 12 }, body),
+    ui.row({ gap = 8, align = "center", justify = "space_between" }, {
+      action("refresh", "refresh", "ghost", function() request("status") end),
+      ui.spacer({ flexGrow = 1 }),
+      action("session_baseline", "rotate-ccw", "ghost", function()
+        draft = copy(snapshot.baseline)
+        render()
+      end, snapshot.session_active),
+      action("discard", "x", "outline", function()
+        draft = copy(snapshot.values)
+        notice = nil
+        render()
+      end, pendingCount > 0),
+      action("apply", "check", "primary", function()
+        local expected = {}
+        for key in pairs(pending) do expected[key] = snapshot.values[key] end
+        request("apply", { values = pending, expected = expected })
+      end, pendingCount > 0),
+    }),
+  }))
+end
+
+function onOpen()
+  generation += 1
+  open, busy = true, false
+  snapshot, draft, notice = nil, nil, nil
+  render()
+  request("status")
+end
+
+function onClose()
+  open = false
+  generation += 1
+end
+
+function update() end

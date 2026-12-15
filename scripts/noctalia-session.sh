@@ -67,6 +67,8 @@ experimental_runtime_file="$state_root/runtime.experimental.path"
 lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.active"
 super_record_file="$state_root/super-launcher.active"
+compositor_preferences_record_file="$state_root/compositor-preferences.active"
+compositor_preferences_helper="$repo_dir/scripts/compositor-preferences.py"
 export_path=
 window_treatment=0
 app_colors=0
@@ -243,6 +245,7 @@ with_xdg() {
     export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
     export AFTER_HOURS_DISPLAY_LAYOUT="$repo_dir/scripts/monitor-layout.py"
+    export AFTER_HOURS_COMPOSITOR_PREFERENCES="$compositor_preferences_helper"
     export AFTER_HOURS_APP_COLORS="$app_colors"
     export AFTER_HOURS_SUPER_LAUNCHER="$super_launcher"
     export AFTER_HOURS_SUPER_SOURCE="$repo_dir/scripts/super-launcher.lua"
@@ -296,6 +299,20 @@ restore_window_treatment() {
     window_treatment_command restore || return 1
     rm -f -- "$window_record_file"
     printf 'Restored unchanged window options.\n'
+}
+
+begin_compositor_preferences() {
+    [[ -x "$compositor_preferences_helper" ]] || {
+        echo 'The reversible compositor-preferences helper is missing.' >&2
+        return 1
+    }
+    python3 "$compositor_preferences_helper" begin >/dev/null
+}
+
+restore_compositor_preferences() {
+    [[ -e "$compositor_preferences_record_file" ]] || return 0
+    [[ -x "$compositor_preferences_helper" ]] || return 1
+    python3 "$compositor_preferences_helper" restore >/dev/null
 }
 
 super_launcher_command() {
@@ -402,11 +419,12 @@ generate_overlay() {
     local scene_x scene_y scene_width
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local widget_default_width=280 widget_default_height=320
-    local seed_widgets=0 seed_system_atlas=0
+    local seed_widgets=0 seed_system_atlas=0 seed_system_atlas_modules=0
     local viaduct=0
     local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
     grep -Fxq "[bar.viaduct]" "$profile_file" && viaduct=1
     [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS:-0}" == 1 ]] && seed_system_atlas=1
+    [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS_MODULES:-0}" == 1 ]] && seed_system_atlas_modules=1
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
     [[ -f "$plugin_root/system-atlas/plugin.toml" ]] || { echo "System Atlas plugin is missing: $plugin_root/system-atlas" >&2; exit 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq is required to place the local widget." >&2; exit 1; }
@@ -425,7 +443,7 @@ generate_overlay() {
     # The review-only seed is an explicit test request. It overlays a single
     # widget even when the selected appearance already has a desktop_widgets
     # section; normal sessions never set this variable.
-    [[ "$seed_system_atlas" -eq 1 ]] && seed_widgets=1
+    [[ "$seed_system_atlas" -eq 1 || "$seed_system_atlas_modules" -eq 1 ]] && seed_widgets=1
     # Profiles with authored widgets keep their native layout after the first
     # launch. Before Noctalia has written native Settings state, allow the
     # two fixed-coordinate studies to derive safe defaults from the actual
@@ -474,7 +492,22 @@ generate_overlay() {
         printf 'enable_daemon = true\n\n'
         printf '[desktop_widgets]\n'
         printf 'enabled = %s\n' "$([[ "$behavior_mode" == gaming ]] && printf false || printf true)"
-        if [[ "$seed_widgets" -eq 1 && "$seed_system_atlas" -eq 1 ]]; then
+        if [[ "$seed_widgets" -eq 1 && "$seed_system_atlas_modules" -eq 1 ]]; then
+            calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
+            calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
+            calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
+            printf 'schema_version = 2\nwidget_order = ["atlas_cpu", "atlas_memory", "atlas_gpu", "atlas_storage", "atlas_network"]\n\n'
+            local -a atlas_ids=(atlas_cpu atlas_memory atlas_gpu atlas_storage atlas_network)
+            local -a atlas_types=(cpu memory gpu storage network)
+            local index x y
+            for index in "${!atlas_ids[@]}"; do
+                x=$((calendar_width * (index + 1) / 6))
+                y=$((calendar_height * (index < 3 ? 38 : 62) / 100))
+                printf '[desktop_widgets.widget.%s]\n' "${atlas_ids[index]}"
+                printf 'type = "after-hours/system-atlas:%s"\noutput = %s\ncx = %s\ncy = %s\nbox_width = 210\nbox_height = 100\nrotation = 0\n\n' \
+                    "${atlas_types[index]}" "$(toml_quote "$calendar_output")" "$x" "$y"
+            done
+        elif [[ "$seed_widgets" -eq 1 && "$seed_system_atlas" -eq 1 ]]; then
             calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
             calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
@@ -636,6 +669,7 @@ recover_record() {
     session_guard check || return 1
     stop_noctalia || return 1
     local result=0
+    restore_compositor_preferences || result=1
     restore_super_launcher || result=1
     restore_window_treatment || result=1
     session_guard restore || result=1
@@ -698,7 +732,8 @@ restore_all() {
         echo 'A legacy recovery record exists. Run restore from the launcher version that created it.' >&2
         return 4
     fi
-    [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" || -e "$pid_file" ]] || {
+    [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+       -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
         printf 'No active experimental session record.\n'
         return
     }
@@ -721,7 +756,8 @@ status_cmd() {
     else
         printf 'Recorded Noctalia PID: none\n'
     fi
-    if [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ]]; then
+    if [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+          -e "$compositor_preferences_record_file" ]]; then
         printf 'Session or recovery record present.\n'
     fi
 }
@@ -748,6 +784,7 @@ start_cmd() {
     acquire_lock
     session_guard check
     if [[ -e "$pid_file" || -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+          -e "$compositor_preferences_record_file" ||
           -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
         echo "A previous session record exists. Restore it with the matching launcher first." >&2
         exit 4
@@ -758,6 +795,10 @@ start_cmd() {
     trap cleanup_session EXIT
     trap 'exit 130' INT TERM HUP
     session_guard begin
+    if ! begin_compositor_preferences; then
+        echo 'Could not begin the isolated compositor-preferences session; restoring.' >&2
+        exit 1
+    fi
     if [[ "$window_treatment" == 1 ]]; then
         apply_window_treatment || {
             echo 'The flagship window treatment could not be applied; aborting the visual session.' >&2

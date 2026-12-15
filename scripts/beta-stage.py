@@ -32,11 +32,14 @@ CONTENTS = (
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
-    "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/after-hours.py",
+    "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/compositor-preferences.py",
+    "scripts/after-hours.py",
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py",
-                     "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py")
-RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active", "super-launcher.active")
+                     "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py",
+                     "scripts/hyprbars-action.py")
+RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active",
+                    "super-launcher.active", "compositor-preferences.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
 

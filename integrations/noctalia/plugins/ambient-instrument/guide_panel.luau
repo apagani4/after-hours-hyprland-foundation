@@ -71,6 +71,9 @@ local function actionsFor(index)
     action("displays", "displays_tip", "device-desktop", function()
       panelRoute("after-hours/ambient-instrument:displays")
     end),
+    action("compositor", "compositor_tip", "settings-2", function()
+      panelRoute("after-hours/ambient-instrument:compositor_preferences")
+    end),
   }
 end
 

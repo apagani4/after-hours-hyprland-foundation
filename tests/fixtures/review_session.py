@@ -72,7 +72,8 @@ class Session:
         self.verify_shutdown()
 
     def verify_shutdown(self):
-        for name in ("session-state.json", "window-treatment.active", "noctalia.pid"):
+        for name in ("session-state.json", "window-treatment.active", "super-launcher.active",
+                     "compositor-preferences.active", "noctalia.pid"):
             check(not (self.state / name).exists(), "Pending recovery " + name)
         check(not (verify() / ("noctalia-" + os.environ["WAYLAND_DISPLAY"] + ".sock")).exists(),
               "Residual IPC socket")
