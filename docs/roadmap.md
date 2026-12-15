@@ -961,6 +961,9 @@ and the [beta staging procedure](development/beta-stage.md).
       fixture and select it as the stopped private candidate
       (023892f1604f-2d2a2266f2c4); owner daily and artistic acceptance remain
       separate.
+- [x] Fit the minimized-window panel to its content using Noctalia's native
+      content-height contract, cap long lists at 320 logical pixels, and
+      recheck one/two-window states plus exact restore in the isolated review.
 
 This checkpoint is documented in
 [beta-candidate progress](development/beta-candidate-progress.md).

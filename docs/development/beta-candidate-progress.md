@@ -446,3 +446,20 @@ above. Release 9e93ee5ed794-c747770a9fe4 remains the previous rollback.
 The selected session is stopped; no login activation was added. The exact
 selected release and six reviewed captures are indexed under the commit
 directory in the persistent preview tree.
+
+## Minimized-window panel content fit · 2026-12-15
+
+The final review caught that the optional minimized-window panel still declared
+a fixed 360-logical-pixel height. With one entry this left a large empty area.
+Noctalia v5.6 already supports `height = "content"` with a required `max_height`
+for plugin panels, so no native patch or second layout service was needed. The
+Window Tools panel now uses content height capped at 320 logical pixels; its
+scroll view remains available for longer lists.
+
+The isolated `minimize_review.py` passed against the selected 15-patch release
+runtime after the plugin manifest change. It captured one- and two-window
+states, checked exact restore, restore-all and stale-client cleanup. The single
+window panel visibly contracts to its content. This review used synthetic
+clients only. See the commit-specific evidence directory and the updated
+roadmap entry. The runtime binary is unchanged; the private profile remains
+stopped until the updated project revision is staged explicitly.

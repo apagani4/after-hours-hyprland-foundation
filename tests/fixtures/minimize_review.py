@@ -1,9 +1,11 @@
 """Verify recoverable minimization with isolated synthetic clients."""
 from pathlib import Path
 import json
+import os
 import subprocess as sp
 import sys
 import time
+import tomllib
 
 from review import capture, check, inspect, mutate, outputs
 from review_apps import launch, prepare
@@ -28,6 +30,13 @@ def main():
     runtime, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
+    repo = Path(os.environ["AH_REVIEW_REPO"])
+    manifest = tomllib.loads(
+        (repo / "integrations/noctalia/plugins/window-tools/plugin.toml").read_text()
+    )
+    panel = next(item for item in manifest["panel"] if item["id"] == "minimized_panel")
+    check(panel.get("height") == "content" and panel.get("max_height") == 320,
+          "Minimized-window panel must fit content with a bounded maximum")
     session = Session(runtime)
     outputs((1366, 768, 1, 0, 0, 0), (1440, 900, 1, 0, 1366, 0))
     prepare()
@@ -113,6 +122,8 @@ def main():
             "origin_workspace": origin_workspace,
             "remaining_client": remaining["address"],
             "disappeared_client": hidden["address"],
+            "panel_height": panel["height"],
+            "panel_max_height": panel["max_height"],
         }, indent=2) + "\n")
         print("PASS minimize, panel, exact restore, restore-all and stale-client cleanup")
     finally:
