@@ -1009,3 +1009,23 @@ not widget creation, per-widget settings, order or output assignment. The
 saved library is bounded to eight schema-versioned layouts and maps normalized
 coordinates by sorted output role. Its journal provides conditional recovery,
 not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-reusable-widget-compositions.md).
+
+### Daily driver feature closure · 2026-12-15
+
+- [x] Recognize native `media_player` and `sysmon` widgets as composition
+      roles; expose missing-role guidance and an explicit partial-apply state.
+- [x] Keep Desktop Tools connected to native System and Clipboard surfaces,
+      display the actual session mode, and report failed routes.
+- [x] Add capability-gated tap-to-click, disable-while-typing and clickfinger
+      controls through the existing reversible compositor-preferences API.
+- [x] Remove the CachyOS-only assumption from the optional Fastfetch logo.
+- [x] Re-audit and select the plugin-only update as a stopped private release
+      with the prior candidate available through rollback.
+- [x] Re-run the principal composition, tools-route and compact-layout flows
+      against the staged binary inside verified nested Hyprland.
+- [ ] Refine compact explanatory copy after owner review; essential controls
+      are reachable at 931×511 but density remains Experimental.
+- [ ] Validate touchpad behavior on physical hardware and build/test on a clean
+      second distribution before broadening compatibility claims.
+- [ ] Obtain project-wide license direction and owner artistic acceptance
+      before any public release.

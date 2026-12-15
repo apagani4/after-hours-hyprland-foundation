@@ -2,13 +2,13 @@
 
 ## Current checkpoint
 
-- Implementation commit: `7f99f88bcb86d996eeb97f586a2dbe459a6e01d3`.
+- Implementation commit: `302e4c6e79153027bf53f6f543402fc6a4a5bdb6`.
 - Branch: `experiment/foundation-noctalia`.
-- Private release: `7f99f88bcb86-2d2a2266f2c4`.
-- Immediate rollback: `6dd9be3c9aec-2d2a2266f2c4`.
+- Private release: `302e4c6e7915-2d2a2266f2c4`.
+- Immediate rollback: `7f99f88bcb86-2d2a2266f2c4`.
 - Private session: stopped; no login activation.
 - Runtime: Noctalia v5.6.0 with the audited 15-patch release artifact.
-- Persistent evidence: `after-hours/previews/desktop-experience-composition/`.
+- Persistent evidence: `after-hours/previews/daily-driver-feature-closure/`.
 
 ## Completed in the latest regression pass
 
@@ -60,3 +60,38 @@ copy/layout after owner feedback and completing a real user export-button
 interaction test if the isolated clipboard fixture can do so without reading
 host clipboard data. Avoid rebuilding Noctalia while changes remain limited to
 plugin code and test fixtures.
+
+## Daily driver closure · 2026-12-15
+
+Ambient Instrument 0.10.0 maps Noctalia's native `media_player` and `sysmon`
+desktop widgets into the reusable composition roles. A selection reports
+missing required roles before Apply, links to the native widget editor and
+labels partial Apply; it does not create widgets or rewrite their
+settings/order/favorites. The layout preview is explicitly schematic. The
+panel is 476 logical pixels high and essential actions remain reachable at
+931×511, though explanatory text is still dense.
+
+Desktop Tools now shows the actual session mode as informational state and
+links to the native System and Clipboard surfaces. It reports command errors
+instead of silently failing. Compositor Preferences exposes three additional
+touchpad toggles only when touchpad capability is detected, using the existing
+typed, allowlisted transaction helper. Fastfetch uses OS logo autodetection.
+No external icon/font package or administrative dependency was added.
+
+Commit `302e4c6` was staged as private release
+`302e4c6e7915-2d2a2266f2c4`; `7f99f88bcb86-2d2a2266f2c4` is the rollback.
+The artifact was re-audited against this exact project commit, upstream
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, the fixed fifteen-patch series,
+and the release binary SHA-256. It was not rebuilt because no Noctalia C++ or
+patch source changed. Four interactions were rerun with the staged binary in
+verified nested Hyprland: native-role Apply/Undo and missing-widget route;
+native System/Clipboard route and Escape; the full composition transaction;
+and the 931×511 compact layout. All passed, with synthetic clipboard text and
+synthetic apps only. Evidence is under
+`after-hours/previews/daily-driver-feature-closure/302e4c6/`.
+
+The private release is selected but stopped. The official runtime remains
+separate; no user service, autostart, personal compositor IPC or personal
+input was used. Full distro portability, physical touchpad behavior, owner
+acceptance, and project-wide licensing remain open. The 207/207 native suite
+is a prior result, not a test rerun for this plugin-only change.

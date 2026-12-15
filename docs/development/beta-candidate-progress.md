@@ -566,3 +566,57 @@ with the same 15 patches and executable digest; Noctalia was not rebuilt. The
 pointer-driven composition transaction suite was repeated against this newly
 selected release and passed. The private profile is stopped and no login
 activation was added.
+
+## Daily driver feature closure · 2026-12-15
+
+This checkpoint started from `ff70187` and is implemented in commit
+`302e4c6e79153027bf53f6f543402fc6a4a5bdb6`.
+
+Desktop compositions now recognize Noctalia's native `media_player` and
+`sysmon` widgets as roles. They compare the selected preset against available
+widget types, show the missing role and route to the native editor, and
+identify partial Apply. The manager still only changes position/visibility;
+widget creation, widget settings, order and favorites remain owned by native
+Noctalia. The schematic preview is labeled as such. Height is 476 logical
+pixels; tests confirm essential controls can be reached at 931×511. Longer
+copy remains dense at that size.
+
+Desktop Tools shows the session's actual `AFTER_HOURS_NOCTALIA_MODE` value
+without pretending that it can be changed live. It routes to the native System
+and Clipboard panels and reports a failed IPC action. Compositor Preferences
+adds tap-to-click, disable-while-typing and clickfinger booleans only when the
+native snapshot reports a touchpad. The helper keeps these values within its
+typed allowlist and conditional Apply/restore transaction. Fastfetch switched
+its optional logo from a CachyOS-specific built-in to OS autodetection.
+
+Validation against the selected staged release:
+
+- `tests/validate.sh`; Python AST and plugin TOML/translation JSON/Fastfetch
+  JSONC parsing; `git diff --check`; Fastfetch 2.72.0 config execution: PASS.
+- `composition_native_roles_review.py`: pointer-driven draft, missing Clock
+  notice, native editor open/Escape, partial Apply and Undo, preferences/order/
+  favorites preserved: PASS.
+- `desktop_tools_routes_review.py`: native System route, Escape, scroll,
+  isolated synthetic clipboard item, native Clipboard route and Escape: PASS.
+- `desktop_tools_review.py`: native route, save/apply/undo, two saves, valid
+  and invalid import, restart persistence, interrupted transaction recovery
+  and preservation of an external edit: PASS.
+- `desktop_tools_compact_review.py`: tools, native editor and composition
+  controls at 931×511 logical: PASS.
+- Existing compositor preference state and pointer UI fixtures also passed
+  earlier in this checkpoint; the touchpad itself was not physical hardware.
+
+Runtime audit confirmed upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`,
+all 15 patch hashes, release settings, linked dependencies and executable SHA
+`2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`. No C++
+or patch source changed, so the 207/207 Meson suite is historical and was not
+rerun. The release manager selected `302e4c6e7915-2d2a2266f2c4`; previous
+`7f99f88bcb86-2d2a2266f2c4` is intact. The candidate is stopped, not enabled
+at login, and the official runtime is unchanged.
+
+Persistent synthetic evidence:
+`after-hours/previews/daily-driver-feature-closure/302e4c6/`. Distribution
+portability remains unverified outside CachyOS x86-64 / Hyprland 0.57.2;
+Fastfetch is now less CachyOS-specific, but that is not full portability.
+Physical touchpad behavior, owner acceptance and project-wide licensing remain
+open.

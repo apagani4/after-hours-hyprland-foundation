@@ -30,8 +30,8 @@ second persistence system. The wrapper resolves `beta-stage.py` from the
 checkout, so a build-directory name is only needed for the audited `--build`
 argument.
 
-The current local private selection is `7f99f88bcb86-2d2a2266f2c4` with
-`6dd9be3c9aec-2d2a2266f2c4` retained as `previous`. The selected session is
+The current local private selection is `302e4c6e7915-2d2a2266f2c4` with
+`7f99f88bcb86-2d2a2266f2c4` retained as `previous`. The selected session is
 stopped. The runtime binary is Noctalia v5.6.0 with the fixed fifteen-patch
 series; no personal-session runtime or login entry is changed by staging.
 

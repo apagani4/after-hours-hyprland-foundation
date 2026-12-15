@@ -1,6 +1,6 @@
 # Private beta technical review
 
-The local candidate combines Noctalia v5.6.0 with patches 0001–0013
+The local candidate combines Noctalia v5.6.0 with patches 0001–0015
 and leaves the official CachyOS runtime and historical shell available.
 Verified on CachyOS x86-64, Hyprland 0.57.2 and Aquamarine 0.16.0.
 The [development log](../development/beta-candidate-progress.md) preserves
@@ -77,3 +77,28 @@ the initial state and the evidence chain.
    from any later gaming review.
 4. Rebuild and stage on clean Arch. Review a project-wide license and
    distributable dependency notices before any external distribution.
+
+## Daily-use closure update · 2026-12-15
+
+The selected private release is `302e4c6e7915-2d2a2266f2c4`, source commit
+`302e4c6e79153027bf53f6f543402fc6a4a5bdb6`; the previous
+`7f99f88bcb86-2d2a2266f2c4` is retained. The session remains stopped. The
+release uses the already built and re-audited Noctalia v5.6.0 executable
+(`2d2a2266…e52439e1`, upstream `a5444b9`, fifteen patches, generic release
+build). No native runtime source changed, so the historical 207/207 Meson
+result was not rerun or represented as a new result.
+
+New nested reviews against the staged package passed for native widget-role
+composition and partial-apply messaging, System/Clipboard routes from Desktop
+Tools, compact 931×511 controls, and save/apply/undo/import/restart/conditional
+recovery. The package includes Ambient Instrument 0.10.0. The optional
+touchpad controls are exposed only when Noctalia reports a touchpad; typed
+helper apply/reset and the UI transaction were tested against isolated
+Hyprland values, not physical touchpad hardware. Fastfetch now autodetects the
+distribution logo instead of assuming CachyOS.
+
+The feature remains Functional/Experimental. Compact explanatory copy is
+dense, behavior with physical touchpads and non-CachyOS systems remains
+unverified, and project-wide licensing plus a clean second-machine review
+still block a broader beta claim. See the commit-scoped evidence directory
+and the latest continuity entry.
