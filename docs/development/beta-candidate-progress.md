@@ -505,7 +505,7 @@ audited fifteen-patch series. No runtime rebuild or native-suite rerun was
 needed because no C++ or patch source changed; the matching runtime suite is
 historically 207/207. The isolated compositor logs include expected missing
 host-service warnings for D-Bus/PipeWire and offline palette refresh; these
-are environment limits, not claims about physical hardware controls. No
+are environment limits, not claims about physical hardware controls.
 A follow-up sampled the Noctalia process alone three times for six seconds per
 state after a four-second warm-up (CLK_TCK=100): median CPU was 0.167% of one
 logical core idle, 0.167% with the spatial overview open and 0% after closing;
@@ -529,3 +529,38 @@ to this review. The evidence manifest records source revision, runtime digest,
 Noctalia version and isolated 1366×768 Paper configuration. No personal
 session received input or IPC; no autostart or administrative package changes
 were made.
+
+## Composition state regressions and full-stack sample · 2026-12-15
+
+Commit `7f99f88bcb86d996eeb97f586a2dbe459a6e01d3` fixes two reproduced
+composition-panel defects. Explicit `enabled=false` was lost through a Lua
+truthiness idiom during preview, save and apply. A declarative input retained
+its old edit buffer because its node key stayed constant after save. The
+enabled-state and two-distinct-saves cases now pass in a pointer-driven nested
+review, including Apply/Undo, library JSON, restart persistence and the
+existing interrupted-journal/external-edit checks. Compact review at 931×511
+also passed Control Center open/close, Tools, native widget-editor open/Escape,
+and composition scrolling. Descriptive copy remains crowded at the low height.
+
+The full-stack fixture was corrected to emit tab-separated output and sampled
+three six-second windows per scene after two seconds settling, with real
+`CLK_TCK=100` on a 16-logical-CPU host. It used the Noctalia v5.6.0 15-patch
+release, two synthetic Wayland outputs, System Atlas composition and isolated
+synthetic clients/services. Median Noctalia process CPU/PSS: System Atlas
+0.667%/214085 KiB; Control Center 0.333%/221795 KiB; widgets hidden
+0.167%/197374 KiB; occupied synthetic window 0.167%/196244 KiB; overview open
+0.333%/198271 KiB; overview closed 0.167%/198231 KiB; fullscreen
+0.167%/198195 KiB. Stack CPU varied from 0.167% to 4% of one core in the
+occupied and overview-closed samples (their observed ranges were 1.167–3.833%
+and 0.833–4%). Stack CPU/PSS medians by those same seven phases were
+0.833%/391632 KiB, 0.5%/399342 KiB, 0.333%/374921 KiB, 3.667%/582276 KiB,
+0.333%/584303 KiB, 3.5%/584271 KiB and 0.333%/599843 KiB. No per-process
+attribution was collected. This does not support a gaming or performance
+improvement claim. Raw values are in the commit-scoped persistent evidence
+directory.
+
+The unified manager staged `7f99f88bcb86-2d2a2266f2c4` from source commit
+`7f99f88bcb86d996eeb97f586a2dbe459a6e01d3`, preserving
+`6dd9be3c9aec-2d2a2266f2c4` as rollback. It reuses the audited release artifact
+with the same 15 patches and executable digest; Noctalia was not rebuilt. The
+private profile is stopped and no login activation was added.

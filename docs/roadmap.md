@@ -987,6 +987,16 @@ This checkpoint is documented in
 - [x] Validate the routes and composition transaction with virtual pointer
       interaction in isolated Hyprland at 1366×768; validate preference values
       against Hyprland and persistence across a Noctalia restart.
+- [x] Preserve explicit disabled-widget values through built-in and saved
+      composition apply/undo, and reset the saved-name input after each
+      successful save; cover both as pointer-driven regressions.
+- [x] Verify Control Center, Desktop Tools, widget-editor Escape and reachable
+      composition controls on a compact 931×511 logical output. Descriptive
+      copy is still crowded at this size and needs visual refinement.
+- [x] Record matched three-window CPU/RSS/PSS samples for a multi-widget
+      composition, Control Center, hidden widgets, occupied desktop, overview
+      open/closed and synthetic fullscreen. Measurements are isolated-session
+      observations, not gaming benchmarks.
 - [x] Stage a stopped private release from the current source commit using the
       re-audited existing 15-patch runtime; keep the prior private release as
       rollback and the official runtime untouched.
