@@ -10,7 +10,7 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
-rg -q '^version = "0\.9\.0"$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.10\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "background"[[:space:]]*$' "$plugin_dir/plugin.toml"
