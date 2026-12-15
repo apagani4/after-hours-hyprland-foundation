@@ -85,6 +85,12 @@ def main():
     executable, variant, path, *selected = sys.argv[1:]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    composition = os.environ.get("AFTER_HOURS_REVIEW_COMPOSITION", "calendar")
+    check(composition in ("calendar", "system-atlas"), "Unexpected review composition")
+    if composition == "system-atlas":
+        # A controlled, session-local seed makes the multi-module case
+        # repeatable without changing any saved profile or host settings.
+        os.environ["AFTER_HOURS_SEED_SYSTEM_ATLAS_MODULES"] = "1"
     outputs((1366, 768, 1, 0, 0, 0), (1440, 900, 1, 0, 1366, 0))
     prepare()
     s = Session(executable)
@@ -129,9 +135,15 @@ def main():
                 until(lambda: not s.status()["panelOpen"], "Launcher sample did not close")
                 measure("launcher_closed")
                 return
-            measure("idle_calendar")
+            measure("system_atlas_composition" if composition == "system-atlas" else "calendar_composition")
+            s.msg("panel-toggle", "control-center")
+            until(lambda: s.status().get("activePanelId") == "control-center",
+                  "Control Center did not open for its measurement")
+            measure("control_center_open")
+            s.msg("panel-toggle", "control-center")
+            until(lambda: not s.status().get("panelOpen"), "Control Center did not close after measurement")
             s.msg("desktop-widgets-hide")
-            measure("idle_no_widgets")
+            measure("widgets_hidden")
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
             launch("kitty", "Review sample")
             until(lambda: len(inspect()[1]) == 1, "Missing sample window")

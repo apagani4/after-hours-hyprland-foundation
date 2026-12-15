@@ -108,7 +108,8 @@ int main(int argc, char **argv)
     /* Accept only the disposable compositor's local socket. */
     const int sequence = argc >= 3 && argc <= 24 && !strcmp(argv[1], "keys");
     const int click_at = argc == 6 && !strcmp(argv[1], "click");
-    if ((argc != 5 && argc != 2 && !sequence && !click_at) || !review || !expected || !runtime || strcmp(runtime, review) ||
+    const int wheel = argc == 7 && !strcmp(argv[1], "wheel");
+    if ((argc != 5 && argc != 2 && !sequence && !click_at && !wheel) || !review || !expected || !runtime || strcmp(runtime, review) ||
         strncmp(runtime, "/tmp/ah-review.", 15) != 0 || strlen(runtime) != 21 ||
         strchr(runtime + 15, '/') || getenv("WAYLAND_SOCKET") ||
         !display_name || strncmp(display_name, "wayland-", 8) != 0 ||
@@ -122,15 +123,22 @@ int main(int argc, char **argv)
     const unsigned button = argc == 2 && !strcmp(argv[1], "left") ? BTN_LEFT
         : argc == 2 && !strcmp(argv[1], "right") ? BTN_RIGHT : 0;
     unsigned long coordinates[4] = {0};
-    const int coordinate_start = click_at ? 2 : 1;
-    for (int i = 0; !button && !sequence && i < (click_at ? 4 : argc - 1); ++i) {
+    const int coordinate_start = click_at || wheel ? 2 : 1;
+    for (int i = 0; !button && !sequence && i < (click_at || wheel ? 4 : argc - 1); ++i) {
         char *end;
         coordinates[i] = strtoul(argv[coordinate_start + i], &end, 10);
         if (end == argv[coordinate_start + i] || *end != '\0' || coordinates[i] > 32768)
             return EXIT_FAILURE;
     }
+    long wheel_delta = 0;
+    if (wheel) {
+        char *end;
+        wheel_delta = strtol(argv[6], &end, 10);
+        if (end == argv[6] || *end != '\0' || wheel_delta == 0 || wheel_delta < -1200 || wheel_delta > 1200)
+            return EXIT_FAILURE;
+    }
     const int absolute_move = !sequence && argc == 5;
-    if ((absolute_move || click_at) &&
+    if ((absolute_move || click_at || wheel) &&
         (coordinates[2] == 0 || coordinates[3] == 0 || coordinates[0] >= coordinates[2] ||
          coordinates[1] >= coordinates[3]))
         return EXIT_FAILURE;
@@ -193,6 +201,14 @@ int main(int argc, char **argv)
         zwlr_virtual_pointer_v1_button(pointer, ms + 1, BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
         zwlr_virtual_pointer_v1_frame(pointer);
         zwlr_virtual_pointer_v1_button(pointer, ms + 2, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+        zwlr_virtual_pointer_v1_frame(pointer);
+    } else if (wheel) {
+        zwlr_virtual_pointer_v1_motion_absolute(pointer, ms, coordinates[0], coordinates[1],
+            coordinates[2], coordinates[3]);
+        zwlr_virtual_pointer_v1_frame(pointer);
+        zwlr_virtual_pointer_v1_axis_source(pointer, WL_POINTER_AXIS_SOURCE_WHEEL);
+        zwlr_virtual_pointer_v1_axis(pointer, ms + 1, WL_POINTER_AXIS_VERTICAL_SCROLL,
+            wl_fixed_from_int((int)wheel_delta));
         zwlr_virtual_pointer_v1_frame(pointer);
     } else if (button) {
         zwlr_virtual_pointer_v1_button(pointer, ms, button, WL_POINTER_BUTTON_STATE_PRESSED);

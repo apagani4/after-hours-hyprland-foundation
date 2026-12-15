@@ -166,3 +166,18 @@ class Input:
         check(button == "left", "Only guarded left-click is supported by this fixture")
         check(geometry is not None, "Missing checked pointer geometry")
         self.send("click", *geometry)
+
+    def scroll(self, x, y, delta=120, output="Review-A"):
+        """Send one bounded wheel event after checking current child geometry."""
+        self.move(x, y, output)
+        state, target = self.point
+        geometry = self.pointer_geometry
+        check(isinstance(delta, int) and -1200 <= delta <= 1200 and delta != 0,
+              "Expected a bounded nonzero wheel delta")
+        self.point = None
+        self.pointer_geometry = None
+        current = signature()
+        check(state == current, "Scroll target state changed after hover")
+        check(self.region(current[-1]) == target, "Scroll target pixels changed after hover")
+        check(geometry is not None, "Missing checked scroll geometry")
+        self.send("wheel", *geometry, delta)

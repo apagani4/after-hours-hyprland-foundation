@@ -20,6 +20,12 @@ def main():
     pointer = Input(input_binary)
     session.start("--theme", "paper", "--mode", "everyday")
     try:
+        # Exercise the explicit false value: Lua's `a and false or true`
+        # idiom silently turns it back into true.
+        session.msg("config-set", "desktop_widgets.widget.paper_calendar.enabled", "false")
+        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
+              ["paper_calendar"].get("enabled") is False,
+              "Could not establish the disabled-widget regression baseline")
         before = tomllib.loads(session.settings.read_text())
         favorites = before.get("dock", {}).get("pinned", [])
         widgets_before = before.get("desktop_widgets", {}).get("widget", {})
@@ -70,6 +76,8 @@ def main():
         until(ambient_applied, "Apply did not update the selected widget composition")
         applied = tomllib.loads(session.settings.read_text())
         calendar_after = applied["desktop_widgets"]["widget"]["paper_calendar"]
+        check(calendar_after.get("enabled") is True,
+              "A built-in composition did not re-enable a disabled managed widget")
         check(calendar_after["settings"] == calendar_before["settings"],
               "Applying a composition changed native widget settings")
         check(applied["desktop_widgets"]["widget_order"] == before["desktop_widgets"]["widget_order"],
@@ -89,7 +97,7 @@ def main():
 
         # Save/export/import are exercised using the isolated Wayland
         # clipboard; no host clipboard or file path is touched.
-        sp.run(["wl-copy", "Review layout"], check=True, timeout=5)
+        sp.run(["wl-copy", "Disabled layout"], check=True, timeout=5)
         pointer.move(520, 648)
         pointer.click()
         pointer.send("keys", "d29", "d47", "u47", "u29")  # Ctrl+V
@@ -99,8 +107,46 @@ def main():
               "Saved composition library did not persist")
         library_path = next(p for p in session.root.rglob("desktop-compositions.json") if p.is_file())
         library = json.loads(library_path.read_text())
-        check([item["name"] for item in library["items"]] == ["Review layout"],
+        check([item["name"] for item in library["items"]] == ["Disabled layout"],
               "The saved composition name or contents were not persisted")
+        saved_calendar = next(row for row in library["items"][0]["widgets"]
+                              if row["type"] == "calendar")
+        check(saved_calendar["enabled"] is False,
+              "Saving a disabled widget recorded it as enabled")
+
+        # Save a second layout with the widget enabled, then disable it and
+        # apply the saved layout. This checks the reverse false->true path.
+        session.msg("config-set", "desktop_widgets.widget.paper_calendar.enabled", "true")
+        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
+              ["paper_calendar"].get("enabled") is True,
+              "Could not enable the widget for the saved-layout test")
+        sp.run(["wl-copy", "Enabled layout"], check=True, timeout=5)
+        pointer.move(520, 648)
+        pointer.click()
+        pointer.send("keys", "d29", "d47", "u47", "u29")
+        pointer.move(731, 648)
+        pointer.click()
+        until(lambda: any(p.name == "desktop-compositions.json" for p in session.root.rglob("*")),
+              "Saved composition library disappeared")
+        library = json.loads(library_path.read_text())
+        check([item["name"] for item in library["items"]] == ["Disabled layout", "Enabled layout"],
+              "The enabled composition did not append to the saved library")
+        check(next(row for row in library["items"][1]["widgets"] if row["type"] == "calendar")
+              ["enabled"] is True, "Saving an enabled widget recorded it as disabled")
+        session.msg("config-set", "desktop_widgets.widget.paper_calendar.enabled", "false")
+        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
+              ["paper_calendar"].get("enabled") is False,
+              "Could not disable the widget before applying the saved layout")
+        pointer.move(889, 607)
+        pointer.click()
+        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
+              ["paper_calendar"].get("enabled") is True,
+              "Applying a saved layout did not restore its enabled widget")
+        pointer.move(854, 566)
+        pointer.click()
+        until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
+              ["paper_calendar"].get("enabled") is False,
+              "Undo did not restore the disabled-widget state")
 
         sp.run(["wl-copy", "not json"], check=True, timeout=5)
         pointer.move(487, 607)
@@ -113,7 +159,7 @@ def main():
         ]})], check=True, timeout=5)
         pointer.move(487, 607)
         pointer.click()
-        until(lambda: len(json.loads(library_path.read_text())["items"]) == 2,
+        until(lambda: len(json.loads(library_path.read_text())["items"]) == 3,
               "A valid portable composition was not imported")
         library = json.loads(library_path.read_text())
         time.sleep(.45)  # Let the declarative panel paint its imported Draft state.
@@ -169,7 +215,7 @@ def main():
               "Noctalia reported an error reading the saved composition library")
         check("plugin translation key 'compositions." not in logs,
               "A desktop-composition action is missing a translation")
-        print("PASS Control Center route, draft/apply/undo, favourites and widget preservation, save/import, runtime persistence, interrupted rollback and external-edit preservation")
+        print("PASS Control Center route, disabled-widget composition save/apply/undo, favourites and widget preservation, import, runtime persistence, interrupted rollback and external-edit preservation")
     finally:
         if session.process and session.process.poll() is None:
             session.stop()

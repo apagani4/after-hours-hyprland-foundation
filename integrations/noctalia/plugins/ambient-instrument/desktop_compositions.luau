@@ -7,7 +7,7 @@ local profile = noctalia.pluginDataDir()
 local libraryPath = profile and (profile .. "/desktop-compositions.json") or nil
 local journalPath = profile and (profile .. "/desktop-composition-transaction.json") or nil
 local busy, notice, choice = false, nil, ""
-local savedName, savedIndex, library = "", 0, { version = 1, items = {} }
+local savedName, savedIndex, nameInputGeneration, library = "", 0, 0, { version = 1, items = {} }
 local widgetRows, outputRows = {}, {}
 
 local typeRoles = {
@@ -39,6 +39,11 @@ local presets = {
 local function equal(a, b)
   if type(a) == "number" and type(b) == "number" then return math.abs(a - b) < 0.01 end
   return a == b
+end
+
+local function enabledOrDefault(value)
+  if type(value) == "boolean" then return value end
+  return true
 end
 
 local function validName(value)
@@ -246,7 +251,7 @@ local function presetSteps(id)
       counts[role] = (counts[role] or 0) + 1
       local index = counts[role]
       local targetVisible = preset.visible[role] == true
-      local currentEnabled = type(data.enabled) == "boolean" and data.enabled or true
+      local currentEnabled = enabledOrDefault(data.enabled)
       addStep(steps, row.id, "enabled", currentEnabled, targetVisible)
       if targetVisible then
         local output = positionOf(row)
@@ -291,7 +296,7 @@ local function snapshotComposition(name)
         table.insert(entries, { type = data.type, role = role, index = counts[key],
           x = math.clamp(data.cx / width, 0.03, 0.97),
           y = math.clamp(data.cy / height, 0.03, 0.97),
-          enabled = type(data.enabled) == "boolean" and data.enabled or true })
+          enabled = enabledOrDefault(data.enabled) })
       end
     end
   end
@@ -322,8 +327,7 @@ local function savedSteps(record)
         type(row.data.placement_width) == "number" and row.data.placement_width or output.width, output.width)
       addStep(steps, row.id, "placement_height",
         type(row.data.placement_height) == "number" and row.data.placement_height or output.height, output.height)
-      addStep(steps, row.id, "enabled", type(row.data.enabled) == "boolean" and row.data.enabled or true,
-        saved.enabled)
+      addStep(steps, row.id, "enabled", enabledOrDefault(row.data.enabled), saved.enabled)
     end
   end
   return steps
@@ -396,6 +400,9 @@ local function saveCurrent()
     notice = tr("failed")
   else
     savedName = ""
+    -- Declarative text inputs are intentionally uncontrolled in Noctalia 5.6:
+    -- a new key remounts this one field after save so it visibly clears.
+    nameInputGeneration += 1
     savedIndex = #library.items
     choice = "saved:" .. savedIndex
     notice = tr("saved_ok")
@@ -482,7 +489,7 @@ local function sketch()
     if role and not seen[role] then
       seen[role] = true
       local x, y = row.data.cx, row.data.cy
-      local visible = type(row.data.enabled) == "boolean" and row.data.enabled or true
+      local visible = enabledOrDefault(row.data.enabled)
       if builtin and presets[builtin] then
         visible = presets[builtin].visible[role] == true
         local anchor = presets[builtin].anchor[role]
@@ -626,7 +633,8 @@ function render()
       enabled = not busy and #steps > 0, onClick = function() applySteps(prepareChoiceSteps()) end }),
   }))
   table.insert(body, ui.row({ gap = 7, align = "center" }, {
-    ui.input({ key = "composition:name", value = savedName, placeholder = tr("save_name"),
+    ui.input({ key = "composition:name:" .. tostring(nameInputGeneration),
+      value = savedName, placeholder = tr("save_name"),
       width = 245, controlSize = "sm", onChange = function(value) savedName = tostring(value or "") end }),
     ui.button({ text = tr("save"), variant = "outline", controlSize = "sm",
       enabled = not busy and #library.items < 8, onClick = saveCurrent }),
@@ -635,7 +643,7 @@ function render()
 end
 
 function onOpen()
-  busy, notice, choice, savedName, savedIndex = false, nil, "", "", 0
+  busy, notice, choice, savedName, savedIndex, nameInputGeneration = false, nil, "", "", 0, 0
   if not loadLibrary() then notice = tr("invalid") end
   local record = loadJournal()
   if record and record.phase == "applying" then
