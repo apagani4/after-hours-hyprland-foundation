@@ -137,6 +137,29 @@ def file_manifest(path):
     return result
 
 
+def archive_paths(revision):
+    """Select only project paths present in the release's source revision.
+
+    Release contents evolve over time. A current required path may not have
+    existed in an older rollback revision, and passing that absent path to
+    git-archive aborts the entire stage. Keep the allowlist, but resolve each
+    entry against the exact immutable revision being staged.
+    """
+    selected = []
+    for path in (*CONTENTS, *OPTIONAL_CONTENTS):
+        result = sp.run(
+            ["git", "cat-file", "-e", f"{revision}:{path}"], cwd=REPO,
+            stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False,
+        )
+        if result.returncode == 0:
+            selected.append(path)
+    need(any(path == "scripts/noctalia-session.sh" for path in selected),
+         "The selected project revision has no Noctalia session launcher")
+    need(any(path == "integrations/noctalia" for path in selected),
+         "The selected project revision has no Noctalia integration")
+    return selected
+
+
 def verify_release(path):
     need(path and path.is_dir(), "Stage a release first")
     owned(path)
@@ -152,8 +175,8 @@ def stage(root, plan, appearance):
     with tempfile.TemporaryDirectory(prefix=".prepare-", dir=root / "releases") as scratch:
         tmp = Path(scratch) / tag
         tmp.mkdir()
-        tracked_optional = [path for path in OPTIONAL_CONTENTS if command("git", "ls-tree", "--name-only", revision, path)]
-        archive = sp.check_output(["git", "archive", "--format=tar", revision, *CONTENTS, *tracked_optional], cwd=REPO)
+        contents = archive_paths(revision)
+        archive = sp.check_output(["git", "archive", "--format=tar", revision, *contents], cwd=REPO)
         with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
             need(not any(m.issym() or m.islnk() for m in bundle.getmembers()), "Unexpected link in project archive")
             bundle.extractall(tmp, filter="data")
