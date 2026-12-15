@@ -2,10 +2,10 @@
 
 ## Current checkpoint
 
-- Implementation commit: `302e4c6e79153027bf53f6f543402fc6a4a5bdb6`.
+- Implementation commit: `75d28a21d533ff43c066bcd52269b28565a4b814`.
 - Branch: `experiment/foundation-noctalia`.
-- Private release: `302e4c6e7915-2d2a2266f2c4`.
-- Immediate rollback: `7f99f88bcb86-2d2a2266f2c4`.
+- Private release: `75d28a21d533-2d2a2266f2c4`.
+- Immediate rollback: `302e4c6e7915-2d2a2266f2c4`.
 - Private session: stopped; no login activation.
 - Runtime: Noctalia v5.6.0 with the audited 15-patch release artifact.
 - Persistent evidence: `after-hours/previews/daily-driver-feature-closure/`.
@@ -78,8 +78,10 @@ touchpad toggles only when touchpad capability is detected, using the existing
 typed, allowlisted transaction helper. Fastfetch uses OS logo autodetection.
 No external icon/font package or administrative dependency was added.
 
-Commit `302e4c6` was staged as private release
-`302e4c6e7915-2d2a2266f2c4`; `7f99f88bcb86-2d2a2266f2c4` is the rollback.
+Feature commit `302e4c6` was followed by `75d28a2`, which updates the repository
+validator to require Ambient Instrument 0.10.0. The release manager staged
+source commit `75d28a21d533ff43c066bcd52269b28565a4b814` as
+`75d28a21d533-2d2a2266f2c4`; `302e4c6e7915-2d2a2266f2c4` is the rollback.
 The artifact was re-audited against this exact project commit, upstream
 `a5444b9a2c2bc7c1aed5c59298a268e45de14055`, the fixed fifteen-patch series,
 and the release binary SHA-256. It was not rebuilt because no Noctalia C++ or
@@ -87,8 +89,9 @@ patch source changed. Four interactions were rerun with the staged binary in
 verified nested Hyprland: native-role Apply/Undo and missing-widget route;
 native System/Clipboard route and Escape; the full composition transaction;
 and the 931×511 compact layout. All passed, with synthetic clipboard text and
-synthetic apps only. Evidence is under
-`after-hours/previews/daily-driver-feature-closure/302e4c6/`.
+synthetic apps only. The same four reviews were repeated against the
+final `75d28a2` staged release. Evidence is under
+`after-hours/previews/daily-driver-feature-closure/75d28a2/`.
 
 The private release is selected but stopped. The official runtime remains
 separate; no user service, autostart, personal compositor IPC or personal

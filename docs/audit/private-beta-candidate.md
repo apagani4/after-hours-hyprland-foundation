@@ -80,9 +80,9 @@ the initial state and the evidence chain.
 
 ## Daily-use closure update · 2026-12-15
 
-The selected private release is `302e4c6e7915-2d2a2266f2c4`, source commit
-`302e4c6e79153027bf53f6f543402fc6a4a5bdb6`; the previous
-`7f99f88bcb86-2d2a2266f2c4` is retained. The session remains stopped. The
+The selected private release is `75d28a21d533-2d2a2266f2c4`, source commit
+`75d28a21d533ff43c066bcd52269b28565a4b814`; the previous
+`302e4c6e7915-2d2a2266f2c4` is retained. The session remains stopped. The
 release uses the already built and re-audited Noctalia v5.6.0 executable
 (`2d2a2266…e52439e1`, upstream `a5444b9`, fifteen patches, generic release
 build). No native runtime source changed, so the historical 207/207 Meson

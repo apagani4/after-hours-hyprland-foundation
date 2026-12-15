@@ -569,8 +569,8 @@ activation was added.
 
 ## Daily driver feature closure · 2026-12-15
 
-This checkpoint started from `ff70187` and is implemented in commit
-`302e4c6e79153027bf53f6f543402fc6a4a5bdb6`.
+This checkpoint started from `ff70187`; feature work is in `302e4c6e79153027bf53f6f543402fc6a4a5bdb6` and the validator correction is in
+`75d28a21d533ff43c066bcd52269b28565a4b814`.
 
 Desktop compositions now recognize Noctalia's native `media_player` and
 `sysmon` widgets as roles. They compare the selected preset against available
@@ -610,12 +610,12 @@ Runtime audit confirmed upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`,
 all 15 patch hashes, release settings, linked dependencies and executable SHA
 `2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`. No C++
 or patch source changed, so the 207/207 Meson suite is historical and was not
-rerun. The release manager selected `302e4c6e7915-2d2a2266f2c4`; previous
-`7f99f88bcb86-2d2a2266f2c4` is intact. The candidate is stopped, not enabled
+rerun. The release manager selected `75d28a21d533-2d2a2266f2c4`; previous
+`302e4c6e7915-2d2a2266f2c4` is intact. The candidate is stopped, not enabled
 at login, and the official runtime is unchanged.
 
 Persistent synthetic evidence:
-`after-hours/previews/daily-driver-feature-closure/302e4c6/`. Distribution
+`after-hours/previews/daily-driver-feature-closure/75d28a2/`. Distribution
 portability remains unverified outside CachyOS x86-64 / Hyprland 0.57.2;
 Fastfetch is now less CachyOS-specific, but that is not full portability.
 Physical touchpad behavior, owner acceptance and project-wide licensing remain
