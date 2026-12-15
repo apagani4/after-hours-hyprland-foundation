@@ -1,6 +1,6 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.9.0"
+version = "0.10.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -160,7 +160,7 @@ keyboard_focus = "on_demand"
 id = "desktop_compositions"
 entry = "desktop_compositions.luau"
 width = 620
-height = 620
+height = 476
 placement = "floating"
 position = "center"
 open_near_click = false

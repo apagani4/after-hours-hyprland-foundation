@@ -48,7 +48,7 @@ def main():
         time.sleep(.3)
         inspect()
         capture(evidence / "01-desktop-tools-from-control-center.png")
-        pointer.move(899, 333)
+        pointer.move(899, 376)
         pointer.click()
         until(lambda: session.status().get("activePanelId") ==
               "after-hours/ambient-instrument:desktop_compositions",
@@ -56,7 +56,7 @@ def main():
         time.sleep(.25)
         inspect()
         capture(evidence / "02-widget-compositions-from-control-center.png")
-        pointer.move(545, 405)
+        pointer.move(816, 408)
         pointer.click()
         time.sleep(.3)
         check(session.status().get("activePanelId") ==
@@ -65,7 +65,7 @@ def main():
         check(tomllib.loads(session.settings.read_text()) == before,
               "Selecting a composition changed configuration before Apply")
         capture(evidence / "03-composition-draft.png")
-        pointer.move(889, 607)
+        pointer.move(899, 580)
         pointer.click()
 
         def ambient_applied():
@@ -86,7 +86,7 @@ def main():
               "Applying a widget composition changed dock favourites")
         capture(evidence / "04-composition-applied.png")
 
-        pointer.move(854, 566)
+        pointer.move(455, 580)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"] == calendar_before,
@@ -97,11 +97,19 @@ def main():
 
         # Save/export/import are exercised using the isolated Wayland
         # clipboard; no host clipboard or file path is touched.
+        # The save controls are intentionally below the preset list. Scroll
+        # the panel itself to its end; each bounded event rechecks the current
+        # child geometry and pointer target in the isolated compositor.
+        for _ in range(4):
+            pointer.scroll(700, 470, 900)
+            time.sleep(.12)
+        time.sleep(.25)
+        capture(evidence / "05b-composition-actions-scrolled.png")
         sp.run(["wl-copy", "Disabled layout"], check=True, timeout=5)
-        pointer.move(520, 648)
+        pointer.move(520, 503)
         pointer.click()
         pointer.send("keys", "d29", "d47", "u47", "u29")  # Ctrl+V
-        pointer.move(731, 648)
+        pointer.move(730, 503)
         pointer.click()
         until(lambda: any(p.name == "desktop-compositions.json" for p in session.root.rglob("*")),
               "Saved composition library did not persist")
@@ -121,10 +129,16 @@ def main():
               ["paper_calendar"].get("enabled") is True,
               "Could not enable the widget for the saved-layout test")
         sp.run(["wl-copy", "Enabled layout"], check=True, timeout=5)
-        pointer.move(520, 648)
+        for _ in range(4):
+            pointer.scroll(700, 470, 900)
+            time.sleep(.12)
+        time.sleep(.25)
+        capture(evidence / "05c-second-save-position.png")
+        pointer.move(520, 482)
         pointer.click()
         pointer.send("keys", "d29", "d47", "u47", "u29")
-        pointer.move(731, 648)
+        capture(evidence / "05d-second-save-name.png")
+        pointer.move(730, 482)
         pointer.click()
         until(lambda: any(p.name == "desktop-compositions.json" for p in session.root.rglob("*")),
               "Saved composition library disappeared")
@@ -137,34 +151,35 @@ def main():
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"].get("enabled") is False,
               "Could not disable the widget before applying the saved layout")
-        pointer.move(889, 607)
+        pointer.move(895, 580)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"].get("enabled") is True,
               "Applying a saved layout did not restore its enabled widget")
-        pointer.move(854, 566)
+        pointer.move(482, 580)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"].get("enabled") is False,
               "Undo did not restore the disabled-widget state")
 
         sp.run(["wl-copy", "not json"], check=True, timeout=5)
-        pointer.move(487, 607)
+        pointer.move(855, 463)
         pointer.click()
         time.sleep(.2)
+        capture(evidence / "05e-invalid-import-feedback.png")
         check(json.loads(library_path.read_text()) == library,
               "Invalid clipboard data changed the saved composition library")
         sp.run(["wl-copy", json.dumps({"version": 1, "name": "Imported layout", "widgets": [
             {"type": "calendar", "role": 1, "index": 1, "x": 0.25, "y": 0.33, "enabled": True}
         ]})], check=True, timeout=5)
-        pointer.move(487, 607)
+        pointer.move(855, 463)
         pointer.click()
         until(lambda: len(json.loads(library_path.read_text())["items"]) == 3,
               "A valid portable composition was not imported")
         library = json.loads(library_path.read_text())
         time.sleep(.45)  # Let the declarative panel paint its imported Draft state.
         capture(evidence / "06-composition-imported.png")
-        pointer.move(889, 607)
+        pointer.move(895, 580)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"].get("cx") != calendar_before.get("cx"),
@@ -173,7 +188,7 @@ def main():
         check(imported.get("cx") == round(1366 * 0.25)
               and imported.get("cy") == round(768 * 0.33),
               "Imported normalized coordinates did not map to the current logical output")
-        pointer.move(854, 566)
+        pointer.move(482, 580)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               ["paper_calendar"] == calendar_before,
@@ -213,6 +228,8 @@ def main():
             session.state / "noctalia.log", session.state / "cache/noctalia/noctalia.log"))
         check("desktop-compositions.json" not in logs,
               "Noctalia reported an error reading the saved composition library")
+        check("plugin after-hours/ambient-instrument:desktop_compositions: call to 'chunk' failed" not in logs,
+              "Desktop compositions reported a Luau runtime error")
         check("plugin translation key 'compositions." not in logs,
               "A desktop-composition action is missing a translation")
         print("PASS Control Center route, disabled-widget composition save/apply/undo, favourites and widget preservation, import, runtime persistence, interrupted rollback and external-edit preservation")

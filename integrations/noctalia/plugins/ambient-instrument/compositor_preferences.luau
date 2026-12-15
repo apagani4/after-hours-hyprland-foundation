@@ -15,8 +15,10 @@ end
 
 local function changedKeys()
   local keys = {}
+  local touchpadKeys = { touchpad_natural_scroll = true, touchpad_tap_to_click = true,
+    touchpad_disable_while_typing = true, touchpad_clickfinger_behavior = true }
   for key, value in pairs(draft or {}) do
-    local available = key ~= "touchpad_natural_scroll" or (snapshot and snapshot.touchpad_available)
+    local available = not touchpadKeys[key] or (snapshot and snapshot.touchpad_available)
     if available and snapshot and snapshot.values[key] ~= value then keys[key] = value end
   end
   return keys
@@ -162,6 +164,12 @@ function render()
   if snapshot.touchpad_available then
     table.insert(input, row(tr("touchpad_scroll"), tr("touchpad_scroll_detail"),
       toggle("touchpad_natural_scroll")))
+    table.insert(input, row(tr("touchpad_tap"), tr("touchpad_tap_detail"),
+      toggle("touchpad_tap_to_click")))
+    table.insert(input, row(tr("touchpad_typing"), tr("touchpad_typing_detail"),
+      toggle("touchpad_disable_while_typing")))
+    table.insert(input, row(tr("touchpad_clickfinger"), tr("touchpad_clickfinger_detail"),
+      toggle("touchpad_clickfinger_behavior")))
   end
 
   local keyboard = {

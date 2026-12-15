@@ -35,7 +35,10 @@ def main():
     check(isinstance(baseline["gaps_inner"], int) and isinstance(baseline["natural_scroll"], bool)
           and baseline["mouse_accel_profile"] in ("adaptive", "flat")
           and isinstance(baseline["key_repeat_rate"], int)
-          and isinstance(baseline["key_repeat_delay"], int),
+          and isinstance(baseline["key_repeat_delay"], int)
+          and all(type(baseline[key]) is bool for key in (
+              "touchpad_natural_scroll", "touchpad_tap_to_click",
+              "touchpad_disable_while_typing", "touchpad_clickfinger_behavior")),
           "Typed effective compositor values were not decoded")
     call("begin")
     next_gap = baseline["gaps_inner"] + 1 if baseline["gaps_inner"] < 40 else baseline["gaps_inner"] - 1
@@ -43,14 +46,20 @@ def main():
     next_delay = baseline["key_repeat_delay"] + 25 if baseline["key_repeat_delay"] <= 1975 else baseline["key_repeat_delay"] - 25
     requested = {"gaps_inner": next_gap, "natural_scroll": not baseline["natural_scroll"],
                  "mouse_accel_profile": "flat" if baseline["mouse_accel_profile"] == "adaptive" else "adaptive",
-                 "key_repeat_rate": next_rate, "key_repeat_delay": next_delay}
+                 "key_repeat_rate": next_rate, "key_repeat_delay": next_delay,
+                 "touchpad_natural_scroll": not baseline["touchpad_natural_scroll"],
+                 "touchpad_tap_to_click": not baseline["touchpad_tap_to_click"],
+                 "touchpad_disable_while_typing": not baseline["touchpad_disable_while_typing"],
+                 "touchpad_clickfinger_behavior": not baseline["touchpad_clickfinger_behavior"]}
     call("apply", {"values": requested, "expected": baseline})
     current = call("status")
     check(current["values"]["gaps_inner"] == next_gap
           and current["values"]["natural_scroll"] is (not baseline["natural_scroll"])
           and current["values"]["mouse_accel_profile"] == requested["mouse_accel_profile"]
           and current["values"]["key_repeat_rate"] == next_rate
-          and current["values"]["key_repeat_delay"] == next_delay,
+          and current["values"]["key_repeat_delay"] == next_delay
+          and all(current["values"][key] is value for key, value in requested.items()
+                  if key.startswith("touchpad_")),
           "Apply did not update both typed preferences")
     check(current["saved"] == requested, "Applied choices were not persisted in the private profile")
 
@@ -74,6 +83,9 @@ def main():
     after_restore = call("status")
     check(after_restore["values"]["gaps_inner"] == baseline["gaps_inner"]
           and after_restore["values"]["natural_scroll"] is baseline["natural_scroll"]
+          and all(after_restore["values"][key] is baseline[key] for key in (
+              "touchpad_natural_scroll", "touchpad_tap_to_click",
+              "touchpad_disable_while_typing", "touchpad_clickfinger_behavior"))
           and after_restore["values"]["border_size"] == external_border,
           "Conditional restore overwrote the external edit or missed its baseline")
     check(not (state / "compositor-preferences.active").exists(), "Restore left an active session journal")
@@ -92,6 +104,9 @@ def main():
     final = call("status")
     check(final["values"]["gaps_inner"] == baseline["gaps_inner"]
           and final["values"]["natural_scroll"] is baseline["natural_scroll"]
+          and all(final["values"][key] is baseline[key] for key in (
+              "touchpad_natural_scroll", "touchpad_tap_to_click",
+              "touchpad_disable_while_typing", "touchpad_clickfinger_behavior"))
           and final["values"]["border_size"] == external_border,
           "Reset and recovery did not preserve the current external baseline")
 

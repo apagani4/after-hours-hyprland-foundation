@@ -34,7 +34,10 @@ def main():
               "Desktop tools did not open on the short output")
         time.sleep(.35)
         capture(evidence / "02-desktop-tools-931x511.png")
-        pointer.move(682, 148)
+        # Freshly reviewed capture at 931x511 places the first row's action
+        # at (682, 190); this is tied to the current panel geometry, not the
+        # stale pre-mode-row coordinate used by the prior UI.
+        pointer.move(682, 190)
         pointer.click()
         until(lambda: any(layer["namespace"] == "noctalia-desktop-widgets-editor"
                           for output in inspect()[2].values()

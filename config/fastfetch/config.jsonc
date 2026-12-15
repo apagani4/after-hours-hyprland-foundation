@@ -1,7 +1,6 @@
 {
   "logo": {
-    "type": "builtin",
-    "source": "CachyOS_small",
+    "type": "auto",
     "color": { "1": "38;2;131;85;186", "2": "38;2;215;91;158", "3": "38;2;255;149;108" },
     "padding": { "right": 3 }
   },

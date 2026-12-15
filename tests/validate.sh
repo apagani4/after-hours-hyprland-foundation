@@ -119,13 +119,46 @@ if len(ids) != len(set(ids)):
 composition_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_compositions.luau").read_text()
 composition_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', composition_source))
 composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambient_tip",
-                         "system", "system_tip", "clock", "calendar", "ambient"})
+                         "system", "system_tip", "clock", "calendar", "ambient",
+                         "missing_widgets", "add_widgets", "missing_tip", "apply_available",
+                         "partial_applied"})
+tools_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_tools_panel.luau").read_text()
+tools_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', tools_source))
+tools_keys.update({"mode_everyday", "mode_ambient", "mode_gaming", "mode_unknown",
+                   "widgets", "widgets_tip", "compositions", "compositions_tip",
+                   "displays", "displays_tip", "input", "input_tip", "system",
+                   "system_tip", "clipboard", "clipboard_tip", "studio", "studio_tip",
+                   "guide", "guide_tip", "settings", "settings_tip", "close", "unavailable"})
+compositor_source = (root / "integrations/noctalia/plugins/ambient-instrument/compositor_preferences.luau").read_text()
+compositor_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', compositor_source))
+compositor_keys.update({"touchpad_tap", "touchpad_tap_detail", "touchpad_typing",
+                        "touchpad_typing_detail", "touchpad_clickfinger",
+                        "touchpad_clickfinger_detail"})
 for locale in ("en", "es"):
     catalog = json.loads((root / "integrations/noctalia/plugins/ambient-instrument/translations" / f"{locale}.json").read_text())
     missing = sorted(f"compositions.{key}" for key in composition_keys
                      if f"compositions.{key}" not in catalog)
     if missing:
         raise SystemExit(f"Missing {locale} desktop-composition translations: {missing}")
+    missing = sorted(f"tools.{key}" for key in tools_keys if f"tools.{key}" not in catalog)
+    if missing:
+        raise SystemExit(f"Missing {locale} desktop-tools translations: {missing}")
+    missing = sorted(f"compositor.{key}" for key in compositor_keys
+                     if f"compositor.{key}" not in catalog)
+    if missing:
+        raise SystemExit(f"Missing {locale} compositor-preference translations: {missing}")
+if 'media_player = "media"' not in composition_source or 'sysmon = "system"' not in composition_source:
+    raise SystemExit("Native media_player/sysmon widgets are not recognized by composition presets")
+if 'noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE")' not in tools_source:
+    raise SystemExit("Desktop Tools does not show the actual session behavior mode")
+if 'openBuiltinPanel("control-center", "system")' not in tools_source or 'openBuiltinPanel("clipboard")' not in tools_source:
+    raise SystemExit("Native System and Clipboard routes are not available from Desktop Tools")
+if 'height = 476' not in (root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text():
+    raise SystemExit("Desktop composition panel is not constrained for compact outputs")
+preference_source = (root / "scripts/compositor-preferences.py").read_text()
+for key in ("touchpad_tap_to_click", "touchpad_disable_while_typing", "touchpad_clickfinger_behavior"):
+    if f'"{key}"' not in preference_source:
+        raise SystemExit(f"Missing reversible touchpad preference: {key}")
 PY
 
 rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"

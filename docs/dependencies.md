@@ -59,7 +59,9 @@ or source-build dependency stacks would not improve the selected architecture.
   JSON/CSS profile rather than replacing the daemon or changing a global GTK
   theme.
 - Fastfetch is an optional presentation profile and does not participate in
-  shell runtime logic.
+  shell runtime logic. Its logo now uses Fastfetch's OS auto-detection instead
+  of assuming CachyOS; the custom color treatment remains independent of the
+  detected distribution.
 - No global Qt or GTK theme was changed. That avoids coupling GNOME and KDE to
   this project and keeps the desktop profile reversible.
 
