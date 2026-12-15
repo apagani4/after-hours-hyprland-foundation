@@ -85,14 +85,20 @@ def main():
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
         check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
         if keys is not None:
-            keys.move(1285, 31)
+            keys.move(1300, 700)
+            capture(evidence / "02-staged-updated-desktop.png")
+            # Use the center of the Guide control, away from the adjacent
+            # power-action hit region at the right edge of the bar.
+            keys.move(1240, 31)
             keys.click()
-            until(lambda: s.status()["activePanelId"].endswith(":guide_panel"), "Packaged Guide did not open")
+            until(lambda: (s.status().get("activePanelId") or "").endswith(":guide_panel"),
+                  "Packaged Guide did not open")
             keys.key(1)
             until(lambda: not s.status()["panelOpen"], "Packaged Guide did not dismiss")
             keys.move(116, 31)
             keys.click()
-            until(lambda: s.status()["activePanelId"].endswith(":spatial_overview"), "Packaged Overview did not open")
+            until(lambda: (s.status().get("activePanelId") or "").endswith(":spatial_overview"),
+                  "Packaged Overview did not open")
             time.sleep(.48)
             capture(evidence / "02-staged-updated-overview.png")
             keys.key(1)
