@@ -129,8 +129,10 @@ if len(ids) != len(set(ids)):
 atlas = tomllib.loads((root / "integrations/noctalia/plugins/system-atlas/plugin.toml").read_text())
 if atlas.get("version") != "0.3.0":
     raise SystemExit("System Atlas layout revision must update its plugin version")
-for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py"):
+for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py",
+                "application_surface_review.py", "application_colors_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
+ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()
 if "bar_height = 36" not in hyprbars or hyprbars.count("size = 24") != 3:
     raise SystemExit("Optional Hyprbars controls must use the reviewed 36/24 logical-pixel geometry")

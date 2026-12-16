@@ -29,7 +29,9 @@ def main():
         time.sleep(.43)
 
     def launch_guide():
-        click(1285, 31)
+        # Match the current Viaduct bar geometry used by everyday_review.py;
+        # the previous edge coordinate landed in the session/dead-zone group.
+        click(1250, 31)
         until(lambda: str(s.status()["activePanelId"]).endswith(":guide_panel"), "Guide did not open")
         click(498, 378)
         until(lambda: not s.status()["panelOpen"], "Guide remained over terminal")
@@ -65,7 +67,7 @@ def main():
         capture(path)
         alacritty = next(c for c in inspect()[1] if c["class"] == "Alacritty")
         check(min(read_at(path, alacritty)) > 200, "Alacritty did not use Paper")
-        print("PASS Kittty dark retains its colors, new Kitty and Alacritty take Paper light")
+        print("PASS Kitty dark retains its colors, new Kitty and Alacritty take Paper light")
     finally:
         s.stop()
 

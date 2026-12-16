@@ -16,6 +16,7 @@ ENTRIES = {
     "alacritty": ("Alacritty", "Alacritty", "Alacritty"),
     "kate": ("org.kde.kate", "Kate", "kate"),
     "zenity": ("review-gtk", "Reader", "text-x-generic"),
+    "gtk3": ("org.afterhours.review.gtk3", "GTK 3 Probe", "applications-graphics"),
     "haruna": ("org.kde.haruna", "Haruna", "haruna"),
 }
 
@@ -37,7 +38,8 @@ def prepare():
     for exe, (app, label, icon) in ENTRIES.items():
         if exe == "haruna" and not Path("/usr/bin", exe).is_file():
             continue
-        check(Path("/usr/bin", exe).is_file(), f"Missing review application {exe}")
+        binary = "python3" if exe == "gtk3" else exe
+        check(Path("/usr/bin", binary).is_file(), f"Missing review application {exe}")
         wrapper = bindir / exe
         wrapper.write_text('#!/bin/sh\nexec /usr/bin/python3 "$AH_REVIEW_REPO/tests/fixtures/review_apps.py" ' +
                            exe + ' "$@"\n')
@@ -52,6 +54,7 @@ def prepare():
     shutil.copyfile(art / "viaduct.jpg", archive / "Proofs/Viaduct.jpg")
     shutil.copyfile(art / "observatory-single.jpg", archive / "Photographs/Night.jpg")
     shutil.copyfile(repo / "tests/fixtures/review_terminal.py", work / "terminal.py")
+    shutil.copyfile(repo / "tests/fixtures/gtk3_theme_probe.py", work / "gtk3_theme_probe.py")
     page = (repo / "tests/fixtures/review-editorial.html").read_text()
     (archive / "Crossing.html").write_text(page.replace("../../assets/backgrounds/noctalia-creative/viaduct.jpg",
                                                          "Proofs/Viaduct.jpg"))
@@ -120,6 +123,8 @@ def run(exe, *options):
     elif exe == "zenity":
         args += ["--", "/usr/bin/zenity", "--text-info", "--title=Reading notes",
                  "--filename=/work/Archive/Edition.md", "--width=560", "--height=420"]
+    elif exe == "gtk3":
+        args += ["--", "/usr/bin/python3", "/work/gtk3_theme_probe.py"]
     elif exe == "haruna":
         args += ["--", "/usr/bin/haruna", "file:///work/Archive/Review.mp4"]
     else:
