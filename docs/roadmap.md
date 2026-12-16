@@ -1143,10 +1143,11 @@ and the provenance note in [`beta-stage.md`](development/beta-stage.md).
 - [x] Reuse restore, detached start, supervisor and crash-recovery paths;
       preserve native profile, widgets, favorites and the existing app-color
       and Super-launcher opt-ins.
-- [ ] Exercise all three mode transitions in the isolated staged-release
-      fixture and check new runtime identity plus retained dock settings.
-- [ ] Complete pointer selection and Apply interaction in the nested
-      compositor; physical owner review remains separate.
+- [x] Exercise Everyday → Ambient through the packaged Desktop Tools pointer
+      selector, then Gaming → Everyday through the packaged manager. Verify a
+      new runtime identity, retained dock settings and caller XDG environment.
+- [x] Complete selector open, Escape, draft selection and Apply in nested
+      Hyprland; physical owner review remains separate.
 
 See [ADR 0076](decisions/0076-private-beta-behavior-mode-switch.md) and the
 [Fish staging commands](development/beta-stage.md).

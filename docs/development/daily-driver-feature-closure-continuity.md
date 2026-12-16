@@ -3,13 +3,14 @@
 ## Current checkpoint
 
 - Branch: `experiment/foundation-noctalia`.
-- Source checkpoint: `2070eaa` (`test: verify isolated application style boundaries`).
-- Selected private release: `72439abeb7a8-2d2a2266f2c4`.
-- Previous release: `eec05f9cbff8-2d2a2266f2c4`.
+- Source checkpoint: `a55905d` (`fix: preserve caller environment across beta mode restarts`).
+- Selected private release: `a55905d3f6fa-2d2a2266f2c4`.
+- Previous release: `8c8292a63272-2d2a2266f2c4`.
 - Runtime: Noctalia v5.6.0, upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`, patches 0001–0015, executable SHA-256 `2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`.
 - Private profile/session: stopped after release selection; no login activation.
-- The selected release still contains source revision `72439ab`; all session
-  and UI tests below use that stopped, staged binary. The earlier lifecycle
+- The selected release contains source revision `a55905d`; the staged release
+  fixture exercises it only in nested Hyprland, and the personal beta remains
+  stopped. The earlier lifecycle
   and composition evidence remains under
   `after-hours/previews/daily-driver-feature-closure/6d699d0/`; the newest
   application-integration evidence is under
@@ -122,6 +123,36 @@
   public-rights clearance was established by this follow-up.
 - No physical acceptance was performed. Hyprbars button hit-testing on
   floating clients and a full Noctalia fractional-scale output remain open.
+
+## Behavior restart environment closure · 2026-12-16
+
+- Commit `a55905d3f6fa636169bae8577301f1d96c87db9b` records the caller's XDG
+  config/state/data/cache homes and data-search path in the private session
+  recovery file before Noctalia receives its isolated XDG environment.
+- The mode-restart worker validates that snapshot, restores it before calling
+  the release manager, and refuses older/malformed active records for mode
+  switching. Session recovery also uses the saved caller XDG values when it
+  relaunches the prior shell's services. Wayland/runtime/compositor identity
+  remains bound to the current session.
+- A first fixture run caught that the staged release still represented the
+  prior immutable commit; after reauditing the unchanged runtime artifact
+  against `a55905d`, the staged UI test passed: select Ambient in Desktop
+  Tools, Apply, wait for a new runtime identity, preserve favorites/icon size,
+  then switch Gaming and Everyday, verify gaming dock reservation, rollback
+  and restore. The fixture checks the caller XDG snapshot after start and each
+  transition.
+- Evidence: `after-hours/previews/daily-driver-feature-closure/xdg-recovery-a55905d/`.
+  Screens show the mode selector open, its pending Ambient choice, Desktop
+  Tools before application and synthetic desktop content. They are isolated
+  review captures, not physical owner acceptance.
+- The reaudited release is selected and stopped at
+  `a55905d3f6fa-2d2a2266f2c4`; `8c8292a63272-2d2a2266f2c4` remains the staged
+  previous release. The runtime binary and fifteen patches are unchanged, so
+  the prior 207/207 native suite result remains applicable; the current
+  validation adds repository checks and the staged nested pointer journey.
+- No session services existed in the isolated review, so this run proves
+  caller-environment round-trip and mode restart, not restoration of a live
+  physical Quickshell/Waybar service set. Physical owner review remains open.
 
 ## Next useful work
 
