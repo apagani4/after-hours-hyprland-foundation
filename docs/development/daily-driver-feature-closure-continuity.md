@@ -140,3 +140,25 @@ the selected and previous releases. To restore the previous release, run
 historical desktop after an active test session, use
 `python3 scripts/after-hours.py restore`. Do not load Hyprbars in a personal
 compositor.
+
+## Optional titlebar maximize race closure · 2026-12-16
+
+- Commit `f5ab285bf644f10bcfc8f82a4bbe468bb0cb116b` adds the pinned
+  Hyprbars `{window_maximized}` press-time token. The first state-token test
+  exposed an inverted mapping (`0` incorrectly dispatched restore); it was
+  corrected so normal→maximized uses `set`, while maximized→restore uses
+  `unset`. Window Tools still checks the exact address/PID and refuses true
+  fullscreen.
+- The rebuilt external plugin SHA-256 is
+  `b9fd08b597e55aa2aa2a9c16e7c43341d2a90258bb02d242ca27ef0ae91849ff`.
+  Its patch exactly matches the local pinned-source diff and applies cleanly
+  to an archive of Hyprbars `2e03a09a92ba8b0adcd2840a69d84ffc2174b886`.
+- Post-commit isolated fixtures passed: delayed pointer restore while focus
+  changes; tiled and floating maximize/restore; fullscreen refusal;
+  minimize/recovery; exact close; unload/reload; plugin-only scale 1.25; and
+  the broader Window Tools minimize, panel, restore-all and stale-client test.
+- Captures and the test manifest are under
+  `after-hours/previews/daily-driver-feature-closure/f5ab285/`. The private
+  Noctalia release remains stopped and unchanged. Hyprbars remains
+  Experimental, not packaged or loaded by the regular beta; no physical
+  session interaction or owner acceptance is claimed.
