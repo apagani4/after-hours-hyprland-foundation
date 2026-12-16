@@ -3,17 +3,16 @@
 ## Current checkpoint
 
 - Branch: `experiment/foundation-noctalia`.
-- Source checkpoint: `a5fd4627c3b6fb66da4ff9cee56ea9d478f4908c` (the current
-  review adds an uncommitted optional Hyprbars target-size refinement and
-  regression coverage; commit the reviewed diff before treating it as a
-  release revision).
+- Source checkpoint: `7abdb38` (`Refine optional Hyprbars controls and tests`).
 - Selected private release: `72439abeb7a8-2d2a2266f2c4`.
 - Previous release: `eec05f9cbff8-2d2a2266f2c4`.
 - Runtime: Noctalia v5.6.0, upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`, patches 0001–0015, executable SHA-256 `2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`.
 - Private profile/session: stopped after release selection; no login activation.
 - The selected release still contains source revision `72439ab`; all session
-  and UI tests below use that stopped, staged binary. WIP evidence for this
-  continuation is under `after-hours/previews/daily-driver-feature-closure/*-a5fd462-wip/`.
+  and UI tests below use that stopped, staged binary. Persistent evidence for
+  this review is under
+  `after-hours/previews/daily-driver-feature-closure/7abdb38/`; `latest`
+  points here.
 
 ## Completed in the focused follow-up
 
