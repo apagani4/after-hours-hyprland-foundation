@@ -146,14 +146,26 @@ def main():
         for target in ("ambient", "gaming", "everyday"):
             before_mode = active_mode()
             check(before_mode is not None, "No verified runtime before mode restart")
+            if target == before_mode[0]:
+                result = bundled_manager(candidate, "restart-mode", "--mode", target, fail=True)
+                check("already active" in result, "An unchanged mode was not rejected")
+                continue
             result = bundled_manager(candidate, "restart-mode", "--mode", target)
             check(f"{target}" in result, "Mode restart was not scheduled")
-            def mode_reached():
+            def mode_ready():
                 current_mode = active_mode()
-                return current_mode if current_mode and current_mode[0] == target else None
-            until(mode_reached,
+                if not current_mode or current_mode[0] != target:
+                    return None
+                try:
+                    return current_mode if s.status().get("barVisible") else None
+                except (OSError, sp.SubprocessError, RuntimeError):
+                    # The PID record is written before exec and before Noctalia
+                    # publishes its IPC socket. Wait for the new surface before
+                    # using the Session helper or cleaning up the test.
+                    return None
+            until(mode_ready,
                   f"Private session did not restart into {target}")
-            after_mode = mode_reached()
+            after_mode = active_mode()
             check(after_mode[1:] != before_mode[1:], "Mode restart reused a stale runtime identity")
             check(s.msg("config-get", "dock.icon_size") == "49", "Mode restart lost the user's dock size")
             check(s.msg("config-get", "dock.pinned") == '["kitty", "org.kde.dolphin"]',
