@@ -1072,6 +1072,10 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
       watchdog rollback after runtime exit.
 - [x] Exercise native System and Clipboard routes from Desktop Tools using
       only synthetic clipboard content.
+- [x] Re-run native-widget composition completion on the selected release at
+      1366×768: add Clock and System Monitor through the native editor's Done
+      action, apply Ambient/Everyday/System with live widgets, preserve existing
+      widget settings and dock favorites, and verify persistence after restart.
 - [x] Increase the optional, unbundled Hyprbars targets to 24 logical pixels
       and titlebar height to 36; test tiled pointer actions, floating
       maximize/restore through the identity-scoped service, fullscreen refusal,

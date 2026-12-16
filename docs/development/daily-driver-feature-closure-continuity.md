@@ -50,6 +50,13 @@
   keep/revert, stale/external-layout protection and watchdog recovery after
   Noctalia exit. The separate UI-route test opened native System and
   Clipboard, used Escape, and inserted only synthetic clipboard data.
+- The native composition-completion journey was rerun on the selected release
+  at 1366×768: Clock and System Monitor were added through the native editor
+  and committed only with **Done**; Ambient, Everyday and System were applied
+  with live widgets, existing settings and dock favorites preserved, and the
+  final state survived a Noctalia restart. Ambient used a local synthetic
+  MPRIS publisher. Captures are under
+  `after-hours/previews/daily-driver-feature-closure/6d699d0/`.
 - Optional Hyprbars controls were enlarged to 24 logical-pixel targets in a
   36-pixel titlebar. The nested regression fixture now checks tiled pointer
   controls, floating maximize/restore through the identity-scoped production
@@ -76,6 +83,10 @@
 - A maximized-window restore racing an explicit focus change remains a known
   issue in the optional adapter; ordinary beta window tools do not use this
   plugin path.
+- Composition completion is demonstrated on one 1366×768 virtual output;
+  this rerun does not add a new empty-profile or multimonitor claim. Those
+  cases remain covered only by the earlier isolated reviews recorded in the
+  roadmap.
 - The scale-1.25 button test is plugin-only. The full Noctalia test fixture
   reloads monitor configuration during startup and therefore does not yet
   retain its dynamically created fractional output.
