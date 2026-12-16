@@ -10,7 +10,7 @@ hl.config({
   plugin = {
     hyprbars = {
       enabled = true,
-      bar_height = 32,
+      bar_height = 36,
       bar_title_enabled = true,
       bar_text_size = 12,
       bar_text_font = "Sans",
@@ -26,17 +26,18 @@ hl.config({
 local face = "rgba(f7efe3ff)"
 local action_helper = "\"${XDG_DATA_HOME:-$HOME/.local/share}/after-hours/private-beta/current/scripts/hyprbars-action.py\""
 
--- Declaration order is right-to-left: maximize, minimize, close. A 17 px
--- hit target and a 32 px titlebar keep these optional controls legible at 1x.
+-- Declaration order is right-to-left: maximize, minimize, close. The 24 px
+-- hit targets sit inside a 36 px titlebar, giving pointer controls a useful
+-- target without turning this optional decoration into a thick header.
 hl.plugin.hyprbars.add_button({
-  bg_color = "rgba(3d6b73ff)", fg_color = face, size = 17, icon = "□",
+  bg_color = "rgba(3d6b73ff)", fg_color = face, size = 24, icon = "□",
   action = "python3 " .. action_helper .. " maximize {window_address} {window_pid}",
 })
 hl.plugin.hyprbars.add_button({
-  bg_color = "rgba(8a6f3dff)", fg_color = face, size = 17, icon = "_",
+  bg_color = "rgba(8a6f3dff)", fg_color = face, size = 24, icon = "_",
   action = "python3 " .. action_helper .. " minimize {window_address} {window_pid}",
 })
 hl.plugin.hyprbars.add_button({
-  bg_color = "rgba(a94c46ff)", fg_color = face, size = 17, icon = "×",
+  bg_color = "rgba(a94c46ff)", fg_color = face, size = 24, icon = "×",
   action = "python3 " .. action_helper .. " close {window_address} {window_pid}",
 })

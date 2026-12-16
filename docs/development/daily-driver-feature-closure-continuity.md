@@ -3,12 +3,17 @@
 ## Current checkpoint
 
 - Branch: `experiment/foundation-noctalia`.
-- Source commit: `72439abeb7a884d347de21fc6b1e1a88019f2ba9`.
+- Source checkpoint: `a5fd4627c3b6fb66da4ff9cee56ea9d478f4908c` (the current
+  review adds an uncommitted optional Hyprbars target-size refinement and
+  regression coverage; commit the reviewed diff before treating it as a
+  release revision).
 - Selected private release: `72439abeb7a8-2d2a2266f2c4`.
 - Previous release: `eec05f9cbff8-2d2a2266f2c4`.
 - Runtime: Noctalia v5.6.0, upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`, patches 0001–0015, executable SHA-256 `2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`.
 - Private profile/session: stopped after release selection; no login activation.
-- Persistent evidence: `after-hours/previews/daily-driver-feature-closure/72439ab/`; `latest` points here.
+- The selected release still contains source revision `72439ab`; all session
+  and UI tests below use that stopped, staged binary. WIP evidence for this
+  continuation is under `after-hours/previews/daily-driver-feature-closure/*-a5fd462-wip/`.
 
 ## Completed in the focused follow-up
 
@@ -26,10 +31,52 @@
 - Release `72439ab...` was staged and selected privately, with the stopped
   profile backed up and the previous release retained.
 
+## Daily-use closure recheck · 2026-12-16
+
+- The Fish issue is a lifecycle distinction: `start` is detached and waits
+  for readiness, whereas `start --foreground` intentionally remains attached
+  for diagnostics. A nested PTY test reproduced terminal hangup stopping the
+  legacy foreground path, then passed detached Fish launch, close/hangup
+  survival, duplicate/update guards, manual restore, runtime-crash recovery,
+  supervisor-crash recovery and a controlled setting surviving restore.
+- Super-left/right tap, long press, Super chords, Escape/focus, temporary dock
+  reveal/restore, overview actions, widget editor and per-output fullscreen
+  behavior passed in the isolated review. The private release remains
+  unchanged and stopped.
+- Settings defaults to Basic only when no explicit preference exists. The
+  native Advanced toggle is still available and persists across restart; the
+  owner's stored preference was not reset.
+- Displays is discoverable in both launcher search (`Arrange displays`) and
+  the first visible portion of Desktop Tools. The panel test passed preview,
+  keep/revert, stale/external-layout protection and watchdog recovery after
+  Noctalia exit. The separate UI-route test opened native System and
+  Clipboard, used Escape, and inserted only synthetic clipboard data.
+- Optional Hyprbars controls were enlarged to 24 logical-pixel targets in a
+  36-pixel titlebar. The nested regression fixture now checks tiled pointer
+  controls, floating maximize/restore through the identity-scoped production
+  service, true-fullscreen refusal, minimize/recovery, exact close, CSD
+  exemption, plugin unload/reload and plugin-only 1.25-scale pointer input.
+  Floating hit-testing was not claimed; an intermediate coordinate trial
+  showed that its rendered decoration geometry did not match the observed
+  pointer hit region. Hyprbars is not bundled or enabled in the ordinary
+  release.
+
+- A repeated, deliberately delayed nested click uncovered a remaining
+  optional-controls edge: after a maximized owner loses focus, Hyprland can
+  clear its maximized state before the asynchronous restore toggle reaches
+  Window Tools. The current Hyprbars adapter snapshots address/PID, not the
+  intended state. The verified restore keeps focus on its target; fixing the
+  adversarial defocus case needs a press-time state token and explicit
+  idempotent maximize/restore commands in the adapter. Keep this path
+  Experimental.
+
 ## Validation boundaries
 
 - Hyprbars remains Experimental, is not bundled or loaded by the normal beta,
   and has no physical-session acceptance.
+- A maximized-window restore racing an explicit focus change remains a known
+  issue in the optional adapter; ordinary beta window tools do not use this
+  plugin path.
 - The scale-1.25 button test is plugin-only. The full Noctalia test fixture
   reloads monitor configuration during startup and therefore does not yet
   retain its dynamically created fractional output.
@@ -38,11 +85,14 @@
   C++ or patch source changed in this follow-up, so it was not rerun.
 - Clean-install portability, a second distribution, full project license
   direction and public distribution rights remain open.
+- No physical acceptance was performed. Hyprbars button hit-testing on
+  floating clients and a full Noctalia fractional-scale output remain open.
 
 ## Next useful work
 
 1. Keep the optional titlebar plugin out of the default beta until its CSD
-   policy and physical interaction are approved.
+   policy and physical interaction are approved; do not claim floating
+   pointer-hit validation.
 2. Obtain owner feedback on System Atlas at ordinary viewing scale.
 3. Continue the existing beta portability/install review; do not broaden
    compatibility claims based on same-host staging alone.

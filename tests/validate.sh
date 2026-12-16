@@ -131,6 +131,17 @@ if atlas.get("version") != "0.3.0":
     raise SystemExit("System Atlas layout revision must update its plugin version")
 for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
+hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()
+if "bar_height = 36" not in hyprbars or hyprbars.count("size = 24") != 3:
+    raise SystemExit("Optional Hyprbars controls must use the reviewed 36/24 logical-pixel geometry")
+for action in ("maximize", "minimize", "close"):
+    if f' {action} {{window_address}} {{window_pid}}' not in hyprbars:
+        raise SystemExit(f"Optional Hyprbars action is not bound to its owner identity: {action}")
+hyprbars_review = (root / "tests/fixtures/hyprbars_review.py").read_text()
+for regression in ('BAR_HEIGHT = 36', 'BUTTON_SIZE = 24', 'floating_maximized["fullscreen"] == 1',
+                   'after_blocked_action["fullscreen"] == 2', 'plugin", "unload"', 'plugin", "load"'):
+    if regression not in hyprbars_review:
+        raise SystemExit(f"Missing optional Hyprbars regression check: {regression}")
 composition_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_compositions.luau").read_text()
 composition_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', composition_source))
 composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambient_tip",

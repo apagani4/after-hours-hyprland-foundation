@@ -1056,3 +1056,34 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
 - [ ] Validate Hyprbars and the CSD rule in a full Noctalia physical session;
       the plugin remains Experimental and is not included in the normal beta.
 - [ ] Obtain owner acceptance of System Atlas's revised composition.
+
+### Daily Driver feature-closure recheck · 2026-12-16
+
+- [x] Reproduce the terminal-bound foreground lifecycle in an isolated PTY
+      and verify detached Fish start, hangup survival, duplicate guards,
+      setting preservation, manual restore and crash recovery.
+- [x] Recheck Super-left/right tap and chords, launcher typing, temporary
+      auto-hide dock reveal/restore, overview, widget editing and per-output
+      fullscreen in isolated Hyprland.
+- [x] Verify Basic Settings default and persistence of the native Advanced
+      switch without rewriting the owner's stored preference.
+- [x] Confirm the graphical Displays route is visible in Launcher search and
+      Desktop Tools; exercise preview/keep/revert, stale-layout protection and
+      watchdog rollback after runtime exit.
+- [x] Exercise native System and Clipboard routes from Desktop Tools using
+      only synthetic clipboard content.
+- [x] Increase the optional, unbundled Hyprbars targets to 24 logical pixels
+      and titlebar height to 36; test tiled pointer actions, floating
+      maximize/restore through the identity-scoped service, fullscreen refusal,
+      minimize/recovery, CSD handling, plugin reload and fractional-scale
+      plugin input.
+- [ ] Keep Hyprbars Experimental; floating-button hit-testing, a full-session
+      fractional-scale test and physical owner acceptance are outstanding.
+      Also capture the maximize state at pointer press so a delayed restore
+      cannot be reinterpreted after focus changes.
+- [ ] Test installation on a clean second distribution and resolve project-
+      wide licensing/distribution decisions before any broader release.
+
+The private release selected for these tests remains `72439abeb7a8-2d2a2266f2c4`
+and is stopped. The Hyprbars geometry refinement is an optional repository
+change and is not staged into that release.

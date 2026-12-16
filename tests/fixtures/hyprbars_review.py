@@ -13,6 +13,11 @@ from review_apps import launch, prepare
 from review_session import Session
 from spatial_review import until
 
+BAR_HEIGHT = 36
+BUTTON_SIZE = 24
+BUTTON_PADDING = 6
+BAR_PADDING = 7
+
 
 def command(*args):
     verify()
@@ -26,16 +31,13 @@ def lua(code):
 
 
 def button_point(client, monitor, index):
-    bar_padding = 7
-    button_padding = 6
-    size = 17
-    offset = bar_padding + index * (button_padding + size)
+    offset = BAR_PADDING + index * (BUTTON_PADDING + BUTTON_SIZE)
     return (
         int(round(client["at"][0] - monitor["x"] + client["size"][0]
-                  - size / 2 - offset)),
+                  - BUTTON_SIZE / 2 - offset)),
         # Hyprbars reserves its titlebar above the client geometry; its button
         # row is centered half a configured bar height before the client origin.
-        int(round(client["at"][1] - monitor["y"] - 16)),
+        int(round(client["at"][1] - monitor["y"] - BAR_HEIGHT / 2)),
     )
 
 
@@ -60,6 +62,7 @@ def main():
     cli = release / "runtime/bin/noctalia"
     helper = release / "scripts/hyprbars-action.py"
     action_log = release_root / "actions.log"
+    completed_log = release_root / "actions.done"
     cli.parent.mkdir(parents=True, mode=0o700)
     helper.parent.mkdir(parents=True, mode=0o700)
     shutil.copy2(runtime, cli)
@@ -70,6 +73,8 @@ def main():
         "stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
         "time.sleep(0.35)\n"
         f"result = subprocess.run([{sys.executable!r}, {str(repo / 'scripts/hyprbars-action.py')!r}, *sys.argv[1:]])\n"
+        f"with pathlib.Path({str(completed_log)!r}).open('a') as stream: "
+        "stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
         "raise SystemExit(result.returncode)\n"
     )
     helper.chmod(0o700)
@@ -98,7 +103,7 @@ def main():
         check(command("plugin", "load", str(plugin)) == "ok", "Patched Hyprbars failed to load")
         plugin_loaded = True
         config = (
-            'hl.config({ plugin = { hyprbars = { enabled = true, bar_height = 32, '
+            'hl.config({ plugin = { hyprbars = { enabled = true, bar_height = 36, '
             'bar_title_enabled = true, bar_text_size = 12, bar_text_font = "Sans", '
             'bar_part_of_window = true, bar_precedence_over_border = true, '
             'bar_buttons_alignment = "right", bar_button_padding = 6, buttons_on_hover = true } } })'
@@ -189,7 +194,8 @@ def main():
 
         lua('hl.config({ input = { follow_mouse = 0 } })')
 
-        def click_action(target, index, keep_focused):
+        def click_action(target, index, keep_focused, *, switch_focus=True):
+            completed_before = len(completed_log.read_text().splitlines()) if completed_log.exists() else 0
             live = {c["address"]: c for c in inspect()[1]}
             target = live.get(target["address"])
             other_live = live.get(keep_focused["address"])
@@ -232,8 +238,12 @@ def main():
                 capture(evidence / "01c-after-owner-button-press.png", target_monitor["name"])
             # The fixture wrapper delays the production helper. Switch focus
             # before it runs; the action must remain bound to the clicked bar.
-            mutate("dispatch", f'hl.dsp.focus({{window="address:{keep_focused["address"]}"}})',
-                   client=keep_focused)
+            if switch_focus:
+                mutate("dispatch", f'hl.dsp.focus({{window="address:{keep_focused["address"]}"}})',
+                       client=keep_focused)
+            until(lambda: completed_log.exists()
+                  and len(completed_log.read_text().splitlines()) > completed_before,
+                  "The isolated titlebar helper did not finish its exact-target action")
             return target, other_live
 
         owner_original_size = tuple(owner["size"])
@@ -249,10 +259,112 @@ def main():
               in action_log.read_text(), "Owner identity was not passed through the production helper")
         capture(evidence / "02-owner-bound-maximize.png", monitor["name"])
 
-        click_action(owner, 0, other)
+        # Keep the owner focused while restoring. If the test deliberately
+        # focuses another client during the helper's artificial delay, the
+        # compositor may already clear maximized mode before the service
+        # reads state; the current adapter has no press-time mode snapshot.
+        click_action(owner, 0, other, switch_focus=False)
         until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
                           and c["fullscreen"] == 0 and tuple(c["size"]) == owner_original_size
                           for c in inspect()[1]), "Titlebar maximize control did not restore the owner")
+
+        # Floating windows use the same owner-bound control. Preserve their
+        # actual geometry across maximize/restore, then put the test window
+        # back in its tiled state before exercising minimize and close.
+        floating_expr = f'hl.dispatch(hl.dsp.window.float({{window="address:{owner["address"]}",action="set"}}))'
+        mutate("eval", floating_expr, client=owner)
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and c["floating"] for c in inspect()[1]),
+              "Synthetic owner did not enter floating state")
+        # A tiled client can retain its previous area after becoming floating.
+        # Resize the synthetic client to a bounded, reviewable geometry before
+        # testing the owner-bound service action.
+        mutate("dispatch", f'hl.dsp.window.resize({{window="address:{owner["address"]}",x=640,y=440,relative=false}})',
+               client=owner)
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and c["floating"] and c["size"] == [640, 440] for c in inspect()[1]),
+              "Could not size the synthetic floating client for review")
+        floating_before = next(c for c in inspect()[1] if c["address"] == owner["address"])
+        floating_geometry = {key: list(floating_before[key]) for key in ("at", "size")}
+        capture(evidence / "06-floating-before-maximize.png", monitor["name"])
+        session.msg("plugin", "after-hours/window-tools:minimize", "all", "maximize",
+                    "identity", owner["address"], str(owner["pid"]))
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and c["fullscreen"] != 0 for c in inspect()[1]),
+              "Window Tools maximize action did not change the floating client")
+        floating_maximized = next(c for c in inspect()[1] if c["address"] == owner["address"])
+        (evidence / "floating-maximize-state.json").write_text(json.dumps({
+            "before": {key: floating_before[key] for key in ("address", "pid", "floating", "fullscreen", "at", "size")},
+            "maximized": {key: floating_maximized[key] for key in ("address", "pid", "floating", "fullscreen", "at", "size")},
+            "action_log": action_log.read_text(),
+        }, indent=2) + "\n")
+        check(floating_maximized["fullscreen"] == 1,
+              "The floating client's maximize control did not enter maximized mode: "
+              + json.dumps({key: floating_maximized[key] for key in ("floating", "fullscreen", "at", "size")}))
+        check(floating_maximized["floating"],
+              "Maximize changed the floating client's tiled/floating mode")
+        session.msg("plugin", "after-hours/window-tools:minimize", "all", "maximize",
+                    "identity", owner["address"], str(owner["pid"]))
+        restore_trace = []
+        restore_deadline = time.monotonic() + 4
+        restored = False
+        while time.monotonic() < restore_deadline:
+            current = next(c for c in inspect()[1]
+                           if c["address"] == owner["address"] and c["pid"] == owner["pid"])
+            restore_trace.append({key: current[key] for key in
+                                  ("floating", "fullscreen", "at", "size")})
+            if (current["floating"] and current["fullscreen"] == 0
+                    and current["at"] == floating_geometry["at"]
+                    and current["size"] == floating_geometry["size"]):
+                restored = True
+                break
+            time.sleep(.12)
+        (evidence / "floating-restore-trace.json").write_text(json.dumps({
+            "expected": floating_geometry,
+            "samples": restore_trace,
+            "production_restore_succeeded": restored,
+            "action_log": action_log.read_text(),
+        }, indent=2) + "\n")
+        check(restored, "Floating maximize/restore did not recover its original position and size: "
+              + json.dumps(restore_trace[-5:]))
+        capture(evidence / "07-floating-restored.png", monitor["name"])
+        mutate("eval", f'hl.dispatch(hl.dsp.window.float({{window="address:{owner["address"]}",action="unset"}}))',
+               client=owner)
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and not c["floating"] for c in inspect()[1]),
+              "Synthetic owner did not return to tiled state")
+
+        # Hyprland reports its three window states as 0=normal,
+        # 1=maximized, 2=true fullscreen. The real titlebar is covered in
+        # true fullscreen, so validate the exact production IPC route's
+        # refusal instead of clicking a hidden/stale screen coordinate.
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{owner["address"]}",action="set"}})',
+               client=owner)
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and c["fullscreen"] == 2 for c in inspect()[1]),
+              "Synthetic owner did not enter true fullscreen")
+        fullscreen_snapshot = next(c for c in inspect()[1] if c["address"] == owner["address"])
+        capture(evidence / "08-true-fullscreen.png", monitor["name"])
+        session.msg("plugin", "after-hours/window-tools:minimize", "all", "maximize",
+                    "identity", owner["address"], str(owner["pid"]))
+        time.sleep(.35)
+        after_blocked_action = next(c for c in inspect()[1] if c["address"] == owner["address"])
+        check(after_blocked_action["pid"] == owner["pid"]
+              and after_blocked_action["fullscreen"] == 2
+              and after_blocked_action["at"] == fullscreen_snapshot["at"]
+              and after_blocked_action["size"] == fullscreen_snapshot["size"],
+              "The production window-tools route changed a true-fullscreen target")
+        (evidence / "fullscreen-maximize-refusal.json").write_text(json.dumps({
+            "target": {key: fullscreen_snapshot[key] for key in ("address", "pid", "fullscreen", "at", "size")},
+            "after_maximize_request": {key: after_blocked_action[key] for key in ("address", "pid", "fullscreen", "at", "size")},
+            "unchanged": True,
+        }, indent=2) + "\n")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{owner["address"]}",action="unset"}})',
+               client=owner)
+        until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
+                          and c["fullscreen"] == 0 for c in inspect()[1]),
+              "True fullscreen did not clear after the guard test")
+
         click_action(owner, 1, other)
         until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
                           and c["workspace"]["name"] == "special:after-hours-minimized"
@@ -272,7 +384,25 @@ def main():
         check(any(c["address"] == other["address"] and c["pid"] == other["pid"] for c in inspect()[1]),
               "Titlebar close affected the non-owner window")
         capture(evidence / "03-owner-closed-other-preserved.png", monitor["name"])
-        print("PASS patched Hyprbars pointer path, async owner identity, maximize/restore, minimize/recover and exact close")
+
+        # Exercise disabling and re-enabling the optional plugin against an
+        # already mapped synthetic client. This catches stale decorations and
+        # verifies that a deliberate reload reattaches the controls.
+        live_other = next(c for c in inspect()[1] if c["address"] == other["address"])
+        check("Hyprbar" in command("decorations", "address:" + live_other["address"]),
+              "The remaining synthetic client lost its Hyprbars decoration before unload")
+        check(command("plugin", "unload", str(plugin)) == "ok", "Hyprbars failed to unload in the nested compositor")
+        plugin_loaded = False
+        check("Hyprbar" not in command("decorations", "address:" + live_other["address"]),
+              "Unloading Hyprbars left its decoration attached")
+        check(command("plugin", "load", str(plugin)) == "ok", "Hyprbars failed to reload in the nested compositor")
+        plugin_loaded = True
+        lua(config)
+        lua(controls)
+        until(lambda: "Hyprbar" in command("decorations", "address:" + other["address"]),
+              "Reloading Hyprbars did not attach controls to the mapped synthetic window")
+        capture(evidence / "09-plugin-reloaded.png", monitor["name"])
+        print("PASS patched Hyprbars pointer path, focus race, tiled/floating maximize and restore, true-fullscreen refusal, minimize/recovery, exact close, plugin unload/reload")
     finally:
         if plugin_loaded:
             try:

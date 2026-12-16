@@ -43,14 +43,14 @@ def main():
 
     marker = Path(os.environ["XDG_RUNTIME_DIR"]) / "hyprbars-scale-click"
     config = (
-        'hl.config({plugin={hyprbars={enabled=true,bar_height=32,bar_title_enabled=true,'
+        'hl.config({plugin={hyprbars={enabled=true,bar_height=36,bar_title_enabled=true,'
         'bar_text_size=12,bar_text_font="Sans",bar_part_of_window=true,'
         'bar_precedence_over_border=true,bar_buttons_alignment="right",'
         'bar_button_padding=6,bar_padding=7,buttons_on_hover=false}}})'
     )
     lua(config)
     lua("hl.plugin.hyprbars.add_button({bg_color='rgb(ffcc55)',fg_color='rgb(1a1a1a)',"
-        "size=17,icon='!',action=" + json.dumps("/usr/bin/touch " + str(marker)) + "})")
+        "size=24,icon='!',action=" + json.dumps("/usr/bin/touch " + str(marker)) + "})")
 
     client_process = launch("alacritty", "Hyprbars fractional-scale control")
     try:
