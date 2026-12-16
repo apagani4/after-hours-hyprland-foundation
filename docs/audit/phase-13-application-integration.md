@@ -143,3 +143,55 @@ profile end to end.
   claims.
 - Do not add a browser-specific theme or Qt theme daemon without a measured
   portability benefit.
+
+## Isolated application revalidation · 2026-12-16
+
+The current Private Alpha was exercised again in nested Hyprland with the
+Noctalia 5.6.0 runtime from release `72439abeb7a8-2d2a2266f2c4`. Applications
+used repository-local demonstration content, bubblewrap, private XDG roots,
+an isolated D-Bus session and a network-isolated namespace. No application
+profile or desktop setting outside that disposable session was changed.
+
+- Firefox 162.0, Dolphin 26.08.3, Kate 26.08.3 and Zenity 4.2.2 mapped with
+  their expected identities. Zenity is linked to GTK 4 and libadwaita 1.10.0
+  (`ldd`); it was previously mislabeled as a GTK 3 reader in the test notes.
+- A separate GTK 3.24.52 client inherited only process-scoped
+  `GTK_THEME=Adwaita:dark`. It reported an effective `theme_bg_color` of
+  RGB 0.208/0.208/0.208, and the full-resolution capture showed the dark
+  surface. A second Zenity process inherited the same variable but remained
+  light in the capture. In this environment GTK_THEME therefore provides a
+  verified GTK 3 path, not a universal GTK 4/libadwaita dark-mode switch.
+- Dolphin and Kate received no Qt override and retained their native light
+  style. Firefox used an ephemeral profile. The screenshots are evidence of
+  real application composition, not a claim that every application follows
+  the After Hours palette.
+- The terminal palette journey passed: an already-open Kitty retained its
+  dark colors after changing the current Noctalia scheme to Paper; a newly
+  launched Kitty and Alacritty used the Paper light palette. This confirms
+  the documented boundary that process launch applies the new palette while
+  an existing terminal is not rewritten.
+- The application color fixture had one stale Guide click coordinate. It
+  pointed into the old bar edge where the session group intercepts input.
+  The coordinate now matches the tested current bar position. A termination
+  wait in the new application fixture also stopped calling the strict `/proc`
+  identity inspector during Hyprland's short close-publication race; it now
+  observes the verified child client list while waiting and retains strict
+  identity checks for all subsequent actions.
+
+Current persistent captures are under
+`$XDG_STATE_HOME/after-hours/previews/daily-driver-feature-closure/2070eaa/application-integration/`.
+The two `terminal-palette` captures and the two application-boundary captures
+were reviewed at native 1366×768 resolution. `bash tests/validate.sh`, Python
+fixture compilation and `git diff --check` passed; the targeted live
+application fixtures also passed after commit `2070eaa`. These nested runs
+are not physical owner acceptance or fresh-login UWSM validation.
+
+The distribution preflight remains content-addressed. The build manifest in
+`desktop-capabilities-15-release` is bound to project revision
+`72439abeb7a884d347de21fc6b1e1a88019f2ba9`: planning against the newer test
+checkout without an explicit revision correctly failed with
+“Artifact provenance does not match the selected After Hours revision”.
+Planning the same artifact against its exact audited revision passed and
+resolved the already-selected release. No runtime was rebuilt or staged for
+test-only changes. Clean Arch validation, another distribution, a project-wide
+license grant and redistribution-rights review remain open.

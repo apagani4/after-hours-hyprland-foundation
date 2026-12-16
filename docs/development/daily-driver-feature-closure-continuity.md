@@ -3,17 +3,20 @@
 ## Current checkpoint
 
 - Branch: `experiment/foundation-noctalia`.
-- Source checkpoint: `7abdb38` (`Refine optional Hyprbars controls and tests`).
+- Source checkpoint: `2070eaa` (`test: verify isolated application style boundaries`).
 - Selected private release: `72439abeb7a8-2d2a2266f2c4`.
 - Previous release: `eec05f9cbff8-2d2a2266f2c4`.
 - Runtime: Noctalia v5.6.0, upstream `a5444b9a2c2bc7c1aed5c59298a268e45de14055`, patches 0001–0015, executable SHA-256 `2d2a2266f2c4e2a2e09e3edb27f16210b38a09b596f3080a9a33f755e52439e1`.
 - Private profile/session: stopped after release selection; no login activation.
 - The selected release still contains source revision `72439ab`; all session
-  and UI tests below use that stopped, staged binary. Persistent evidence for
-  this review is under
-  `after-hours/previews/daily-driver-feature-closure/6d699d0/`; `latest`
-  points here. The optional-controls configuration and regression tests are
-  committed at `7abdb38`; `6d699d0` records the release evidence checkpoint.
+  and UI tests below use that stopped, staged binary. The earlier lifecycle
+  and composition evidence remains under
+  `after-hours/previews/daily-driver-feature-closure/6d699d0/`; the newest
+  application-integration evidence is under
+  `after-hours/previews/daily-driver-feature-closure/2070eaa/` and `latest`
+  points to the latter. The optional-controls configuration and regression
+  tests are committed at `7abdb38`; `6d699d0` records its release-evidence
+  checkpoint.
 
 ## Completed in the focused follow-up
 
@@ -96,6 +99,28 @@
   C++ or patch source changed in this follow-up, so it was not rerun.
 - Clean-install portability, a second distribution, full project license
   direction and public distribution rights remain open.
+
+## Application integration and provenance follow-up · 2026-12-16
+
+- Commit `2070eaa` adds a nested, bubblewrap-isolated real-application
+  appearance review and corrects the old Guide coordinate in the terminal
+  palette fixture. Firefox 162.0, Dolphin/Kate 26.08.3, Zenity 4.2.2, GTK
+  3.24.52 and libadwaita 1.10.0 were the installed review versions.
+- The process-scoped GTK 3 probe confirmed Adwaita dark at RGB 0.208 per
+  channel. Zenity 4 received the same `GTK_THEME=Adwaita:dark` environment but
+  remained light in the screenshot; it links GTK 4 and libadwaita. Dolphin
+  and Kate kept their native Qt styling. Existing Kitty did not recolor after
+  changing the scheme; newly launched Kitty and Alacritty used Paper light.
+- The visual screenshots were checked at native 1366×768 under
+  `after-hours/previews/daily-driver-feature-closure/2070eaa/`.
+- The release manifest is tied to project revision `72439ab...`. A default
+  preflight against the newer test checkout rejected the mismatch; an
+  explicit plan for the exact audited revision passed. The existing private
+  release was not restaged because this follow-up changes test fixtures and
+  documentation only.
+- The selected release remains stopped, with its previous release available
+  as rollback. No physical input, fresh UWSM login, clean Arch install or
+  public-rights clearance was established by this follow-up.
 - No physical acceptance was performed. Hyprbars button hit-testing on
   floating clients and a full Noctalia fractional-scale output remain open.
 

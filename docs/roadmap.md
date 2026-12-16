@@ -1091,3 +1091,25 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
 The private release selected for these tests remains `72439abeb7a8-2d2a2266f2c4`
 and is stopped. The Hyprbars geometry refinement is an optional repository
 change and is not staged into that release.
+
+### Application integration and distribution follow-up · 2026-12-16
+
+- [x] Run Firefox, Dolphin, Kate and Zenity 4 with isolated profiles and
+      synthetic content in the current nested Private Alpha.
+- [x] Verify that process-scoped GTK_THEME changes a GTK 3 client, while the
+      tested GTK 4/libadwaita Zenity remains light and Qt/KDE apps remain native.
+- [x] Recheck existing Kitty, new Kitty and Alacritty palette behavior across
+      a Paper light-scheme change; fix the stale Guide test target.
+- [x] Verify that release preflight accepts the exact manifest revision and
+      rejects implicit reuse against a newer checkout.
+- [ ] Validate application appearance after a fresh owner-reviewed UWSM
+      session; do not broaden GTK/libadwaita or Qt support based on nested
+      process-scoped tests.
+- [ ] Test a clean Arch session, then another distribution only if its
+      supported Hyprland/Lua ABI and linked libraries can be exercised.
+- [ ] Resolve project-wide licensing and per-resource redistribution rights
+      before preparing a public package.
+
+See the follow-up in
+[`phase-13-application-integration.md`](audit/phase-13-application-integration.md)
+and the provenance note in [`beta-stage.md`](development/beta-stage.md).

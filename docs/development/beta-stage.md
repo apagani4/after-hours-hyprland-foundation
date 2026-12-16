@@ -11,6 +11,14 @@ Run the commands from the experimental checkout in Fish. Choose the build
 you have audited with `scripts/noctalia-build.py audit` and saved as
 `after-hours-manifest.json` in the build directory.
 
+The audit manifest binds the executable and assets to an exact After Hours
+revision as well as the Noctalia source and patch series. By default, staging
+requires that revision to match the checkout's `HEAD`. If deliberately
+planning an older, already-reviewed source revision, pass its full hash with
+`--revision`; the preflight then checks that exact Git tree and fails closed
+when the manifest belongs to a different revision. Do not edit the manifest
+to bypass this provenance check.
+
 ```fish
 set ah_state ~/.local/state
 if set -q XDG_STATE_HOME
