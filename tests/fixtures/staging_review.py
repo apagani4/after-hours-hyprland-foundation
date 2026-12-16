@@ -117,6 +117,8 @@ def main():
         check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
         check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
+        same_mode = bundled_manager(candidate, "restart-mode", "--mode", "everyday", fail=True)
+        check("already active" in same_mode, "An unchanged mode was not rejected")
         s.panel("desktop_tools_panel")
         time.sleep(.35)
         capture(evidence / "03-desktop-tools-mode-control.png")
@@ -168,7 +170,8 @@ def main():
             after_mode = active_mode()
             check(after_mode[1:] != before_mode[1:], "Mode restart reused a stale runtime identity")
             check(s.msg("config-get", "dock.icon_size") == "49", "Mode restart lost the user's dock size")
-            check(s.msg("config-get", "dock.pinned") == '["kitty", "org.kde.dolphin"]',
+            settings_after_mode = tomllib.loads(s.settings.read_text())
+            check(settings_after_mode["dock"]["pinned"] == ["kitty", "org.kde.dolphin"],
                   "Mode restart lost the user's dock favourites")
             if target == "gaming":
                 check(s.msg("config-get", "dock.reserve_space") == "false",
