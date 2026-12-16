@@ -87,7 +87,8 @@ function render()
     gaming = "mode_gaming" })[mode] or "mode_unknown"
   local modes = { "everyday", "ambient", "gaming" }
   local modeLabels = { tr("mode_everyday"), tr("mode_ambient"), tr("mode_gaming") }
-  local modeIndex = table.find(modes, selectedMode or mode) or (table.find(modes, mode) or 1)
+  local modeChoice = selectedMode or mode
+  local modeIndex = table.find(modes, modeChoice) or (table.find(modes, mode) or 1)
   local managerPath = noctalia.getenv("AFTER_HOURS_BETA_MANAGER")
   local managerRoot = noctalia.getenv("AFTER_HOURS_BETA_ROOT")
   local managerProfile = noctalia.getenv("AFTER_HOURS_BETA_PROFILE")
@@ -121,8 +122,9 @@ function render()
             render()
           end }),
         ui.button({ glyph = "refresh", text = tr("mode_apply"), controlSize = "sm",
-          variant = "primary", enabled = managerAvailable and not modeBusy and selectedMode ~= mode,
-          onClick = function() restartInMode(selectedMode) end }),
+          variant = "primary", enabled = managerAvailable and not modeBusy
+            and table.find(modes, mode) ~= nil and modeChoice ~= mode,
+          onClick = function() restartInMode(modeChoice) end }),
       }),
       ui.label({ text = modeNotice or (managerAvailable and tr("mode_restart")
         or tr("mode_manager_missing")), fontSize = 10,

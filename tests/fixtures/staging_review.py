@@ -123,6 +123,14 @@ def main():
         time.sleep(.35)
         capture(evidence / "03-desktop-tools-mode-control.png")
         if keys is not None:
+            keys.move(530, 274)
+            keys.click()
+            time.sleep(.28)
+            capture(evidence / "04-mode-selector-open.png")
+            keys.key(1)
+            until(lambda: s.status().get("activePanelId") ==
+                  "after-hours/ambient-instrument:desktop_tools_panel",
+                  "Escape did not dismiss the mode selector while keeping Desktop Tools open")
             keys.move(1300, 700)
             capture(evidence / "02-staged-updated-desktop.png")
             # Use the center of the Guide control, away from the adjacent
