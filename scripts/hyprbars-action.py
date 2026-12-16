@@ -45,8 +45,10 @@ def runtime_executable() -> Path:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or argv[0] not in ALLOWED or not ADDRESS.fullmatch(argv[1]):
-        print("Usage: hyprbars-action.py <maximize|minimize|close> 0xADDRESS PID", file=sys.stderr)
+    if (len(argv) not in (3, 4) or argv[0] not in ALLOWED or not ADDRESS.fullmatch(argv[1])
+            or (argv[0] == "maximize" and (len(argv) != 4 or argv[3] not in ("0", "1")))
+            or (argv[0] != "maximize" and len(argv) != 3)):
+        print("Usage: hyprbars-action.py maximize 0xADDRESS PID PRESSED_MAXIMIZED(0|1) | <minimize|close> 0xADDRESS PID", file=sys.stderr)
         return 2
     try:
         pid = int(argv[2], 10)
@@ -55,8 +57,9 @@ def main(argv: list[str]) -> int:
     if not 1 <= pid <= 2**31 - 1:
         fail("Invalid window PID")
     exe = runtime_executable()
+    identity = f"identity {argv[1]} {pid} {argv[3]}" if argv[0] == "maximize" else f"identity {argv[1]} {pid}"
     command = [str(exe), "msg", "plugin", "after-hours/window-tools:minimize",
-               "all", argv[0], "identity", argv[1], str(pid)]
+               "all", argv[0], identity]
     try:
         result = sp.run(command, text=True, capture_output=True, timeout=6)
     except (OSError, sp.TimeoutExpired) as error:

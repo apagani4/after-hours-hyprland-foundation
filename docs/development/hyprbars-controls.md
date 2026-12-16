@@ -57,15 +57,15 @@ session whose config reload could reconfigure the test output.
   true-fullscreen refusal use the exact production service route, not a
   pointer click. These checks do not constitute acceptance in a physical
   daily session.
-- The helper's maximize command is a state-dependent toggle evaluated when
-  Noctalia receives it, while the plugin snapshots only address and PID at
-  pointer press. An adversarial nested test that switched away from an already
-  maximized window during a deliberately delayed restore observed Hyprland
-  return that window to normal before the helper ran; the toggle then asked to
-  maximize it again. The verified restore path keeps the target focused until
-  the action completes. A press-time fullscreen-state token and idempotent
-  maximize/restore actions would be needed to close this race. This remains an
-  explicit limitation of the optional experiment.
+- A delayed restore can race with Hyprland clearing maximized mode when focus
+  changes. The adapter now captures `{window_maximized}` at pointer press and
+  passes it with the owner address/PID. Window Tools maps the captured state to
+  an idempotent `set` or `unset` action, while still revalidating the exact
+  client and rejecting true fullscreen. The nested regression deliberately
+  changes focus during the delay and verifies that the owner stays restored
+  with its original tiled geometry. This closes the reproduced race in the
+  pinned experimental build; it does not constitute physical-session
+  acceptance.
 - Fractional scale is tested on the pinned plugin in an isolated compositor,
   but not in a complete Noctalia daily session. The Noctalia session fixture
   currently reloads its monitor configuration during startup, so it resets
@@ -78,11 +78,13 @@ unload Hyprbars in the nested compositor and omit the adapter configuration;
 no installed runtime or personal compositor files are changed.
 
 The expanded fixture was rerun against the selected 15-patch private release.
-It passed titlebar hover, owner-bound maximize under a delayed focus race,
+It passed titlebar hover, owner-bound maximize and restore under a delayed
+focus race,
 tiled and floating maximize/restore with exact geometry recovery when the
 owner stays focused for the restore, true-fullscreen refusal,
 minimize/recovery, exact close, plugin unload/reload and plugin-only 1.25-scale
-input. The restore-under-defocus edge above remains uncorrected. The plugin is
-the pinned ABI-specific .so in the user's development tree; it is not copied
-into or loaded by the normal private beta. These dimensions are an experimental
+input. The restore-under-defocus race is corrected by the press-time state
+token and has a dedicated captured regression. The plugin is the pinned
+ABI-specific .so in the user's development tree; it is not copied into or
+loaded by the normal private beta. These dimensions are an experimental
 usability refinement, not owner acceptance.

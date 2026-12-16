@@ -63,6 +63,7 @@ def main():
     helper = release / "scripts/hyprbars-action.py"
     action_log = release_root / "actions.log"
     completed_log = release_root / "actions.done"
+    result_log = release_root / "actions.results"
     cli.parent.mkdir(parents=True, mode=0o700)
     helper.parent.mkdir(parents=True, mode=0o700)
     shutil.copy2(runtime, cli)
@@ -72,7 +73,9 @@ def main():
         f"with pathlib.Path({str(action_log)!r}).open('a') as stream: "
         "stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
         "time.sleep(0.35)\n"
-        f"result = subprocess.run([{sys.executable!r}, {str(repo / 'scripts/hyprbars-action.py')!r}, *sys.argv[1:]])\n"
+        f"result = subprocess.run([{sys.executable!r}, {str(repo / 'scripts/hyprbars-action.py')!r}, *sys.argv[1:]], text=True, capture_output=True)\n"
+        f"with pathlib.Path({str(result_log)!r}).open('a') as stream: "
+        "stream.write(repr((sys.argv[1:], result.returncode, result.stdout, result.stderr)) + '\\n')\n"
         f"with pathlib.Path({str(completed_log)!r}).open('a') as stream: "
         "stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
         "raise SystemExit(result.returncode)\n"
@@ -257,16 +260,33 @@ def main():
               "The focused non-owner window was changed by maximize")
         until(lambda: action_log.exists() and "maximize " + owner["address"] + " " + str(owner["pid"])
               in action_log.read_text(), "Owner identity was not passed through the production helper")
+        maximize_intent = f'maximize {owner["address"]} {owner["pid"]} 0'
+        until(lambda: action_log.exists() and maximize_intent in action_log.read_text(),
+              "The normal-window click did not preserve its press-time state")
         capture(evidence / "02-owner-bound-maximize.png", monitor["name"])
 
-        # Keep the owner focused while restoring. If the test deliberately
-        # focuses another client during the helper's artificial delay, the
-        # compositor may already clear maximized mode before the service
-        # reads state; the current adapter has no press-time mode snapshot.
-        click_action(owner, 0, other, switch_focus=False)
+        # Intentionally defocus the owner while its restore action is delayed.
+        # Hyprland clears maximized mode on defocus; the pressed state token
+        # must preserve the intended idempotent "unset" instead of toggling it
+        # back to maximized when the service receives the request.
+        click_action(owner, 0, other, switch_focus=True)
+        restore_intent = f'maximize {owner["address"]} {owner["pid"]} 1'
+        until(lambda: action_log.exists() and restore_intent in action_log.read_text(),
+              "The restore click did not preserve its press-time maximized state")
         until(lambda: any(c["address"] == owner["address"] and c["pid"] == owner["pid"]
                           and c["fullscreen"] == 0 and tuple(c["size"]) == owner_original_size
-                          for c in inspect()[1]), "Titlebar maximize control did not restore the owner")
+                          for c in inspect()[1]),
+              "Defocusing the owner during restore re-maximized it or lost its geometry")
+        (evidence / "maximize-restore-defocus.json").write_text(json.dumps({
+            "owner": {key: owner[key] for key in ("address", "pid")},
+            "press_time_state": "maximized",
+            "dispatch_intent": "unset",
+            "restore_intent_logged": True,
+            "after_defocus": {key: next(c for c in inspect()[1]
+                                         if c["address"] == owner["address"])[key]
+                              for key in ("fullscreen", "at", "size")},
+        }, indent=2) + "\n")
+        capture(evidence / "03-maximize-restored-after-defocus.png", monitor["name"])
 
         # Floating windows use the same owner-bound control. Preserve their
         # actual geometry across maximize/restore, then put the test window

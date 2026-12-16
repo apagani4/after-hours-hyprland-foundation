@@ -1,5 +1,5 @@
 diff --git a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
-index 218b809..ff24165 100644
+index 218b809..e2cfff7 100644
 --- a/hyprbars/barDeco.cpp
 +++ b/hyprbars/barDeco.cpp
 @@ -1,5 +1,8 @@
@@ -11,7 +11,7 @@ index 218b809..ff24165 100644
  #include <hyprland/src/Compositor.hpp>
  #include <hyprland/src/desktop/state/FocusState.hpp>
  #include <hyprland/src/desktop/state/WindowState.hpp>
-@@ -29,6 +32,23 @@
+@@ -29,6 +32,25 @@
  #include "globals.hpp"
  #include "BarPassElement.hpp"
  
@@ -29,13 +29,15 @@ index 218b809..ff24165 100644
 +    };
 +    replace("{window_address}", address.str());
 +    replace("{window_pid}", std::to_string(window->backend().pid()));
++    const auto MODES = Fullscreen::controller()->getFullscreenModes(window);
++    replace("{window_maximized}", MODES.internal == Fullscreen::FSMODE_MAXIMIZED ? "1" : "0");
 +    return result;
 +}
 +
  #include <climits>
  
  using namespace Render::GL;
-@@ -341,8 +361,14 @@ bool CHyprBar::doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButt
+@@ -341,8 +363,14 @@ bool CHyprBar::doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButt
          Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - barButtonPadding - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
  
          if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + barButtonPadding, currentPos.y + b.size)) {

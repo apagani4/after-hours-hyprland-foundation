@@ -31,7 +31,7 @@ local action_helper = "\"${XDG_DATA_HOME:-$HOME/.local/share}/after-hours/privat
 -- target without turning this optional decoration into a thick header.
 hl.plugin.hyprbars.add_button({
   bg_color = "rgba(3d6b73ff)", fg_color = face, size = 24, icon = "□",
-  action = "python3 " .. action_helper .. " maximize {window_address} {window_pid}",
+  action = "python3 " .. action_helper .. " maximize {window_address} {window_pid} {window_maximized}",
 })
 hl.plugin.hyprbars.add_button({
   bg_color = "rgba(8a6f3dff)", fg_color = face, size = 24, icon = "_",

@@ -136,12 +136,22 @@ ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()
 if "bar_height = 36" not in hyprbars or hyprbars.count("size = 24") != 3:
     raise SystemExit("Optional Hyprbars controls must use the reviewed 36/24 logical-pixel geometry")
-for action in ("maximize", "minimize", "close"):
+for action in ("minimize", "close"):
     if f' {action} {{window_address}} {{window_pid}}' not in hyprbars:
         raise SystemExit(f"Optional Hyprbars action is not bound to its owner identity: {action}")
+if ' maximize {window_address} {window_pid} {window_maximized}' not in hyprbars:
+    raise SystemExit("Optional Hyprbars maximize must carry the press-time state")
+window_tools_service = (root / "integrations/noctalia/plugins/window-tools/minimize-service.luau").read_text()
+for contract in ('desiredMaximized == true then operation = "unset"',
+                 'desiredMaximized == false then operation = "set"',
+                 'stateValue == 1 and "unset" or "set"'):
+    if contract not in window_tools_service:
+        raise SystemExit(f"Optional Hyprbars maximize/restore state mapping is missing: {contract}")
 hyprbars_review = (root / "tests/fixtures/hyprbars_review.py").read_text()
 for regression in ('BAR_HEIGHT = 36', 'BUTTON_SIZE = 24', 'floating_maximized["fullscreen"] == 1',
-                   'after_blocked_action["fullscreen"] == 2', 'plugin", "unload"', 'plugin", "load"'):
+                   'after_blocked_action["fullscreen"] == 2', 'switch_focus=True',
+                   'restore_intent = f\'maximize {owner["address"]} {owner["pid"]} 1\'',
+                   'plugin", "unload"', 'plugin", "load"'):
     if regression not in hyprbars_review:
         raise SystemExit(f"Missing optional Hyprbars regression check: {regression}")
 composition_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_compositions.luau").read_text()

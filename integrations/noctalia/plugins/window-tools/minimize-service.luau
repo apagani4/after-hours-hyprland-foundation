@@ -207,6 +207,10 @@ end
 
 local function parseDecoratedIdentity(payload)
   if type(payload) ~= "string" then return nil end
+  local address, pidText, maximizedText = payload:match("^identity%s+(0x[%da-fA-F]+)%s+(%d+)%s+([01])$")
+  if validAddress(address) and validId(tonumber(pidText)) then
+    return address, tonumber(pidText), maximizedText == "1"
+  end
   local address, pidText = payload:match("^identity%s+(0x[%da-fA-F]+)%s+(%d+)$")
   local pid = tonumber(pidText)
   if not validAddress(address) or not validId(pid) then return nil end
@@ -249,7 +253,7 @@ local function dispatch(address, action, workspaceId, pid, done)
   end)
 end
 
-local function windowActionExpression(client, action)
+local function windowActionExpression(client, action, desiredMaximized)
   local selector = '"address:' .. client.address .. '"'
   local identity = 'local w=hl.get_window(' .. selector .. '); assert(w and w.mapped and w.pid=='
     .. tostring(client.pid) .. ',"Window changed"); '
@@ -259,19 +263,24 @@ local function windowActionExpression(client, action)
   if action == "maximize" then
     local stateValue = client.fullscreen
     if stateValue ~= 0 and stateValue ~= 1 then return nil end
-    local operation = stateValue == 1 and "unset" or "set"
+    local operation
+    -- Hyprbars passes the state at press time: restore when already maximized,
+    -- maximize when normal. This stays idempotent if focus clears that state.
+    if desiredMaximized == true then operation = "unset"
+    elseif desiredMaximized == false then operation = "set"
+    else operation = stateValue == 1 and "unset" or "set" end
     return identity .. 'hl.dispatch(hl.dsp.window.fullscreen({window=' .. selector
       .. ',mode="maximized",action="' .. operation .. '",layout_aware=false}))'
   end
   return nil
 end
 
-local function windowAction(action, address, expectedPid)
+local function windowAction(action, address, expectedPid, desiredMaximized)
   local function runFor(client)
     if not client or (address and client.address ~= address)
         or (expectedPid and client.pid ~= expectedPid) or client.mapped == false
         or client.acceptsInput == false then return end
-    local code = windowActionExpression(client, action)
+    local code = windowActionExpression(client, action, desiredMaximized)
     if not code then return end
     run({ "hyprctl", "eval", code }, function(result)
       if result.exitCode ~= 0 then
@@ -348,7 +357,7 @@ local function restoreAll()
 end
 
 local function handle(action, payload)
-  local address, pid = parseDecoratedIdentity(payload)
+  local address, pid, desiredMaximized = parseDecoratedIdentity(payload)
   if type(payload) == "string" and payload:match("^identity") and not address then
     noctalia.log("window-tools: rejected malformed decorated-window identity")
     return
@@ -356,7 +365,7 @@ local function handle(action, payload)
   if action == "minimize" then
     if not address and validAddress(payload) then address = payload end
     minimize(address, pid)
-  elseif action == "maximize" or action == "close" then windowAction(action, address, pid)
+  elseif action == "maximize" or action == "close" then windowAction(action, address, pid, desiredMaximized)
   elseif action == "restore" then restore(payload)
   elseif action == "restore-last" then restore(state.order[1])
   elseif action == "restore-all" then restoreAll()

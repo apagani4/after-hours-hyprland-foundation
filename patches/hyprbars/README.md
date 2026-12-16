@@ -2,11 +2,13 @@
 
 `0001-owner-bound-window-actions.patch` applies to the upstream Hyprbars
 revision `2e03a09a92ba8b0adcd2840a69d84ffc2174b886` (BSD-3-Clause). It adds
-literal `{window_address}` and `{window_pid}` substitution to configured
-button commands using the decoration's owner at pointer-press time. The small
-identity fields let After Hours' existing window-tools service revalidate a
-target after asynchronous process startup; no window action or service is
-reimplemented in Hyprbars.
+literal `{window_address}`, `{window_pid}` and `{window_maximized}` substitution
+to configured button commands using the decoration's owner and maximized state
+at pointer-press time. The identity fields let After Hours' existing
+window-tools service revalidate a target after asynchronous process startup;
+the state token lets it choose an idempotent maximize or restore operation if
+focus changes before dispatch. No window action or service is reimplemented in
+Hyprbars.
 
 This patch is an optional isolated experiment, not part of the default beta
 runtime. Build against the exact installed Hyprland ABI and load only in the

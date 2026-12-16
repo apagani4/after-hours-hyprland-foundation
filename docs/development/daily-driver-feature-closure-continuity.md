@@ -71,22 +71,21 @@
   pointer hit region. Hyprbars is not bundled or enabled in the ordinary
   release.
 
-- A repeated, deliberately delayed nested click uncovered a remaining
-  optional-controls edge: after a maximized owner loses focus, Hyprland can
-  clear its maximized state before the asynchronous restore toggle reaches
-  Window Tools. The current Hyprbars adapter snapshots address/PID, not the
-  intended state. The verified restore keeps focus on its target; fixing the
-  adversarial defocus case needs a press-time state token and explicit
-  idempotent maximize/restore commands in the adapter. Keep this path
-  Experimental.
+- A repeated, deliberately delayed nested click uncovered a maximize/restore
+  race in the optional controls. The adapter now passes a press-time
+  maximized-state token with the decoration owner's address/PID. Window Tools
+  maps it to explicit set/unset dispatches after revalidating the target. The
+  isolated pointer regression now changes focus during delayed restore and
+  confirms the owner remains normal with its original tiled geometry. The
+  fix is recorded in ADR 0075; keep Hyprbars Experimental pending physical
+  owner acceptance.
 
 ## Validation boundaries
 
 - Hyprbars remains Experimental, is not bundled or loaded by the normal beta,
   and has no physical-session acceptance.
-- A maximized-window restore racing an explicit focus change remains a known
-  issue in the optional adapter; ordinary beta window tools do not use this
-  plugin path.
+- The reproduced delayed-restore focus race is covered and fixed in the
+  optional adapter; ordinary beta window tools do not depend on Hyprbars.
 - Composition completion is demonstrated on one 1366×768 virtual output;
   this rerun does not add a new empty-profile or multimonitor claim. Those
   cases remain covered only by the earlier isolated reviews recorded in the
