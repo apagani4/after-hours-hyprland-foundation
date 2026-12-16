@@ -63,6 +63,24 @@ def main():
         check(session.status()["barVisible"], "Bar missing in staged release")
         return session
 
+    def active_mode():
+        inspect()
+        record_path = profile / "noctalia.pid"
+        if not record_path.is_file():
+            return None
+        record = json.loads(record_path.read_text()).get("runtime", {})
+        pid = record.get("pid")
+        if type(pid) is not int:
+            return None
+        proc = Path("/proc") / str(pid)
+        try:
+            env = dict(item.split(b"=", 1) for item in (proc / "environ").read_bytes().split(b"\0") if b"=" in item)
+            mode = env.get(b"AFTER_HOURS_NOCTALIA_MODE", b"").decode()
+            start_time = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            return None
+        return (mode, pid, start_time) if mode in ("everyday", "ambient", "gaming") else None
+
     def stop(session):
         stage_cmd("restore")
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
@@ -99,6 +117,9 @@ def main():
         check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
         check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
+        s.panel("desktop_tools_panel")
+        time.sleep(.35)
+        capture(evidence / "03-desktop-tools-mode-control.png")
         if keys is not None:
             keys.move(1300, 700)
             capture(evidence / "02-staged-updated-desktop.png")
@@ -122,12 +143,30 @@ def main():
             s.panel("spatial_overview")
             capture(evidence / "02-staged-updated-overview.png")
             s.panel("spatial_overview")
+        for target in ("ambient", "gaming", "everyday"):
+            before_mode = active_mode()
+            check(before_mode is not None, "No verified runtime before mode restart")
+            result = bundled_manager(candidate, "restart-mode", "--mode", target)
+            check(f"{target}" in result, "Mode restart was not scheduled")
+            def mode_reached():
+                current_mode = active_mode()
+                return current_mode if current_mode and current_mode[0] == target else None
+            until(mode_reached,
+                  f"Private session did not restart into {target}")
+            after_mode = mode_reached()
+            check(after_mode[1:] != before_mode[1:], "Mode restart reused a stale runtime identity")
+            check(s.msg("config-get", "dock.icon_size") == "49", "Mode restart lost the user's dock size")
+            check(s.msg("config-get", "dock.pinned") == '["kitty", "org.kde.dolphin"]',
+                  "Mode restart lost the user's dock favourites")
+            if target == "gaming":
+                check(s.msg("config-get", "dock.reserve_space") == "false",
+                      "Gaming mode did not release the dock's exclusive zone")
     finally:
         stop(s)
     check("Session: stopped" in bundled_manager(candidate, "status"),
           "Bundled manager could not inspect the selected release")
     unavailable_plan = bundled_manager(candidate, "plan", "--build", new, fail=True)
-    check("requires the After Hours source checkout" in unavailable_plan,
+    check("Plan/stage/install/update requires the After Hours source checkout" in unavailable_plan,
           "Packaged manager did not explain the source-checkout requirement")
     bundled_manager(candidate, "rollback")
     check((pre / "current").resolve() == initial, "Previous pointer was not restored")

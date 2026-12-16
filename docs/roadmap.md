@@ -1132,3 +1132,21 @@ and the provenance note in [`beta-stage.md`](development/beta-stage.md).
       opt-in launch/restore route to the root entry documentation.
 - [ ] Keep clean-Arch validation and project-wide licensing/per-resource
       redistribution review open; no public distribution rights are asserted.
+
+### Private beta behavior-mode switching · 2026-12-16
+
+- [x] Make the existing everyday, ambient and gaming modes selectable from
+      Desktop Tools without adding another settings store.
+- [x] Bind a mode restart to the exact staged runtime, profile, compositor
+      lease and Noctalia PID/start identity; serialize it and keep a private
+      transition log.
+- [x] Reuse restore, detached start, supervisor and crash-recovery paths;
+      preserve native profile, widgets, favorites and the existing app-color
+      and Super-launcher opt-ins.
+- [ ] Exercise all three mode transitions in the isolated staged-release
+      fixture and check new runtime identity plus retained dock settings.
+- [ ] Complete pointer selection and Apply interaction in the nested
+      compositor; physical owner review remains separate.
+
+See [ADR 0076](decisions/0076-private-beta-behavior-mode-switch.md) and the
+[Fish staging commands](development/beta-stage.md).

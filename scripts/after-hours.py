@@ -12,7 +12,7 @@ import sys
 
 SCRIPT = Path(__file__).resolve().with_name("beta-stage.py")
 COMMANDS = {
-    "install", "update", "plan", "stage", "activate", "start", "restore",
+    "install", "update", "plan", "stage", "activate", "start", "restart-mode", "restore",
     "recover-stale", "migrate", "rollback", "remove", "status",
 }
 

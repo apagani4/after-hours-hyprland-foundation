@@ -244,6 +244,11 @@ with_xdg() {
     export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
     export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
+    if [[ -f "$repo_dir/scripts/beta-stage.py" ]]; then
+        export AFTER_HOURS_BETA_MANAGER="$repo_dir/scripts/beta-stage.py"
+    else
+        unset AFTER_HOURS_BETA_MANAGER
+    fi
     export AFTER_HOURS_DISPLAY_LAYOUT="$repo_dir/scripts/monitor-layout.py"
     export AFTER_HOURS_COMPOSITOR_PREFERENCES="$compositor_preferences_helper"
     export AFTER_HOURS_APP_COLORS="$app_colors"

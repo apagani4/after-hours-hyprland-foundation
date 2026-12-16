@@ -17,6 +17,7 @@ import subprocess as sp
 import sys
 import tarfile
 import tempfile
+import time
 
 REPO = Path(__file__).resolve().parents[1]
 UPSTREAM = "a5444b9a2c2bc7c1aed5c59298a268e45de14055"
@@ -42,6 +43,7 @@ RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.acti
                     "super-launcher.active", "compositor-preferences.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
+BEHAVIOR_MODES = {"everyday", "ambient", "gaming"}
 
 
 def need(ok, message):
@@ -62,7 +64,7 @@ def preflight(args):
     checkout = sp.run(["git", "-C", str(REPO), "rev-parse", "--is-inside-work-tree"],
                       text=True, capture_output=True, check=False)
     need(checkout.returncode == 0 and checkout.stdout.strip() == "true",
-         "Plan/install/update requires the After Hours source checkout; use its audited runtime build")
+         "Plan/stage/install/update requires the After Hours source checkout; use its audited runtime build")
     build = args.build.resolve(strict=True)
     metadata = json.loads((build / "after-hours-manifest.json").read_text())
     exe = build / "noctalia"
@@ -433,9 +435,136 @@ def detached_start(launcher, argv, env, profile):
         print(f"After Hours is ready. Supervisor PID {worker}. Log: {path}")
 
 
+def private_json(path):
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+         and stat.S_IMODE(info.st_mode) & 0o077 == 0 and info.st_size <= 256 * 1024,
+         f"Unsafe active-session record: {path.name}")
+    return json.loads(path.read_text())
+
+
+def running_mode(profile, release):
+    """Bind a mode restart to the exact Noctalia process and compositor lease."""
+    ownership = private_json(profile / "session-state.json")
+    session_keys = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
+    session_values = [os.environ.get(key) for key in session_keys]
+    need(all(session_values) and ownership.get("session") == session_values,
+         "The active session record belongs to a different compositor")
+    runtime = private_json(profile / "noctalia.pid").get("runtime")
+    need(isinstance(runtime, dict) and type(runtime.get("pid")) is int,
+         "No verified Noctalia process is recorded")
+    proc = Path("/proc") / str(runtime["pid"])
+    need(proc.stat().st_uid == os.getuid(), "Noctalia process owner changed")
+    start_time = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+    executable = (proc / "exe").stat()
+    expected = (release / RUNTIME_BIN).stat()
+    need(runtime.get("start") == start_time
+         and runtime.get("device") == executable.st_dev
+         and runtime.get("inode") == executable.st_ino
+         and executable.st_dev == expected.st_dev and executable.st_ino == expected.st_ino,
+         "The running runtime differs from the selected release")
+    environment = {}
+    for item in (proc / "environ").read_bytes().split(b"\0"):
+        if b"=" in item:
+            key, value = item.split(b"=", 1)
+            environment[key.decode(errors="strict")] = value.decode(errors="strict")
+    need(all(environment.get(key) == value for key, value in zip(session_keys, session_values)),
+         "The runtime no longer belongs to the active compositor")
+    need(environment.get("NOCTALIA_STATE_HOME") == str(profile / "state"),
+         "The runtime uses a different private profile")
+    mode = environment.get("AFTER_HOURS_NOCTALIA_MODE")
+    need(mode in BEHAVIOR_MODES, "The active session mode is not recognized")
+    return mode, environment
+
+
+def schedule_mode_restart(root, release, profile, mode, active, env_values, release_lock_fd):
+    need(mode in BEHAVIOR_MODES, "Choose everyday, ambient or gaming")
+    need(mode != active, "That behavior mode is already active")
+    owned(profile)
+    lock_path = profile / "mode-restart.lock"
+    lock_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    log_path = profile / "mode-restart.log"
+    log_fd = None
+    try:
+        lock_info = os.fstat(lock_fd)
+        need(stat.S_ISREG(lock_info.st_mode) and lock_info.st_uid == os.getuid()
+             and stat.S_IMODE(lock_info.st_mode) & 0o077 == 0,
+             "Unsafe mode-restart lock")
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise RuntimeError("A behavior-mode restart is already in progress") from error
+        log_fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_CLOEXEC
+                         | os.O_NOFOLLOW, 0o600)
+        log_info = os.fstat(log_fd)
+        need(stat.S_ISREG(log_info.st_mode) and log_info.st_uid == os.getuid()
+             and stat.S_IMODE(log_info.st_mode) & 0o077 == 0,
+             "Unsafe mode-restart log")
+        try:
+            worker = os.fork()
+        except OSError:
+            raise
+        if worker == 0:
+            result = 1
+            try:
+                os.setsid()
+                try:
+                    os.close(release_lock_fd)
+                except OSError:
+                    pass
+                with open(os.devnull, "rb") as null:
+                    os.dup2(null.fileno(), 0)
+                os.dup2(log_fd, 1)
+                os.dup2(log_fd, 2)
+                print(f"Restarting behavior mode: {active} -> {mode}", flush=True)
+                manager = str(Path(__file__).resolve())
+                command_prefix = [sys.executable, manager]
+                common = ["--root", str(root), "--profile", str(profile)]
+                env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile)}
+                env.pop("AFTER_HOURS_READY_FD", None)
+                env.pop("AFTER_HOURS_LEASE", None)
+                if "AH_REVIEW_RUNTIME" in env:
+                    env.setdefault("AH_REVIEW_REPO", str(REPO))
+                restored = sp.run([*command_prefix, "restore", *common], env=env,
+                                  text=True, capture_output=True, timeout=60)
+                print(restored.stdout, end="", flush=True)
+                if restored.stderr:
+                    print(restored.stderr, end="", file=sys.stderr, flush=True)
+                need(restored.returncode == 0, "Could not restore the current session")
+                deadline = time.monotonic() + 40
+                while True:
+                    status = sp.run([*command_prefix, "status", *common], env=env,
+                                    text=True, capture_output=True, timeout=10)
+                    if status.returncode == 0 and "Session: stopped" in status.stdout:
+                        break
+                    need(time.monotonic() < deadline,
+                         "The previous supervisor did not release its session")
+                    time.sleep(0.2)
+                start = [*command_prefix, "start", *common, "--mode", mode]
+                if env_values.get("AFTER_HOURS_APP_COLORS") == "1":
+                    start.append("--app-colors")
+                if env_values.get("AFTER_HOURS_SUPER_LAUNCHER") != "1":
+                    start.append("--no-super")
+                started = sp.run(start, env=env, text=True, capture_output=True, timeout=45)
+                print(started.stdout, end="", flush=True)
+                if started.stderr:
+                    print(started.stderr, end="", file=sys.stderr, flush=True)
+                need(started.returncode == 0, "The new mode did not become ready; the old shell was restored")
+                result = 0
+            except BaseException as error:
+                print(f"Mode restart failed: {error}", file=sys.stderr, flush=True)
+            finally:
+                os._exit(result)
+        print(f"Mode restart scheduled: {active} → {mode}. Log: {log_path}")
+    finally:
+        if log_fd is not None:
+            os.close(log_fd)
+        os.close(lock_fd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
+    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
@@ -446,7 +575,7 @@ def main():
     parser.add_argument("--build", type=Path)
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal"), default="viaduct")
-    parser.add_argument("--mode", choices=("everyday", "ambient", "gaming"), default="everyday")
+    parser.add_argument("--mode", choices=sorted(BEHAVIOR_MODES))
     parser.add_argument("--app-colors", action="store_true")
     parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
     parser.add_argument("--no-super", action="store_true", help="disable the opt-in standalone Super binding")
@@ -476,7 +605,7 @@ def main():
     (root / "releases").mkdir(exist_ok=True)
     owned(root / "releases")
     with (root / "stage.lock").open("a") as lock:
-        shared = command_name in ("start", "restore", "status")
+        shared = command_name in ("start", "restart-mode", "restore", "status")
         try:
             fcntl.flock(lock.fileno(), (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
         except BlockingIOError as error:
@@ -523,8 +652,17 @@ def main():
                             print("Session: stopped")
                 if (profile / "supervisor.log").exists():
                     print("Supervisor log:", profile / "supervisor.log")
+                if (profile / "mode-restart.log").exists():
+                    print("Mode restart log:", profile / "mode-restart.log")
             else:
                 print("Session: stopped")
+            return
+        if command_name == "restart-mode":
+            need(args.mode in BEHAVIOR_MODES, "Provide --mode everyday, ambient or gaming")
+            need(current, "No private release")
+            verify_release(current)
+            active, active_env = running_mode(profile, current)
+            schedule_mode_restart(root, current, profile, args.mode, active, active_env, lock.fileno())
             return
         if command_name == "recover-stale":
             need(current, "No current release")
@@ -569,13 +707,15 @@ def main():
     # keeps the shared release lock across exec until the launcher exits.
     launcher = str(current / "scripts/noctalia-session.sh")
     env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile)}
+    env["AFTER_HOURS_BETA_ROOT"] = str(root)
+    env["AFTER_HOURS_BETA_PROFILE"] = str(profile)
     env.pop("AFTER_HOURS_READY_FD", None)
     env.pop("AFTER_HOURS_LEASE", None)
     if "AH_REVIEW_RUNTIME" in env:
-        env["AH_REVIEW_REPO"] = str(REPO)
+        env.setdefault("AH_REVIEW_REPO", str(REPO))
     if command_name == "start":
         seed = json.loads((current / "release.json").read_text())["appearance"]
-        argv = [launcher, "private-alpha", "--theme", seed, "--mode", args.mode,
+        argv = [launcher, "private-alpha", "--theme", seed, "--mode", args.mode or "everyday",
                 "--runtime", str(current / RUNTIME_BIN)]
         if args.app_colors:
             argv.append("--app-colors")

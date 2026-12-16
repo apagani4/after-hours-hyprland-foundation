@@ -127,8 +127,10 @@ if '"scripts/after-hours.py", "scripts/beta-stage.py"' not in stage_source:
     raise SystemExit("The staged beta manager wrapper and implementation must ship together")
 if 'The selected release has the manager wrapper but not its implementation' not in stage_source:
     raise SystemExit("Release archive does not reject an incomplete manager pair")
-if 'requires the After Hours source checkout; use its audited runtime build' not in stage_source:
+if 'Plan/stage/install/update requires the After Hours source checkout; use its audited runtime build' not in stage_source:
     raise SystemExit("Packaged manager does not explain the source-build boundary")
+if '"restart-mode"' not in stage_source or "def running_mode(profile, release):" not in stage_source:
+    raise SystemExit("Private behavior-mode restart lacks an identity-verified manager route")
 ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar_widget", "panel")
        for entry in plugin.get(kind, [])]
 if len(ids) != len(set(ids)):
@@ -170,10 +172,13 @@ composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambi
 tools_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_tools_panel.luau").read_text()
 tools_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', tools_source))
 tools_keys.update({"mode_everyday", "mode_ambient", "mode_gaming", "mode_unknown",
+                   "mode_apply", "mode_manager_missing", "mode_restarting", "mode_restart_failed",
                    "widgets", "widgets_tip", "compositions", "compositions_tip",
                    "displays", "displays_tip", "input", "input_tip", "system",
                    "system_tip", "clipboard", "clipboard_tip", "studio", "studio_tip",
                    "guide", "guide_tip", "settings", "settings_tip", "close", "unavailable"})
+if 'AFTER_HOURS_BETA_MANAGER' not in tools_source or '"restart-mode"' not in tools_source:
+    raise SystemExit("Desktop Tools does not expose the private behavior-mode restart")
 compositor_source = (root / "integrations/noctalia/plugins/ambient-instrument/compositor_preferences.luau").read_text()
 compositor_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', compositor_source))
 compositor_keys.update({"touchpad_tap", "touchpad_tap_detail", "touchpad_typing",

@@ -149,6 +149,30 @@ python3 scripts/after-hours.py rollback
 python3 scripts/after-hours.py start
 ```
 
+While the staged session is running, choose another behavior mode from
+**Desktop tools**, or use the same guarded transition from Fish:
+
+```fish
+python3 scripts/after-hours.py restart-mode --mode ambient
+python3 scripts/after-hours.py status
+```
+
+Choose `everyday`, `ambient` or `gaming`. The manager verifies that the
+recorded Noctalia process is the selected release and belongs to the current
+Wayland/Hyprland session and private profile. It then restores the previous
+shell, waits for the old supervisor to release its locks and starts the chosen
+mode detached. It preserves the saved Noctalia profile, widget layout,
+favorites, app-color opt-in and Super-launcher opt-in. The mode selector does
+not write a new preference database; a later plain `start` defaults to
+`everyday`.
+
+The transition is single-instance and writes its latest result to the private
+profile's `mode-restart.log`; `status` prints that log path. If startup fails,
+the existing session-recovery path restores the prior shell. `restart-mode`
+is rejected from a source-only Noctalia session, a different compositor, a
+different profile or a runtime other than the selected staged release. It is
+not a mode toggle for the historical shell.
+
 `remove RELEASE` removes a staged inactive release
 whose files match the staged manifest. The current and previous links stay
 available. An active profile's referenced asset prevents removal of its

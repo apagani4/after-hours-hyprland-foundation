@@ -1,3 +1,5 @@
+local selectedMode, modeBusy, modeNotice
+
 local function tr(key)
   return noctalia.tr("tools." .. key)
 end
@@ -37,6 +39,36 @@ local function openBuiltinPanel(id, context)
   if not accepted then noctalia.notifyError(tr("system"), tr("unavailable")) end
 end
 
+local function restartInMode(mode)
+  local manager = noctalia.getenv("AFTER_HOURS_BETA_MANAGER")
+  local root = noctalia.getenv("AFTER_HOURS_BETA_ROOT")
+  local profile = noctalia.getenv("AFTER_HOURS_BETA_PROFILE")
+  if type(manager) ~= "string" or manager == "" or type(root) ~= "string"
+    or root == "" or type(profile) ~= "string" or profile == "" then
+    modeNotice = tr("mode_manager_missing")
+    render()
+    return
+  end
+  modeBusy, modeNotice = true, tr("mode_restarting")
+  render()
+  local accepted = noctalia.runAsync({ manager, "restart-mode", "--mode", mode,
+    "--root", root, "--profile", profile }, function(result)
+    modeBusy = false
+    if result.exitCode == 0 then
+      panel.close()
+      return
+    end
+    modeNotice = tr("mode_restart_failed")
+    noctalia.notifyError(tr("session_mode"), result.stderr or result.stdout or modeNotice)
+    render()
+  end, 6000)
+  if not accepted then
+    modeBusy = false
+    modeNotice = tr("mode_restart_failed")
+    render()
+  end
+end
+
 local function tool(key, glyph, detail, callback)
   return ui.row({ gap = 12, paddingV = 8, align = "center" }, {
     ui.glyph({ name = glyph, size = 21, color = "primary" }),
@@ -53,6 +85,15 @@ function render()
   local mode = noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE") or ""
   local modeKey = ({ everyday = "mode_everyday", ambient = "mode_ambient",
     gaming = "mode_gaming" })[mode] or "mode_unknown"
+  local modes = { "everyday", "ambient", "gaming" }
+  local modeLabels = { tr("mode_everyday"), tr("mode_ambient"), tr("mode_gaming") }
+  local modeIndex = table.find(modes, selectedMode or mode) or (table.find(modes, mode) or 1)
+  local managerPath = noctalia.getenv("AFTER_HOURS_BETA_MANAGER")
+  local managerRoot = noctalia.getenv("AFTER_HOURS_BETA_ROOT")
+  local managerProfile = noctalia.getenv("AFTER_HOURS_BETA_PROFILE")
+  local managerAvailable = type(managerPath) == "string" and managerPath ~= ""
+    and type(managerRoot) == "string" and managerRoot ~= ""
+    and type(managerProfile) == "string" and managerProfile ~= ""
   panel.render(ui.column({ gap = 8, padding = 18, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 3, flexGrow = 1, align = "start" }, {
@@ -70,8 +111,22 @@ function render()
         ui.label({ text = tr(modeKey), fontSize = 11, fontWeight = "medium",
           color = "primary", maxLines = 1 }),
       }),
-      ui.label({ text = tr("mode_restart"), fontSize = 10,
-        color = "on_surface_variant", maxLines = 1 }),
+      ui.row({ gap = 8, align = "center" }, {
+        ui.select({ key = "tools:behavior-mode", options = modeLabels,
+          selectedIndex = modeIndex - 1, controlSize = "sm", width = 190,
+          enabled = managerAvailable and not modeBusy,
+          onChange = function(index)
+            selectedMode = modes[tonumber(index or 0) + 1] or mode
+            modeNotice = nil
+            render()
+          end }),
+        ui.button({ glyph = "refresh", text = tr("mode_apply"), controlSize = "sm",
+          variant = "primary", enabled = managerAvailable and not modeBusy and selectedMode ~= mode,
+          onClick = function() restartInMode(selectedMode) end }),
+      }),
+      ui.label({ text = modeNotice or (managerAvailable and tr("mode_restart")
+        or tr("mode_manager_missing")), fontSize = 10,
+        color = modeNotice and "tertiary" or "on_surface_variant", maxLines = 2 }),
     }),
     ui.scroll({ flexGrow = 1, gap = 2, align = "stretch" }, {
       tool("widgets", "components", "widgets_tip", openEditor),
@@ -92,5 +147,6 @@ function render()
 end
 
 function onOpen()
+  selectedMode, modeBusy, modeNotice = nil, false, nil
   render()
 end
