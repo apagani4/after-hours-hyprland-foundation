@@ -81,6 +81,21 @@ def main():
             return None
         return (mode, pid, start_time) if mode in ("everyday", "ambient", "gaming") else None
 
+    def wait_mode(session, target):
+        def ready():
+            current_mode = active_mode()
+            if not current_mode or current_mode[0] != target:
+                return None
+            try:
+                return current_mode if session.status().get("barVisible") else None
+            except (OSError, sp.SubprocessError, RuntimeError):
+                # The PID record is written before exec and before Noctalia
+                # publishes IPC. Wait for the new surface before using the
+                # Session helper or cleaning up the test.
+                return None
+        until(ready, f"Private session did not become ready in {target} mode")
+        return active_mode()
+
     def stop(session):
         stage_cmd("restore")
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
@@ -122,6 +137,7 @@ def main():
         s.panel("desktop_tools_panel")
         time.sleep(.35)
         capture(evidence / "03-desktop-tools-mode-control.png")
+        mode_via_ui = False
         if keys is not None:
             keys.move(530, 274)
             keys.click()
@@ -131,6 +147,25 @@ def main():
             until(lambda: s.status().get("activePanelId") ==
                   "after-hours/ambient-instrument:desktop_tools_panel",
                   "Escape did not dismiss the mode selector while keeping Desktop Tools open")
+            # Select Ambient, confirm the pending choice is visibly different,
+            # then apply through the packaged UI route.
+            keys.move(530, 274)
+            keys.click()
+            time.sleep(.2)
+            keys.move(515, 352)
+            keys.click()
+            time.sleep(.3)
+            capture(evidence / "05-mode-draft-ambient.png")
+            before_mode = active_mode()
+            keys.move(700, 274)
+            keys.click()
+            after_mode = wait_mode(s, "ambient")
+            check(after_mode[1:] != before_mode[1:], "UI mode action reused the old runtime identity")
+            check(tomllib.loads(s.settings.read_text())["dock"]["pinned"] ==
+                  ["kitty", "org.kde.dolphin"], "UI mode action changed dock favourites")
+            check(s.msg("config-get", "dock.icon_size") == "49",
+                  "UI mode action changed dock size")
+            mode_via_ui = True
             keys.move(1300, 700)
             capture(evidence / "02-staged-updated-desktop.png")
             # Use the center of the Guide control, away from the adjacent
@@ -153,7 +188,8 @@ def main():
             s.panel("spatial_overview")
             capture(evidence / "02-staged-updated-overview.png")
             s.panel("spatial_overview")
-        for target in ("ambient", "gaming", "everyday"):
+        targets = ("gaming", "everyday") if mode_via_ui else ("ambient", "gaming", "everyday")
+        for target in targets:
             before_mode = active_mode()
             check(before_mode is not None, "No verified runtime before mode restart")
             if target == before_mode[0]:
@@ -162,20 +198,7 @@ def main():
                 continue
             result = bundled_manager(candidate, "restart-mode", "--mode", target)
             check(f"{target}" in result, "Mode restart was not scheduled")
-            def mode_ready():
-                current_mode = active_mode()
-                if not current_mode or current_mode[0] != target:
-                    return None
-                try:
-                    return current_mode if s.status().get("barVisible") else None
-                except (OSError, sp.SubprocessError, RuntimeError):
-                    # The PID record is written before exec and before Noctalia
-                    # publishes its IPC socket. Wait for the new surface before
-                    # using the Session helper or cleaning up the test.
-                    return None
-            until(mode_ready,
-                  f"Private session did not restart into {target}")
-            after_mode = active_mode()
+            after_mode = wait_mode(s, target)
             check(after_mode[1:] != before_mode[1:], "Mode restart reused a stale runtime identity")
             check(s.msg("config-get", "dock.icon_size") == "49", "Mode restart lost the user's dock size")
             settings_after_mode = tomllib.loads(s.settings.read_text())
