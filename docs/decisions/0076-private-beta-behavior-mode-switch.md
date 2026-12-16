@@ -27,6 +27,13 @@ preserved. App-color and standalone-Super opt-ins are carried from the active
 runtime environment. The mode is session-scoped: the normal next `start`
 defaults to Everyday.
 
+The session guard snapshots only the caller's XDG config/state/data/cache
+homes and data search path before Noctalia receives its private XDG values.
+Recovery subprocesses restore those values while retaining the current
+Wayland, runtime-directory and compositor identity. A mode transition refuses
+records that do not contain a validated caller snapshot, rather than inheriting
+Noctalia's private profile as the historical shell's environment.
+
 ## Alternatives considered
 
 - Ask the user to restore and rerun a command manually: rejected for the
@@ -45,9 +52,12 @@ defaults to Everyday.
 The isolated staged-release fixture switches through all three modes. It
 checks a new runtime PID/start identity each time, the gaming dock exclusive
 zone, and retained dock favorites and icon size. The packaged Desktop Tools
-selector is rendered in Noctalia and will be pointer-tested in the nested
-compositor before being classified as functionally integrated. The owner has
-not reviewed this UI in a physical session.
+selector is pointer-tested in the nested compositor. A test exposed that
+Noctalia's private XDG environment could leak into recovery subprocesses; the
+session record now preserves caller XDG paths and the detached mode worker
+restores them before recovery/restart. Final validation of this fix is tracked
+with the current private-alpha review. The owner has not reviewed this UI in a
+physical session.
 
 To roll back, restore the previous release with
 `python3 scripts/after-hours.py rollback`, or restore the active shell with

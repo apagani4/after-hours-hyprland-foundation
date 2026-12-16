@@ -44,6 +44,7 @@ RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.acti
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
 BEHAVIOR_MODES = {"everyday", "ambient", "gaming"}
+CALLER_XDG = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
 
 
 def need(ok, message):
@@ -446,6 +447,11 @@ def private_json(path):
 def running_mode(profile, release):
     """Bind a mode restart to the exact Noctalia process and compositor lease."""
     ownership = private_json(profile / "session-state.json")
+    caller_environment = ownership.get("caller_environment")
+    need(isinstance(caller_environment, dict) and not (set(caller_environment) - set(CALLER_XDG))
+         and all(isinstance(value, str) and len(value) <= 8192 and "\0" not in value
+                 for value in caller_environment.values()),
+         "The session has no safe caller XDG environment; restore and start this release first")
     session_keys = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
     session_values = [os.environ.get(key) for key in session_keys]
     need(all(session_values) and ownership.get("session") == session_values,
@@ -474,10 +480,10 @@ def running_mode(profile, release):
          "The runtime uses a different private profile")
     mode = environment.get("AFTER_HOURS_NOCTALIA_MODE")
     need(mode in BEHAVIOR_MODES, "The active session mode is not recognized")
-    return mode, environment
+    return mode, environment, caller_environment
 
 
-def schedule_mode_restart(root, release, profile, mode, active, env_values, release_lock_fd):
+def schedule_mode_restart(root, release, profile, mode, active, env_values, caller_environment, release_lock_fd):
     need(mode in BEHAVIOR_MODES, "Choose everyday, ambient or gaming")
     need(mode != active, "That behavior mode is already active")
     owned(profile)
@@ -521,6 +527,12 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, rele
                 command_prefix = [sys.executable, manager]
                 common = ["--root", str(root), "--profile", str(profile)]
                 env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile)}
+                # The runtime intentionally replaces the XDG config/state/data
+                # homes of its own process. Restore the caller's saved values
+                # for recovery commands and the next shell start.
+                for key in CALLER_XDG:
+                    env.pop(key, None)
+                env.update(caller_environment)
                 env.pop("AFTER_HOURS_READY_FD", None)
                 env.pop("AFTER_HOURS_LEASE", None)
                 if "AH_REVIEW_RUNTIME" in env:
@@ -661,8 +673,9 @@ def main():
             need(args.mode in BEHAVIOR_MODES, "Provide --mode everyday, ambient or gaming")
             need(current, "No private release")
             verify_release(current)
-            active, active_env = running_mode(profile, current)
-            schedule_mode_restart(root, current, profile, args.mode, active, active_env, lock.fileno())
+            active, active_env, caller_environment = running_mode(profile, current)
+            schedule_mode_restart(root, current, profile, args.mode, active, active_env,
+                                  caller_environment, lock.fileno())
             return
         if command_name == "recover-stale":
             need(current, "No current release")

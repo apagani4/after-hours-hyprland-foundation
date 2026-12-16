@@ -16,6 +16,7 @@ UNITS = {"swaync": "swaync.service", "quickshell": "after-hours-quickshell.servi
          "hyprpaper": "after-hours-hyprpaper.service"}
 ROLES = {*UNITS, "waybar"}
 SESSION = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
+CALLER_XDG = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
 
 
 def require(ok, message):
@@ -167,7 +168,10 @@ def capture():
         services[role] = {"managed": managed, "identity": identity(proc)}
     require(not (services.get("quickshell", {}).get("managed") and "hyprpaper" not in services),
             "Quickshell service would start an unowned wallpaper process.")
-    save(ownership, {"services": services, "review": review, "lease": os.environ.get("AFTER_HOURS_LEASE")})
+    caller_environment = {key: os.environ[key] for key in CALLER_XDG if key in os.environ}
+    save(ownership, {"services": services, "review": review,
+                     "lease": os.environ.get("AFTER_HOURS_LEASE"),
+                     "caller_environment": caller_environment})
     for role, item in services.items():
         if item["managed"]:
             require(unit_pid(role) == str(item["identity"]["pid"]), "Service owner changed")
@@ -183,6 +187,17 @@ def restore():
     services = data["services"]
     require(data["review"] == review and not (set(services) - ROLES) and not (review and services),
             "Unsafe service recovery record")
+    caller_environment = data.get("caller_environment")
+    if caller_environment is not None:
+        require(isinstance(caller_environment, dict) and not (set(caller_environment) - set(CALLER_XDG))
+                and all(isinstance(value, str) and len(value) <= 8192 and "\0" not in value
+                        for value in caller_environment.values()),
+                "Unsafe caller XDG environment in recovery record")
+    recovery_environment = {**os.environ, "AFTER_HOURS_RESUME_ONLY": "1"}
+    if caller_environment is not None:
+        for key in CALLER_XDG:
+            recovery_environment.pop(key, None)
+        recovery_environment.update(caller_environment)
     for role in ("swaync", "hyprpaper", "quickshell", "waybar"):
         if role not in services or any(name == role for name, *_ in processes()):
             continue
@@ -199,7 +214,7 @@ def restore():
                 REPO / "scripts/shell-mode.sh", role]
             with (root / "recovery.log").open("ab") as log:
                 sp.Popen(command, start_new_session=True, stdin=sp.DEVNULL, stdout=log, stderr=log,
-                         env={**os.environ, "AFTER_HOURS_RESUME_ONLY": "1"})
+                         env=recovery_environment)
     if services:
         until = time.monotonic() + 6
         while not set(services).issubset({name for name, *_ in processes()}):

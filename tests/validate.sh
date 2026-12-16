@@ -131,6 +131,13 @@ if 'Plan/stage/install/update requires the After Hours source checkout; use its 
     raise SystemExit("Packaged manager does not explain the source-build boundary")
 if '"restart-mode"' not in stage_source or "def running_mode(profile, release):" not in stage_source:
     raise SystemExit("Private behavior-mode restart lacks an identity-verified manager route")
+session_guard = (root / "scripts/session-guard.py").read_text()
+if "CALLER_XDG" not in session_guard or "caller_environment" not in session_guard:
+    raise SystemExit("Session recovery must preserve and validate the caller XDG environment")
+if "recovery_environment.update(caller_environment)" not in session_guard:
+    raise SystemExit("Recovered services do not receive the original caller XDG environment")
+if "env.update(caller_environment)" not in stage_source:
+    raise SystemExit("Behavior-mode restart does not restore the caller XDG environment")
 ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar_widget", "panel")
        for entry in plugin.get(kind, [])]
 if len(ids) != len(set(ids)):
@@ -139,7 +146,7 @@ atlas = tomllib.loads((root / "integrations/noctalia/plugins/system-atlas/plugin
 if atlas.get("version") != "0.3.0":
     raise SystemExit("System Atlas layout revision must update its plugin version")
 for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py",
-                "application_surface_review.py", "application_colors_review.py"):
+                "application_surface_review.py", "application_colors_review.py", "staging_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
 ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()

@@ -166,6 +166,15 @@ favorites, app-color opt-in and Super-launcher opt-in. The mode selector does
 not write a new preference database; a later plain `start` defaults to
 `everyday`.
 
+At session capture, the launcher records the caller's XDG config, state, data,
+cache and data-search paths in the mode-600 recovery record. Noctalia replaces
+its child XDG homes with the private profile, so recovery and a mode restart
+must explicitly restore the saved caller paths before relaunching the prior
+shell or its services. Runtime, Wayland and compositor identity variables are
+kept bound to the active session and are not restored from that snapshot.
+Older recovery records without this field retain their previous behavior;
+they cannot use the new mode-restart route until the session is started again.
+
 The transition is single-instance and writes its latest result to the private
 profile's `mode-restart.log`; `status` prints that log path. If startup fails,
 the existing session-recovery path restores the prior shell. `restart-mode`

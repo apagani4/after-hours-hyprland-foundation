@@ -96,6 +96,16 @@ def main():
         until(ready, f"Private session did not become ready in {target} mode")
         return active_mode()
 
+    def check_caller_environment():
+        ownership = json.loads((profile / "session-state.json").read_text())
+        keys = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
+        expected = {key: os.environ[key] for key in keys if key in os.environ}
+        actual = ownership.get("caller_environment")
+        mismatch = [key for key in keys if (key in (actual or {})) != (key in expected)
+                    or (key in expected and (actual or {}).get(key) != expected[key])]
+        check(actual == expected,
+              "Session recovery did not retain the caller's XDG environment: " + ", ".join(mismatch))
+
     def stop(session):
         stage_cmd("restore")
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
@@ -132,6 +142,7 @@ def main():
         check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
         check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
+        check_caller_environment()
         same_mode = bundled_manager(candidate, "restart-mode", "--mode", "everyday", fail=True)
         check("already active" in same_mode, "An unchanged mode was not rejected")
         s.panel("desktop_tools_panel")
@@ -165,6 +176,7 @@ def main():
                   ["kitty", "org.kde.dolphin"], "UI mode action changed dock favourites")
             check(s.msg("config-get", "dock.icon_size") == "49",
                   "UI mode action changed dock size")
+            check_caller_environment()
             mode_via_ui = True
             keys.move(1300, 700)
             capture(evidence / "02-staged-updated-desktop.png")
@@ -204,6 +216,7 @@ def main():
             settings_after_mode = tomllib.loads(s.settings.read_text())
             check(settings_after_mode["dock"]["pinned"] == ["kitty", "org.kde.dolphin"],
                   "Mode restart lost the user's dock favourites")
+            check_caller_environment()
             if target == "gaming":
                 check(s.msg("config-get", "dock.reserve_space") == "false",
                       "Gaming mode did not release the dock's exclusive zone")
