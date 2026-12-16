@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Small stable entry point for the user-owned After Hours release manager.
 
-The existing beta-stage.py remains the implementation authority. This wrapper
-only resolves it relative to the checkout, so Fish commands do not depend on
-the current working directory or a build directory name.
+The adjacent beta-stage.py remains the implementation authority. This wrapper
+resolves it relative to either the source checkout or a staged release, so
+session lifecycle commands do not depend on the caller's current directory.
 """
 from pathlib import Path
 import subprocess

@@ -1084,10 +1084,10 @@ not an atomic multi-key write. See [ADR 0074](decisions/0074-desktop-tools-and-r
       maximize/restore through the identity-scoped service, fullscreen refusal,
       minimize/recovery, CSD handling, plugin reload and fractional-scale
       plugin input.
+- [x] Capture the maximize state at pointer press so a delayed restore cannot
+      be reinterpreted after focus changes (ADR 0075, `f5ab285`).
 - [ ] Keep Hyprbars Experimental; floating-button hit-testing, a full-session
       fractional-scale test and physical owner acceptance are outstanding.
-      Also capture the maximize state at pointer press so a delayed restore
-      cannot be reinterpreted after focus changes.
 - [ ] Test installation on a clean second distribution and resolve project-
       wide licensing/distribution decisions before any broader release.
 
@@ -1116,3 +1116,19 @@ change and is not staged into that release.
 See the follow-up in
 [`phase-13-application-integration.md`](audit/phase-13-application-integration.md)
 and the provenance note in [`beta-stage.md`](development/beta-stage.md).
+
+### Daily driver packaging closure · 2026-12-16
+
+- [x] Include the beta manager implementation beside its staged entry-point
+      wrapper and reject source revisions that contain only one side of the
+      pair.
+- [x] Exercise packaged `status` and `rollback` against disposable staged
+      releases; verify package `plan` reports that source checkout/build
+      operations need the Git checkout.
+- [x] Clarify the current Noctalia beta dependencies, the retained historical
+      shell, the verified/expected/unsupported/unknown compatibility matrix,
+      and the separate x86_64_v4 recovery binary.
+- [x] Correct the patch-count attribution from five to fifteen and add the
+      opt-in launch/restore route to the root entry documentation.
+- [ ] Keep clean-Arch validation and project-wide licensing/per-resource
+      redistribution review open; no public distribution rights are asserted.

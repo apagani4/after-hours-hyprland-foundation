@@ -157,14 +157,24 @@ modified release is left in place for inspection. Use `plan` to check a
 proposed version before writing anything. The staging tool neither enables
 a user service nor edits a login configuration.
 
+Each new staged release includes its `after-hours.py` entry point and the
+adjacent `beta-stage.py` implementation. From the selected release these can
+inspect status, start or restore the session, and perform local rollback
+operations using the same XDG release and profile paths. `plan`, `stage`,
+`install` and `update` require the source checkout and an audited build; the
+packaged manager states this boundary explicitly because an extracted release
+has no Git history with which to verify a new artifact. Older rollback
+releases may predate the wrapper and remain managed from the checkout.
+
 ## Compatibility and rights
 
 | Platform | Status |
 | --- | --- |
-| CachyOS x86-64, Hyprland 0.57.2, matching dynamic libraries | Tested locally |
-| Arch Linux x86-64 | Source/build approach applicable. Full session unverified |
-| Other Linux distributions and aarch64 | Unverified. Build with the target dependencies |
-| CachyOS official Noctalia 5.6.0-2.1 | Preserved as a separate fallback. Package uses x86_64_v4 |
+| Verified | CachyOS x86-64, generic-CPU Noctalia 5.6.0 build, Hyprland 0.57.2, Aquamarine 0.16.0 and the host's matching shared libraries |
+| Expected, not validated | Arch Linux x86-64 with Hyprland 0.57.x and the build/runtime dependencies documented here |
+| Unsupported by this candidate | Hyprland versions outside 0.57.x and Noctalia versions outside 5.6.x are rejected by the current preflight |
+| Unknown | Other distributions, aarch64 and other compositor/graphics-library combinations |
+| Recovery only | CachyOS Noctalia 5.6.0-2.1 is retained separately; its package uses x86_64_v4 |
 
 This matrix describes the limits of the current validation, not a promise of
 cross-distribution compatibility. The release manager checks the build's ELF

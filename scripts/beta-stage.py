@@ -33,7 +33,7 @@ CONTENTS = (
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/compositor-preferences.py",
-    "scripts/after-hours.py",
+    "scripts/after-hours.py", "scripts/beta-stage.py",
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py",
                      "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py",
@@ -59,6 +59,10 @@ def command(*args):
 
 
 def preflight(args):
+    checkout = sp.run(["git", "-C", str(REPO), "rev-parse", "--is-inside-work-tree"],
+                      text=True, capture_output=True, check=False)
+    need(checkout.returncode == 0 and checkout.stdout.strip() == "true",
+         "Plan/install/update requires the After Hours source checkout; use its audited runtime build")
     build = args.build.resolve(strict=True)
     metadata = json.loads((build / "after-hours-manifest.json").read_text())
     exe = build / "noctalia"
@@ -157,6 +161,9 @@ def archive_paths(revision):
          "The selected project revision has no Noctalia session launcher")
     need(any(path == "integrations/noctalia" for path in selected),
          "The selected project revision has no Noctalia integration")
+    if "scripts/after-hours.py" in selected:
+        need("scripts/beta-stage.py" in selected,
+             "The selected release has the manager wrapper but not its implementation")
     return selected
 
 

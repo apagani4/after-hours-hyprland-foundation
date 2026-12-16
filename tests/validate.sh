@@ -122,6 +122,13 @@ if entries.get("desktop_compositions", {}).get("entry") != "desktop_compositions
     raise SystemExit("Desktop composition panel is not registered")
 if not any(item.get("id") == "desktop_tools" for item in plugin.get("shortcut", [])):
     raise SystemExit("After Hours Control Center shortcut is not registered")
+stage_source = (root / "scripts/beta-stage.py").read_text()
+if '"scripts/after-hours.py", "scripts/beta-stage.py"' not in stage_source:
+    raise SystemExit("The staged beta manager wrapper and implementation must ship together")
+if 'The selected release has the manager wrapper but not its implementation' not in stage_source:
+    raise SystemExit("Release archive does not reject an incomplete manager pair")
+if 'requires the After Hours source checkout; use its audited runtime build' not in stage_source:
+    raise SystemExit("Packaged manager does not explain the source-build boundary")
 ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar_widget", "panel")
        for entry in plugin.get(kind, [])]
 if len(ids) != len(set(ids)):

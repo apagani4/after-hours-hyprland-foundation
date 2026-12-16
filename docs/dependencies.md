@@ -1,6 +1,6 @@
 # Runtime dependencies
 
-## Primary shell
+## Historical Quickshell shell and recovery
 
 - `quickshell` `0.3.2` or a later compatible release from the official Arch
   Linux or CachyOS repositories.
@@ -14,6 +14,32 @@
   replace the login method.
 - PipeWire/WirePlumber and NetworkManager for the native bindings.
 - SwayNC for the existing notification daemon.
+
+This is the retained Quickshell/Waybar path. It remains available for recovery
+and older project compositions; it is not the runtime used by the current
+Noctalia private beta.
+
+## Current Noctalia private beta
+
+- Noctalia `5.6.0`, built from the pinned upstream revision plus the numbered
+  After Hours patch series. The executable and matching resources are staged
+  in a user-owned XDG data prefix; no system package is installed.
+- Hyprland `0.57.x` with its matching Aquamarine/Wayland stack. The only
+  complete session validation recorded so far is CachyOS x86-64 with
+  Hyprland `0.57.2` and Aquamarine `0.16.0`.
+- The release binary is a generic-CPU build, but still depends on the target
+  system's Qt, Wayland, graphics and other shared libraries. `ldd` and the
+  release preflight check the actual host libraries.
+- The staging manager uses existing `git`, Bash, `flock`, `jq`, `hyprctl`,
+  `Hyprland`, `gio`, `readelf` and `ldd` tools. No package manager, privileged
+  installer or login service is used.
+- Notifications, audio, network, display and input integrations use the
+  services exposed by the current user session. Capabilities that are absent
+  remain unavailable rather than being emulated.
+
+The registered CachyOS Noctalia fallback is a separately extracted
+`5.6.0-2.1` package compiled for `x86_64_v4`; it is not the portable beta
+artifact and is unsuitable for CPUs that do not meet that ISA level.
 
 ## Optional utilities and fallback
 

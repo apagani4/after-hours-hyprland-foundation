@@ -38,6 +38,16 @@ def main():
     def stage(build, rev):
         return Path(stage_cmd("stage", "--build", build, "--revision", rev).splitlines()[-1])
 
+    def bundled_manager(release, *args, fail=False):
+        wrapper = release / "scripts/after-hours.py"
+        implementation = release / "scripts/beta-stage.py"
+        check(wrapper.is_file() and implementation.is_file(),
+              "Staged release is missing its manager wrapper or implementation")
+        p = sp.run([sys.executable, str(wrapper), *args, "--root", str(pre),
+                    "--profile", str(profile)], text=True, capture_output=True, timeout=30)
+        check((p.returncode != 0) == fail, f"bundled {args}: {p.stdout} {p.stderr}")
+        return p.stdout if not fail else p.stderr
+
     def start(release):
         inspect()
         with (root / "stage-start.log").open("ab") as out:
@@ -64,6 +74,11 @@ def main():
     stage_cmd("install", "--build", old, "--revision", old_revision, "--appearance", "viaduct")
     initial = (pre / "current").resolve()
     check(initial.is_dir(), "Consolidated install did not select the first release")
+    # Older retained releases predate the stable manager wrapper. Preserve
+    # their rollback usability without requiring files they never shipped.
+    if (initial / "scripts/after-hours.py").is_file():
+        check("Session: stopped" in bundled_manager(initial, "status"),
+              "Bundled manager could not inspect the initial release")
     candidate = stage(new, revision)
     stage_cmd("activate", initial.name)
     s = start(initial)
@@ -109,7 +124,12 @@ def main():
             s.panel("spatial_overview")
     finally:
         stop(s)
-    stage_cmd("rollback")
+    check("Session: stopped" in bundled_manager(candidate, "status"),
+          "Bundled manager could not inspect the selected release")
+    unavailable_plan = bundled_manager(candidate, "plan", "--build", new, fail=True)
+    check("requires the After Hours source checkout" in unavailable_plan,
+          "Packaged manager did not explain the source-checkout requirement")
+    bundled_manager(candidate, "rollback")
     check((pre / "current").resolve() == initial, "Previous pointer was not restored")
     s = start(initial)
     try:

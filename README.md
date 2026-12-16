@@ -5,6 +5,19 @@ Linux and CachyOS. The visual language is inspired by night jazz, urban
 illustration, collage, printmaking, and controlled dark glass — not a clone of
 any reference configuration.
 
+## Current private beta
+
+This branch keeps the historical Quickshell/Waybar shell as recovery and
+offers an opt-in Noctalia 5.6.0 desktop. The private candidate has been
+validated on CachyOS x86-64 with Hyprland 0.57.2; this is not a claim of
+cross-distribution support or permission to redistribute the project. It does
+not start at login. Once a release has been staged, launch it from this
+checkout with `python3 scripts/after-hours.py start` and return to the previous
+shell with `python3 scripts/after-hours.py restore`. The detached start returns
+to the Fish prompt after readiness, so the launch terminal can be closed.
+See [private staging and compatibility](docs/development/beta-stage.md) for
+the Fish commands, dependencies, rollback and current limits.
+
 ## Foundation status
 
 The portable baseline supports explicit dual-monitor modes, a primary output,
