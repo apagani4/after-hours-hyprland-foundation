@@ -11,8 +11,9 @@
 - The selected release still contains source revision `72439ab`; all session
   and UI tests below use that stopped, staged binary. Persistent evidence for
   this review is under
-  `after-hours/previews/daily-driver-feature-closure/7abdb38/`; `latest`
-  points here.
+  `after-hours/previews/daily-driver-feature-closure/6d699d0/`; `latest`
+  points here. The optional-controls configuration and regression tests are
+  committed at `7abdb38`; `6d699d0` records the release evidence checkpoint.
 
 ## Completed in the focused follow-up
 
