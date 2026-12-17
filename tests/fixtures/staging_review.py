@@ -1,7 +1,10 @@
 """Install, update and roll back real staged releases on the private display."""
 from pathlib import Path
+import fcntl
 import json
 import os
+import select
+import signal
 import subprocess as sp
 import sys
 import time
@@ -48,10 +51,11 @@ def main():
         check((p.returncode != 0) == fail, f"bundled {args}: {p.stdout} {p.stderr}")
         return p.stdout if not fail else p.stderr
 
-    def start(release):
+    def start(release, mode="everyday"):
         inspect()
         with (root / "stage-start.log").open("ab") as out:
-            proc = sp.Popen(["./scripts/beta-stage.py", "start", "--foreground"], stdout=out, stderr=sp.STDOUT)
+            proc = sp.Popen(["./scripts/beta-stage.py", "start", "--mode", mode, "--foreground"],
+                            stdout=out, stderr=sp.STDOUT)
         session = Session(release / "runtime/bin/noctalia", repo=release, profile=profile)
         session.process = proc
         until(lambda: proc.poll() is not None or (
@@ -110,6 +114,76 @@ def main():
         stage_cmd("restore")
         check(session.process.wait(timeout=12) == 0, "Staged session exit")
         session.verify_shutdown()
+
+    def crash_transition_after_restore(release, target):
+        """Kill only the nested restart worker at its post-restore barrier."""
+        hook_dir = root / "mode-restart-hook"
+        hook_dir.mkdir(mode=0o700)
+        barrier = root / "mode-restart-restored.pid"
+        hook = '''import os, subprocess as _sp, time
+from pathlib import Path
+_original = _sp.run
+def _review_run(args, *positional, **options):
+    result = _original(args, *positional, **options)
+    command = [str(value) for value in args]
+    marker = os.environ.get("AH_REVIEW_MODE_RESTART_BARRIER")
+    if marker and len(command) >= 3 and command[1].endswith("/beta-stage.py") and command[2] == "restore":
+        Path(marker).write_text(str(os.getpid()))
+        gate = Path(marker).with_name("mode-restart-continue")
+        while not gate.exists():
+            time.sleep(0.01)
+    return result
+_sp.run = _review_run
+'''
+        (hook_dir / "sitecustomize.py").write_text(hook)
+        env = {**os.environ, "PYTHONPATH": str(hook_dir),
+               "AH_REVIEW_MODE_RESTART_BARRIER": str(barrier)}
+        command = [sys.executable, str(release / "scripts/after-hours.py"), "restart-mode", "--mode", target,
+                   "--root", str(pre), "--profile", str(profile)]
+        scheduled = sp.run(command, env=env, text=True, capture_output=True, timeout=30)
+        check(scheduled.returncode == 0 and "Mode restart scheduled" in scheduled.stdout,
+              "Nested crash transition did not schedule: " + scheduled.stdout + scheduled.stderr)
+        until(barrier.is_file, "Mode restart did not reach the post-restore barrier")
+        worker = int(barrier.read_text())
+        proc = Path("/proc") / str(worker)
+        check(proc.stat().st_uid == os.getuid(), "Mode restart worker owner changed")
+        argv = [part.decode(errors="replace") for part in (proc / "cmdline").read_bytes().split(b"\0") if part]
+        check(argv and argv[0] == str(release / "scripts/beta-stage.py")
+              and "restart-mode" in argv and str(profile) in argv,
+              "Crash target was not the nested release manager worker")
+        env_keys = {"AH_REVIEW_RUNTIME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY",
+                    "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"}
+        selected = {}
+        for item in (proc / "environ").read_bytes().split(b"\0"):
+            key, separator, value = item.partition(b"=")
+            if separator and key.decode(errors="replace") in env_keys:
+                selected[key.decode()] = value.decode(errors="replace")
+        check(all(selected.get(key) == os.environ.get(key) for key in env_keys),
+              "Crash target left the isolated compositor or private D-Bus")
+        lock_path = profile / "mode-restart.lock"
+        check(any(Path(f"/proc/{worker}/fd/{fd}").resolve() == lock_path.resolve()
+                  for fd in os.listdir(proc / "fd")), "Crash target did not hold the mode-transition lock")
+        start_time = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+        pidfd = os.pidfd_open(worker)
+        try:
+            check(proc.stat().st_uid == os.getuid()
+                  and (proc / "stat").read_text().rsplit(")", 1)[1].split()[19] == start_time,
+                  "Mode restart worker identity changed before signal")
+            os.pidfd_send_signal(pidfd, signal.SIGKILL)
+            poller = select.poll()
+            poller.register(pidfd, select.POLLIN)
+            check(bool(poller.poll(4000)), "The exact nested mode worker did not exit")
+        finally:
+            os.close(pidfd)
+        check(not (profile / "session-state.json").exists(),
+              "Crash after restore unexpectedly left active-session ownership")
+        lock_fd = os.open(lock_path, os.O_RDONLY | os.O_CLOEXEC)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        finally:
+            os.close(lock_fd)
+        return worker
 
     old_revision = old_revision_override or build_revision(old)
     stage_cmd("plan", "--build", old, "--revision", old_revision)
@@ -222,6 +296,24 @@ def main():
                       "Gaming mode did not release the dock's exclusive zone")
     finally:
         stop(s)
+    s = start(candidate)
+    try:
+        current = active_mode()
+        check(current is not None and current[0] == "everyday",
+              "A clean Everyday session was not ready for the crash transition")
+        crashed_worker = crash_transition_after_restore(candidate, "ambient")
+        check(s.process.wait(timeout=12) == 0, "Old supervisor did not stop at the transition boundary")
+        s.verify_shutdown()
+    finally:
+        if s.process.poll() is None:
+            s.stop()
+    s = start(candidate, "ambient")
+    try:
+        retried = active_mode()
+        check(retried is not None and retried[0] == "ambient",
+              "A retry after the mode-worker crash did not start Ambient")
+    finally:
+        stop(s)
     check("Session: stopped" in bundled_manager(candidate, "status"),
           "Bundled manager could not inspect the selected release")
     unavailable_plan = bundled_manager(candidate, "plan", "--build", new, fail=True)
@@ -239,7 +331,8 @@ def main():
     stage_cmd("remove", candidate.name, fail=True)
     (evidence / "revisions.json").write_text(json.dumps({
         "initial": initial.name, "candidate": candidate.name,
-        "rollback_verified": True, "settings_preserved": ["dock.pinned", "dock.icon_size", "desktop_widgets.widget_order"],
+        "rollback_verified": True, "crashed_mode_worker": crashed_worker,
+        "mode_retry": "ambient", "settings_preserved": ["dock.pinned", "dock.icon_size", "desktop_widgets.widget_order"],
     }, indent=2))
     print("PASS clean stage/start, locked running release, update, user state, rollback, restore and release guards")
 

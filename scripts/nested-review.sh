@@ -3,8 +3,13 @@
 # Do not discover instances by sorting the user's runtime directory.
 set -euo pipefail
 
+enable_xwayland=0
+if [[ "${1:-}" == --xwayland ]]; then
+    enable_xwayland=1
+    shift
+fi
 if [[ "$#" -lt 2 || "$1" != -- ]]; then
-    echo 'Usage: nested-review.sh -- COMMAND [ARG...]' >&2
+    echo 'Usage: nested-review.sh [--xwayland] -- COMMAND [ARG...]' >&2
     exit 2
 fi
 shift
@@ -27,7 +32,7 @@ exec env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
     HYPRLAND_NO_RT=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_VARS=1 \
     AQ_NO_MODIFIERS=1 GSETTINGS_BACKEND=memory QT_QPA_PLATFORM=wayland \
     GDK_BACKEND=wayland MOZ_ENABLE_WAYLAND=1 \
-    AH_REVIEW_REPO="$repo" AH_REVIEW_RUNTIME="$review" \
+    AH_REVIEW_REPO="$repo" AH_REVIEW_RUNTIME="$review" AH_REVIEW_XWAYLAND="$enable_xwayland" \
     PYTHONDONTWRITEBYTECODE=1 \
     dbus-run-session --config-file="$repo/tests/fixtures/review-bus.conf" -- \
     python3 "$repo/tests/fixtures/nested_session.py" "$parent" "$@"

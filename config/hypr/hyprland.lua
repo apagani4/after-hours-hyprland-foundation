@@ -29,9 +29,19 @@ hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprlauncher"))
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action launcher || hyprlauncher"))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action help || true"))
-hl.bind("SUPER + TAB", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action atlas || true"))
+-- Keep the baseline action available as a callback so the staged session can
+-- temporarily replace this one binding and restore it without reloading the
+-- user's full compositor configuration.
+_G.after_hours_super_tab_callback = function()
+    hl.dispatch(hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action atlas || true"))
+end
+_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback)
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
+-- Native movement stays available for floating clients without convenient
+-- client-side decorations; Overview supplies explicit workspace movement.
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 -- Optional After Hours tools. The installer places these wrappers in the
 -- user's local bin directory; the fallback keeps this baseline harmless when
 -- the tools were not selected.

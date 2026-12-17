@@ -6,7 +6,7 @@ import time
 
 from review import Input, capture, check, inspect, mutate, outputs, read
 from review_apps import launch, prepare
-from review_session import Session
+from review_session import Session, repo_for_runtime
 
 
 def until(predicate, what):
@@ -22,7 +22,7 @@ def main():
     exe, input_binary, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
-    s = Session(exe)
+    s = Session(exe, repo=repo_for_runtime(exe))
     inp = Input(input_binary)
     specs = [(1366, 768, 1, 0, 0, 0), (1920, 1080, 1.25, 1, -864, 0)]
     a, b = outputs(*specs)
@@ -30,6 +30,11 @@ def main():
     prepare()
     s.start("--theme", "viaduct")
     try:
+        native_moves = [b for b in read("binds") if b.get("mouse") and b.get("modmask") == 64]
+        check(any(b.get("key") == "mouse:272" and "drag" in b.get("dispatcher", "").lower()
+                  for b in native_moves), "Native Super+left-drag move binding is missing")
+        check(any(b.get("key") == "mouse:273" and "resize" in b.get("dispatcher", "").lower()
+                  for b in native_moves), "Native Super+right-drag resize binding is missing")
         # Focus via the isolated compositor and then launch three different apps.
         mutate("dispatch", 'hl.dsp.focus({ monitor = "Review-A" })')
         for n, app in enumerate(("kitty", "dolphin", "kate"), 1):
@@ -39,6 +44,30 @@ def main():
         check(all(c["workspace"]["id"] == ws_a for c in clients.values()), "Fixture workspace mismatch")
         captured = clients["kitty"]
         capture(evidence / "01-workspace-desktop.png")
+
+        # Exercise the native mouse path on a floating client with no titlebar.
+        mutate("dispatch", f'hl.dsp.window.float({{window="address:{captured["address"]}",action="set"}})',
+               client=captured)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == captured["address"])["floating"],
+              "Synthetic target did not become floating")
+        before_drag = next(c for c in inspect()[1] if c["address"] == captured["address"])
+        sx, sy = (int(before_drag["at"][0] + before_drag["size"][0] / 2),
+                  int(before_drag["at"][1] + before_drag["size"][1] / 2))
+        inp.drag("left", sx, sy, sx + 82, sy + 58, before_drag)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == captured["address"])["at"]
+              != before_drag["at"], "Super+left-drag did not move the floating client")
+        moved = next(c for c in inspect()[1] if c["address"] == captured["address"])
+        rx, ry = int(moved["at"][0] + moved["size"][0] - 12), int(moved["at"][1] + moved["size"][1] - 12)
+        inp.drag("right", rx, ry, rx + 55, ry + 42, moved)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == captured["address"])["size"]
+              != moved["size"], "Super+right-drag did not resize the floating client")
+        (evidence / "native-window-drag.json").write_text(json.dumps({
+            "identity": {"address": captured["address"], "pid": captured["pid"]},
+            "before": {"at": before_drag["at"], "size": before_drag["size"]},
+            "moved": {"at": moved["at"], "size": moved["size"]},
+            "resized": {"at": next(c for c in inspect()[1] if c["address"] == captured["address"])["at"],
+                        "size": next(c for c in inspect()[1] if c["address"] == captured["address"])["size"]},
+        }))
 
         # The four-square button lives next to the workspace indicator.
         inp.move(117, 30)

@@ -1,6 +1,7 @@
 """Exercise the daily Super, window and widget-editor journeys."""
 from pathlib import Path
 import hashlib
+import os
 import subprocess as sp
 import sys
 import time
@@ -8,7 +9,7 @@ import tomllib
 
 from review import Input, capture, check, identity, inspect, mutate, outputs, read
 from review_apps import launch, prepare
-from review_session import Session
+from review_session import Session, repo_for_runtime
 from spatial_review import until
 
 
@@ -18,7 +19,7 @@ def main():
     evidence.mkdir(parents=True, exist_ok=True)
     primary, _ = outputs((1366, 768, 1, 0, 0, 0), (1920, 1080, 1.25, 1, -864, 0))
     prepare()
-    s = Session(release)
+    s = Session(release, repo=repo_for_runtime(release))
     keys = Input(input_tool)
     overview = "after-hours/ambient-instrument:spatial_overview"
 
@@ -47,11 +48,34 @@ def main():
     try:
         check(len([b for b in read("binds") if b["description"] == "After Hours launcher"]) == 2,
               "Super bindings were not installed")
+        tab_bindings = [b for b in read("binds") if b.get("modmask") == 64 and b.get("key") == "TAB"]
+        check(len(tab_bindings) == 1 and tab_bindings[0]["description"] == "After Hours overview",
+              "Super+Tab did not replace the legacy Atlas action for this session")
+        binds = read("binds")
+        check(any(b.get("modmask") == 8 and b.get("key") == "TAB"
+                  and b.get("dispatcher") == "HL.Dispatcher(cycle_next)" for b in binds)
+              and any(b.get("modmask") == 9 and b.get("key") == "TAB"
+                      and b.get("dispatcher") == "HL.Dispatcher(cycle_next)" for b in binds),
+              "Alt+Tab or Alt+Shift+Tab changed")
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
         launch("kitty", "Archive checklist")
         until(lambda: len(inspect()[1]) == 1, "Expected the test terminal")
         window = inspect()[1][0]
         check(window["monitor"] == primary["id"], "Terminal on unintended output")
+        keys.send("keys", "d125", "d15", "u15", "u125")
+        shown(overview)
+        capture(evidence / "00-super-tab-overview.png")
+        keys.send("keys", "d125", "d15", "u15", "u125")
+        shown(None)
+        mutate("reload")
+        until(lambda: any(b.get("description") == "After Hours overview" and b.get("key") == "TAB"
+                          for b in read("binds")), "Super+Tab was not restored after configreloaded")
+        keys.send("keys", "d125", "d15", "u15", "u125")
+        shown(overview)
+        keys.key(1)
+        shown(None)
+        until(lambda: read("activewindow").get("address") == window["address"],
+              "Escape from Overview did not return focus")
         s.msg("config-set", "dock.auto_hide", "true")
         time.sleep(.55)
         hidden = dock()
@@ -131,11 +155,24 @@ def main():
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="set"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 2, "Expected true fullscreen")
         keys.key(125)
-        time.sleep(.35)
-        check(not s.status()["panelOpen"], "Super interrupted fullscreen")
+        shown("launcher")
+        check(window_current()["fullscreen"] == 2, "Opening the launcher changed true fullscreen state")
+        capture(evidence / "04-fullscreen-launcher.png")
+        keys.key(125)
+        until(lambda: not s.status()["panelOpen"], "A second Super did not close the launcher")
+        until(lambda: read("activewindow").get("address") == window["address"],
+              "Closing the launcher did not restore fullscreen focus")
+        check(window_current()["fullscreen"] == 2, "Closing the launcher cleared true fullscreen")
+        keys.key(125)
+        shown("launcher")
+        keys.key(1)
+        until(lambda: not s.status()["panelOpen"], "Escape did not close the fullscreen launcher")
+        until(lambda: read("activewindow").get("address") == window["address"],
+              "Escape did not return to the fullscreen client")
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
         keys.key(125)
         shown("launcher")
+        check(window_current()["fullscreen"] == 2, "Opening on another output changed the fullscreen client")
         time.sleep(.45)
         capture(evidence / "03-super-segunda-salida.png", "Review-B")
         keys.key(1)
@@ -145,15 +182,77 @@ def main():
     finally:
         s.stop()
     check(not any(b["description"] == "After Hours launcher" for b in read("binds")), "Temporary binds survived restore")
+    restored_tab = [b for b in read("binds") if b.get("modmask") == 64 and b.get("key") == "TAB"]
+    check(len(restored_tab) == 1 and restored_tab[0]["description"] != "After Hours overview",
+          "Session restore did not reinstate the baseline Super+Tab callback")
     s.start("--mode", "gaming", "--super-launcher", register=False)
     try:
-        check(not any(b["description"] == "After Hours launcher" for b in read("binds")), "Gaming installed Super")
+        check(len([b for b in read("binds") if b["description"] == "After Hours launcher"]) == 2,
+              "Gaming did not retain voluntary Super")
+        mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
+        launch("kitty", "Gaming fullscreen fixture")
+        until(lambda: len(inspect()[1]) == 1, "Gaming fullscreen test window did not map")
+        gaming_window = inspect()[1][0]
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="set"}})',
+               client=gaming_window)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == gaming_window["address"])["fullscreen"] == 2,
+              "Gaming test window did not enter true fullscreen")
         keys.key(125)
-        time.sleep(.25)
-        check(not s.status()["panelOpen"], "Gaming opened the launcher")
+        shown("launcher")
+        check(next(c for c in inspect()[1] if c["address"] == gaming_window["address"])["fullscreen"] == 2,
+              "Gaming launcher changed true fullscreen state")
+        keys.key(1)
+        until(lambda: not s.status()["panelOpen"], "Escape did not close the Gaming launcher")
+        until(lambda: read("activewindow").get("address") == gaming_window["address"],
+              "Gaming launcher did not restore client focus")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="unset"}})',
+               client=gaming_window)
     finally:
         s.stop()
-    print("PASS per-output fullscreen, reversible binds and gaming opt-out")
+    s.start("--mode", "gaming", "--super-launcher", "--no-super-in-gaming", register=False)
+    try:
+        check(not any(b["description"] == "After Hours launcher" for b in read("binds")),
+              "Gaming opt-out retained standalone Super")
+        keys.key(125)
+        time.sleep(.25)
+        check(not s.status()["panelOpen"], "Gaming opt-out opened the launcher")
+    finally:
+        s.stop()
+
+    if os.environ.get("AH_REVIEW_XWAYLAND") == "1":
+        s.start("--theme", "viaduct", "--super-launcher", register=False)
+        try:
+            mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
+            mutate("dispatch", 'exec /usr/bin/xmessage -geometry 600x340+80+90 '
+                   '-title "After Hours synthetic XWayland" "Synthetic fullscreen focus review"')
+            until(lambda: next((c for c in inspect()[1]
+                                if c.get("title") == "After Hours synthetic XWayland"), None),
+                  "Synthetic XWayland client did not map")
+            xclient = next(c for c in inspect()[1] if c.get("title") == "After Hours synthetic XWayland")
+            check(xclient.get("xwayland") is True, "The focus fixture is not an XWayland client")
+            mutate("dispatch", f'hl.dsp.focus({{window="address:{xclient["address"]}"}})', client=xclient)
+            mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{xclient["address"]}",action="set"}})',
+                   client=xclient)
+            until(lambda: next(c for c in inspect()[1] if c["address"] == xclient["address"])["fullscreen"] == 2,
+                  "The XWayland fixture did not enter true fullscreen")
+            keys.key(125)
+            shown("launcher")
+            check(next(c for c in inspect()[1] if c["address"] == xclient["address"])["fullscreen"] == 2,
+                  "The launcher changed XWayland true fullscreen")
+            capture(evidence / "05-xwayland-fullscreen-launcher.png")
+            keys.key(1)
+            until(lambda: not s.status()["panelOpen"], "Escape did not dismiss the XWayland launcher")
+            until(lambda: read("activewindow").get("address") == xclient["address"],
+                  "XWayland fullscreen focus was not restored")
+            mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{xclient["address"]}",action="unset"}})',
+                   client=xclient)
+            mutate("dispatch", f'hl.dsp.window.close({{window="address:{xclient["address"]}"}})', client=xclient)
+            until(lambda: all(c["address"] != xclient["address"] for c in inspect()[1]),
+                  "The synthetic XWayland client did not close")
+        finally:
+            s.stop()
+        print("PASS launcher layer and focus return over a synthetic XWayland fullscreen client")
+    print("PASS temporary Super+Tab, Alt cycling, Super tap/chord, fullscreen overlay focus, per-output use and Gaming opt-out")
 
 
 if __name__ == "__main__":

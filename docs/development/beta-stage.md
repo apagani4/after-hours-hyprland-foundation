@@ -51,9 +51,19 @@ pass `--no-super` to leave Super untouched. The direct
 `scripts/noctalia-session.sh private-alpha` command remains explicit and does
 not add Super unless `--super-launcher` is supplied. Add `--app-colors` to give
 new Kitty and Alacritty windows launched from Guide the current palette. Use
-`--mode gaming` for the gaming policy. `start --foreground` stays in the
+`--mode gaming` for the gaming policy. Use `--no-super-in-gaming` to keep the
+voluntary Super tap disabled only in Gaming mode. During the staged session,
+Super+Tab temporarily opens the current Overview and restore reinstates the
+baseline bind. `start --foreground` stays in the
 terminal for diagnostics and also works with the earlier staged beta releases.
 Use Ctrl-C in that mode.
+
+For floating windows without a useful titlebar, hold Super and drag with the
+left mouse button to move or the right button to resize. Guide → Windows →
+Overview exposes the explicit **Move…**, **Maximize/Restore** and **Minimize**
+actions; the Minimized windows panel restores them. Overview asks for a fresh
+destination after selecting a window, including destinations on another
+monitor.
 
 Recover from a terminal in the same Hyprland session.
 
@@ -67,19 +77,22 @@ current runtime reapplies them on its verified reload event only when the
 session was explicitly started with Super enabled. To reapply them after an
 older release, restore and start After Hours.
 
-If a previous compositor has definitely exited but its recovery record belongs
-to that dead session, use the guarded stale-record command. It checks the old
-Wayland runtime, compositor signature and recorded Noctalia identity before
-removing markers. It never restarts a service and refuses a record that still
-has a live owner.
+For a single recovery route, use `recover` from the checkout. It restores a
+record for this compositor or checks the recorded IPC socket owner before
+cleaning a stale session. If the socket, process identity or record is
+ambiguous, it keeps the recovery markers and lock for inspection. Recovery
+restores managed services when possible; a partial `systemctl --user` failure
+shows its stderr, is saved for retry, and does not block a later shell start.
+The retry uses the recorded caller XDG paths while retaining the current
+Wayland and D-Bus session.
 
 ```fish
-python3 scripts/after-hours.py recover-stale
+python3 scripts/after-hours.py recover
 ```
 
-Run this only for the matching profile and release prefix. A normal active
-session must be handled with `restore`; stale cleanup is not a shortcut for
-terminating a live compositor.
+The lower-level `recover-stale` remains available for diagnostics. Neither
+recovery route terminates a compositor or deletes backups. Do not retry from a
+different profile or release prefix.
 
 To move native Noctalia preferences from one stopped private profile to a new
 staged prefix, use the explicit migration command. It backs up an existing

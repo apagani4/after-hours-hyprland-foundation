@@ -45,7 +45,8 @@ end
 
 local function reapplySuperAfterReload()
   if noctalia.getenv("AFTER_HOURS_SUPER_LAUNCHER") ~= "1"
-      or noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE") == "gaming" then return end
+      or (noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE") == "gaming"
+        and noctalia.getenv("AFTER_HOURS_SUPER_IN_GAMING") ~= "1") then return end
   local sourcePath = noctalia.getenv("AFTER_HOURS_SUPER_SOURCE")
   local command = noctalia.getenv("AFTER_HOURS_SUPER_COMMAND")
   if type(sourcePath) ~= "string" or type(command) ~= "string"
@@ -76,6 +77,34 @@ local function reapplySuperAfterReload()
     run({ "hyprctl", "eval", expression }, function(applied)
       if applied.exitCode ~= 0 then
         noctalia.log("window-tools: Super reactivation failed")
+      end
+    end)
+  end)
+end
+
+local function reapplyOverviewBinding()
+  local sourcePath = noctalia.getenv("AFTER_HOURS_OVERVIEW_SOURCE")
+  local command = noctalia.getenv("AFTER_HOURS_OVERVIEW_COMMAND")
+  if type(sourcePath) ~= "string" or type(command) ~= "string"
+      or sourcePath == "" or command == "" or #command > 4096
+      or command:find("[%c]") then return end
+  local source = noctalia.readFile(sourcePath)
+  if type(source) ~= "string" or source == "" or #source > 16000 then
+    noctalia.log("window-tools: Super+Tab reactivation source is unavailable")
+    return
+  end
+  run({ "hyprctl", "-j", "binds" }, function(result)
+    if result.exitCode ~= 0 then return end
+    local binds = decode(result.stdout)
+    if type(binds) ~= "table" then return end
+    for _, bind in ipairs(binds) do
+      if bind.description == "After Hours overview" then return end
+    end
+    local expression = "(function(...) " .. source .. "\nend)(\"apply\","
+      .. (noctalia.json.encode(command) or "\"\"") .. ")"
+    run({ "hyprctl", "eval", expression }, function(applied)
+      if applied.exitCode ~= 0 then
+        noctalia.log("window-tools: Super+Tab reactivation failed")
       end
     end)
   end)
@@ -385,6 +414,7 @@ state.subscription = noctalia.compositor.subscribe({}, function(event, data)
   elseif event == "configreloaded" then
     refresh()
     reapplySuperAfterReload()
+    reapplyOverviewBinding()
   elseif relevant[event] then
     refresh()
   end

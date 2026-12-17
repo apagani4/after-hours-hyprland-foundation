@@ -96,6 +96,70 @@ static int send_keys(struct wl_display *display, uint32_t ms, struct key_action 
     return result;
 }
 
+static int send_super_drag(struct wl_display *display, uint32_t ms, unsigned button,
+                           unsigned long *coordinates)
+{
+    if (!seat || !keyboard_manager || !manager)
+        return EXIT_FAILURE;
+    struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+    struct xkb_keymap *keymap = context
+        ? xkb_keymap_new_from_names(context, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS) : NULL;
+    struct xkb_state *state = keymap ? xkb_state_new(keymap) : NULL;
+    char *text = keymap ? xkb_keymap_get_as_string(keymap, XKB_KEYMAP_FORMAT_TEXT_V1) : NULL;
+    int fd = memfd_create("review-keymap", MFD_CLOEXEC);
+    int result = EXIT_FAILURE;
+    if (text && state && fd >= 0) {
+        size_t size = strlen(text) + 1;
+        if (write(fd, text, size) == (ssize_t)size) {
+            struct zwp_virtual_keyboard_v1 *keyboard =
+                zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(keyboard_manager, seat);
+            struct zwlr_virtual_pointer_v1 *pointer =
+                zwlr_virtual_pointer_manager_v1_create_virtual_pointer(manager, NULL);
+            zwp_virtual_keyboard_v1_keymap(keyboard, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, size);
+            zwp_virtual_keyboard_v1_key(keyboard, ms++, KEY_LEFTMETA, WL_KEYBOARD_KEY_STATE_PRESSED);
+            xkb_state_update_key(state, KEY_LEFTMETA + 8, XKB_KEY_DOWN);
+            zwp_virtual_keyboard_v1_modifiers(keyboard,
+                xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED),
+                xkb_state_serialize_mods(state, XKB_STATE_MODS_LATCHED),
+                xkb_state_serialize_mods(state, XKB_STATE_MODS_LOCKED),
+                xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE));
+            if (wl_display_roundtrip(display) >= 0) {
+                zwlr_virtual_pointer_v1_motion_absolute(pointer, ms++, coordinates[0], coordinates[1],
+                    coordinates[2], coordinates[3]);
+                zwlr_virtual_pointer_v1_frame(pointer);
+                zwlr_virtual_pointer_v1_button(pointer, ms++, button, WL_POINTER_BUTTON_STATE_PRESSED);
+                zwlr_virtual_pointer_v1_frame(pointer);
+                zwlr_virtual_pointer_v1_motion_absolute(pointer, ms++, coordinates[4], coordinates[5],
+                    coordinates[2], coordinates[3]);
+                zwlr_virtual_pointer_v1_frame(pointer);
+                zwlr_virtual_pointer_v1_button(pointer, ms++, button, WL_POINTER_BUTTON_STATE_RELEASED);
+                zwlr_virtual_pointer_v1_frame(pointer);
+                zwp_virtual_keyboard_v1_key(keyboard, ms++, KEY_LEFTMETA, WL_KEYBOARD_KEY_STATE_RELEASED);
+                xkb_state_update_key(state, KEY_LEFTMETA + 8, XKB_KEY_UP);
+                zwp_virtual_keyboard_v1_modifiers(keyboard,
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_DEPRESSED),
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_LATCHED),
+                    xkb_state_serialize_mods(state, XKB_STATE_MODS_LOCKED),
+                    xkb_state_serialize_layout(state, XKB_STATE_LAYOUT_EFFECTIVE));
+                result = wl_display_roundtrip(display) < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
+            }
+            zwlr_virtual_pointer_v1_destroy(pointer);
+            zwp_virtual_keyboard_v1_destroy(keyboard);
+            wl_display_roundtrip(display);
+        }
+    }
+    if (fd >= 0)
+        close(fd);
+    free(text);
+    if (state)
+        xkb_state_unref(state);
+    if (keymap)
+        xkb_keymap_unref(keymap);
+    if (context)
+        xkb_context_unref(context);
+    return result;
+}
+
 int main(int argc, char **argv)
 {
     const char *runtime = getenv("XDG_RUNTIME_DIR");
@@ -109,7 +173,9 @@ int main(int argc, char **argv)
     const int sequence = argc >= 3 && argc <= 24 && !strcmp(argv[1], "keys");
     const int click_at = argc == 6 && !strcmp(argv[1], "click");
     const int wheel = argc == 7 && !strcmp(argv[1], "wheel");
-    if ((argc != 5 && argc != 2 && !sequence && !click_at && !wheel) || !review || !expected || !runtime || strcmp(runtime, review) ||
+    const int drag = argc == 9 && !strcmp(argv[1], "drag") &&
+        (!strcmp(argv[2], "left") || !strcmp(argv[2], "right"));
+    if ((argc != 5 && argc != 2 && !sequence && !click_at && !wheel && !drag) || !review || !expected || !runtime || strcmp(runtime, review) ||
         strncmp(runtime, "/tmp/ah-review.", 15) != 0 || strlen(runtime) != 21 ||
         strchr(runtime + 15, '/') || getenv("WAYLAND_SOCKET") ||
         !display_name || strncmp(display_name, "wayland-", 8) != 0 ||
@@ -122,9 +188,10 @@ int main(int argc, char **argv)
        move it implicitly. The caller must recheck the new target first. */
     const unsigned button = argc == 2 && !strcmp(argv[1], "left") ? BTN_LEFT
         : argc == 2 && !strcmp(argv[1], "right") ? BTN_RIGHT : 0;
-    unsigned long coordinates[4] = {0};
-    const int coordinate_start = click_at || wheel ? 2 : 1;
-    for (int i = 0; !button && !sequence && i < (click_at || wheel ? 4 : argc - 1); ++i) {
+    unsigned long coordinates[6] = {0};
+    const int coordinate_start = drag ? 3 : click_at || wheel ? 2 : 1;
+    const int coordinate_count = drag ? 6 : click_at || wheel ? 4 : argc - 1;
+    for (int i = 0; !button && !sequence && i < coordinate_count; ++i) {
         char *end;
         coordinates[i] = strtoul(argv[coordinate_start + i], &end, 10);
         if (end == argv[coordinate_start + i] || *end != '\0' || coordinates[i] > 32768)
@@ -138,9 +205,11 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
     }
     const int absolute_move = !sequence && argc == 5;
-    if ((absolute_move || click_at || wheel) &&
+    if ((absolute_move || click_at || wheel || drag) &&
         (coordinates[2] == 0 || coordinates[3] == 0 || coordinates[0] >= coordinates[2] ||
          coordinates[1] >= coordinates[3]))
+        return EXIT_FAILURE;
+    if (drag && (coordinates[4] >= coordinates[2] || coordinates[5] >= coordinates[3]))
         return EXIT_FAILURE;
     struct key_action actions[22];
     int action_count = 0;
@@ -185,6 +254,12 @@ int main(int argc, char **argv)
     uint32_t ms = (uint32_t)(now.tv_sec * 1000UL + now.tv_nsec / 1000000);
     if (action_count) {
         int result = send_keys(display, ms, actions, action_count);
+        wl_display_disconnect(display);
+        return result;
+    }
+    if (drag) {
+        int result = send_super_drag(display, ms,
+            !strcmp(argv[2], "left") ? BTN_LEFT : BTN_RIGHT, coordinates);
         wl_display_disconnect(display);
         return result;
     }

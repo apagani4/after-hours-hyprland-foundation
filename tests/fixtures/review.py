@@ -167,6 +167,26 @@ class Input:
         check(geometry is not None, "Missing checked pointer geometry")
         self.send("click", *geometry)
 
+    def drag(self, button, start_x, start_y, end_x, end_y, client, output="Review-A"):
+        check(button in ("left", "right"), "Only left or right window drags are supported")
+        self.move(start_x, start_y, output)
+        state, target = self.point
+        geometry = self.pointer_geometry
+        self.point = None
+        self.pointer_geometry = None
+        monitors, clients, _ = inspect()
+        check(signature() == state, "Window or output changed after drag hover")
+        check(self.region(read("cursorpos")) == target, "Drag pointer target changed after hover")
+        check(any(identity(item) == identity(client) for item in clients), "Window disappeared before drag")
+        display = next(m for m in monitors if m["name"] == output)
+        width, height = dimensions(display)
+        check(0 <= end_x < width and 0 <= end_y < height, "Drag ended outside its output")
+        ox, oy = min(m["x"] for m in monitors), min(m["y"] for m in monitors)
+        start_abs = (display["x"] + start_x - ox, display["y"] + start_y - oy)
+        end_abs = (display["x"] + end_x - ox, display["y"] + end_y - oy)
+        check(geometry is not None, "Missing checked drag geometry")
+        self.send("drag", button, *start_abs, geometry[2], geometry[3], *end_abs)
+
     def scroll(self, x, y, delta=120, output="Review-A"):
         """Send one bounded wheel event after checking current child geometry."""
         self.move(x, y, output)

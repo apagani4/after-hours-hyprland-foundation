@@ -1,7 +1,7 @@
 -- Minimal nested test compositor. No host configuration or startup commands.
 hl.monitor({ output = "", mode = "1366x768", position = "auto", scale = 1 })
 hl.config({
-    xwayland = { enabled = false },
+    xwayland = { enabled = os.getenv("AH_REVIEW_XWAYLAND") == "1" },
     misc = {
         disable_hyprland_logo = true,
         disable_watchdog_warning = 1,
@@ -12,3 +12,9 @@ hl.config({
     decoration = { rounding = 8 },
     animations = { enabled = false },
 })
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
+_G.after_hours_super_tab_callback = function()
+    hl.dispatch(hl.dsp.exec_cmd("true"))
+end
+_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback)

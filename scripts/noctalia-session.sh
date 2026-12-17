@@ -67,12 +67,14 @@ experimental_runtime_file="$state_root/runtime.experimental.path"
 lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.active"
 super_record_file="$state_root/super-launcher.active"
+overview_binding_record_file="$state_root/overview-binding.active"
 compositor_preferences_record_file="$state_root/compositor-preferences.active"
 compositor_preferences_helper="$repo_dir/scripts/compositor-preferences.py"
 export_path=
 window_treatment=0
 app_colors=0
 super_launcher=0
+super_in_gaming=1
 ready_fd=${AFTER_HOURS_READY_FD:-}
 unset AFTER_HOURS_READY_FD
 [[ -z "$ready_fd" || "$ready_fd" =~ ^[0-9]+$ && "$ready_fd" -gt 2 && "$ready_fd" != 7 && "$ready_fd" != 9 ]] || exit 2
@@ -112,6 +114,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --super-launcher)
             super_launcher=1
+            shift
+            ;;
+        --no-super-in-gaming)
+            super_in_gaming=0
             shift
             ;;
         --mode)
@@ -253,8 +259,11 @@ with_xdg() {
     export AFTER_HOURS_COMPOSITOR_PREFERENCES="$compositor_preferences_helper"
     export AFTER_HOURS_APP_COLORS="$app_colors"
     export AFTER_HOURS_SUPER_LAUNCHER="$super_launcher"
+    export AFTER_HOURS_SUPER_IN_GAMING="$super_in_gaming"
     export AFTER_HOURS_SUPER_SOURCE="$repo_dir/scripts/super-launcher.lua"
     export AFTER_HOURS_SUPER_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')"
+    export AFTER_HOURS_OVERVIEW_SOURCE="$repo_dir/scripts/session-keybindings.lua"
+    export AFTER_HOURS_OVERVIEW_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle after-hours/ambient-instrument:spatial_overview"')"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else
@@ -350,6 +359,34 @@ restore_super_launcher() {
     [[ "$(<"$super_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
     super_launcher_command restore || return 1
     rm -f -- "$super_record_file"
+}
+
+overview_binding_command() {
+    local action=$1 quoted='""' code
+    if [[ "$action" == apply ]]; then
+        quoted=$(jq -n --arg exe "$runtime_path" \
+            '($exe | @sh) + " msg panel-toggle after-hours/ambient-instrument:spatial_overview"')
+    fi
+    code=$(<"$repo_dir/scripts/session-keybindings.lua")
+    session_guard check || return 1
+    hyprctl eval "(function(...) $code
+end)(\"$action\",$quoted)" | grep -Fxq ok
+}
+
+apply_overview_binding() {
+    [[ -f "$repo_dir/scripts/session-keybindings.lua" ]] || return 1
+    overview_binding_command apply || return 1
+    printf '%s\n' "$HYPRLAND_INSTANCE_SIGNATURE" > "$overview_binding_record_file" || {
+        overview_binding_command restore || true
+        return 1
+    }
+}
+
+restore_overview_binding() {
+    [[ -f "$overview_binding_record_file" ]] || return 0
+    [[ "$(<"$overview_binding_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
+    overview_binding_command restore || return 1
+    rm -f -- "$overview_binding_record_file"
 }
 
 backup_profile() {
@@ -673,9 +710,24 @@ stop_noctalia() (
 recover_record() {
     session_guard check || return 1
     stop_noctalia || return 1
+    local compositor_state
+    compositor_state=$(session_guard compositor-state) || return 1
+    case "$compositor_state" in
+        dead)
+            session_guard recover-current-dead
+            return
+            ;;
+        ambiguous)
+            echo 'Recovery incomplete: the compositor identity is ambiguous. Session records and locks were kept.' >&2
+            return 1
+            ;;
+        alive) ;;
+        *) echo 'Recovery incomplete: unexpected compositor status.' >&2; return 1 ;;
+    esac
     local result=0
     restore_compositor_preferences || result=1
     restore_super_launcher || result=1
+    restore_overview_binding || result=1
     restore_window_treatment || result=1
     session_guard restore || result=1
     return "$result"
@@ -738,6 +790,7 @@ restore_all() {
         return 4
     fi
     [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+       -e "$overview_binding_record_file" ||
        -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
         printf 'No active experimental session record.\n'
         return
@@ -762,8 +815,12 @@ status_cmd() {
         printf 'Recorded Noctalia PID: none\n'
     fi
     if [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+          -e "$overview_binding_record_file" ||
           -e "$compositor_preferences_record_file" ]]; then
         printf 'Session or recovery record present.\n'
+    fi
+    if [[ -e "$state_root/service-recovery.pending" ]]; then
+        printf 'Auxiliary service recovery is pending; run after-hours recover.\n'
     fi
 }
 
@@ -789,6 +846,7 @@ start_cmd() {
     acquire_lock
     session_guard check
     if [[ -e "$pid_file" || -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+          -e "$overview_binding_record_file" ||
           -e "$compositor_preferences_record_file" ||
           -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
         echo "A previous session record exists. Restore it with the matching launcher first." >&2
@@ -804,6 +862,10 @@ start_cmd() {
         echo 'Could not begin the isolated compositor-preferences session; restoring.' >&2
         exit 1
     fi
+    apply_overview_binding || {
+        echo 'The temporary Super+Tab Overview binding could not be applied; restoring.' >&2
+        exit 1
+    }
     if [[ "$window_treatment" == 1 ]]; then
         apply_window_treatment || {
             echo 'The flagship window treatment could not be applied; aborting the visual session.' >&2
@@ -833,7 +895,8 @@ start_cmd() {
             # and the saved widget state returns when this session exits.
             "$runtime_path" msg desktop-widgets-hide >/dev/null ||
                 echo 'Warning: could not hide desktop widgets for gaming mode.' >&2
-        elif [[ "$super_launcher" == 1 ]]; then
+        fi
+        if [[ "$super_launcher" == 1 && ( "$behavior_mode" != gaming || "$super_in_gaming" == 1 ) ]]; then
             apply_super_launcher || echo 'Warning: could not enable the temporary Super launcher.' >&2
         fi
     else
@@ -898,7 +961,7 @@ case "$command_name" in
     restore) restore_all ;;
     recover-stale)
         acquire_lock 5
-        session_guard recover-stale
+        if [[ -e "$record_file" ]]; then session_guard recover-stale; else session_guard restore-pending; fi
         ;;
     status) status_cmd ;;
     runtime|runtime-experimental) register_runtime_cmd ;;

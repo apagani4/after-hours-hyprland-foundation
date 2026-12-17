@@ -107,6 +107,7 @@ import ast
 import json, re, sys, tomllib
 root = Path(sys.argv[1])
 ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read_text())
+ast.parse((root / "tests/fixtures/session_recovery_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]
 for name in ("atelier", "observatory", "paper", "tidal", "viaduct"):
@@ -244,6 +245,17 @@ rg -q '^  private-alpha ' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'runtime-experimental' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'AFTER_HOURS_NOCTALIA_MODE' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'desktop-widgets-hide' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'AFTER_HOURS_OVERVIEW_COMMAND' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'restore_overview_binding' "$repo_dir/scripts/noctalia-session.sh"
+rg -q 'compositor_liveness' "$repo_dir/scripts/session-guard.py"
+rg -q 'recover-current-dead' "$repo_dir/scripts/session-guard.py"
+rg -q 'service-recovery.pending' "$repo_dir/scripts/session-guard.py"
+rg -q '"recover"' "$repo_dir/scripts/after-hours.py"
+rg -q 'no-super-in-gaming' "$repo_dir/scripts/beta-stage.py"
+rg -q 'session-keybindings.lua' "$repo_dir/scripts/beta-stage.py"
+rg -q 'description = "After Hours overview"' "$repo_dir/scripts/session-keybindings.lua"
+rg -q 'hl.dsp.window.drag\(\)' "$repo_dir/config/hypr/hyprland.lua"
+rg -q 'hl.dsp.window.resize\(\)' "$repo_dir/config/hypr/hyprland.lua"
 rg -q 'sessionMode ~= "everyday"' "$plugin_dir/scene.luau"
 rg -q '^reserve_space = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"

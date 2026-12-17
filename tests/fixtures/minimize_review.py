@@ -9,7 +9,7 @@ import tomllib
 
 from review import capture, check, inspect, mutate, outputs
 from review_apps import launch, prepare
-from review_session import Session
+from review_session import Session, repo_for_runtime
 from spatial_review import until
 
 
@@ -30,14 +30,14 @@ def main():
     runtime, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
-    repo = Path(os.environ["AH_REVIEW_REPO"])
+    repo = repo_for_runtime(runtime)
     manifest = tomllib.loads(
         (repo / "integrations/noctalia/plugins/window-tools/plugin.toml").read_text()
     )
     panel = next(item for item in manifest["panel"] if item["id"] == "minimized_panel")
     check(panel.get("height") == "content" and panel.get("max_height") == 320,
           "Minimized-window panel must fit content with a bounded maximum")
-    session = Session(runtime)
+    session = Session(runtime, repo=repo)
     outputs((1366, 768, 1, 0, 0, 0), (1440, 900, 1, 0, 1366, 0))
     prepare()
     session.start("--theme", "viaduct")

@@ -33,14 +33,15 @@ CONTENTS = (
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
-    "scripts/session-guard.py", "scripts/window-treatment.lua", "scripts/compositor-preferences.py",
+    "scripts/session-guard.py", "scripts/session-keybindings.lua", "scripts/window-treatment.lua",
+    "scripts/compositor-preferences.py",
     "scripts/after-hours.py", "scripts/beta-stage.py",
 )
 OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua", "scripts/monitor-layout.py",
                      "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py",
                      "scripts/hyprbars-action.py")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active",
-                    "super-launcher.active", "compositor-preferences.active")
+                    "super-launcher.active", "overview-binding.active", "compositor-preferences.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
 BEHAVIOR_MODES = {"everyday", "ambient", "gaming"}
@@ -557,6 +558,8 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
                     start.append("--app-colors")
                 if env_values.get("AFTER_HOURS_SUPER_LAUNCHER") != "1":
                     start.append("--no-super")
+                if env_values.get("AFTER_HOURS_SUPER_IN_GAMING") == "0":
+                    start.append("--no-super-in-gaming")
                 started = sp.run(start, env=env, text=True, capture_output=True, timeout=45)
                 print(started.stdout, end="", flush=True)
                 if started.stderr:
@@ -576,7 +579,7 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover-stale", "migrate", "rollback", "remove", "status"))
+    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover", "recover-stale", "migrate", "rollback", "remove", "status"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
@@ -591,6 +594,8 @@ def main():
     parser.add_argument("--app-colors", action="store_true")
     parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
     parser.add_argument("--no-super", action="store_true", help="disable the opt-in standalone Super binding")
+    parser.add_argument("--no-super-in-gaming", action="store_true",
+                        help="disable standalone Super taps in Gaming mode")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -617,7 +622,7 @@ def main():
     (root / "releases").mkdir(exist_ok=True)
     owned(root / "releases")
     with (root / "stage.lock").open("a") as lock:
-        shared = command_name in ("start", "restart-mode", "restore", "status")
+        shared = command_name in ("start", "restart-mode", "restore", "recover", "recover-stale", "status")
         try:
             fcntl.flock(lock.fileno(), (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
         except BlockingIOError as error:
@@ -668,6 +673,8 @@ def main():
                     print("Mode restart log:", profile / "mode-restart.log")
             else:
                 print("Session: stopped")
+            if (profile / "service-recovery.pending").exists():
+                print("Auxiliary service recovery: pending (run after-hours recover)")
             return
         if command_name == "restart-mode":
             need(args.mode in BEHAVIOR_MODES, "Provide --mode everyday, ambient or gaming")
@@ -679,6 +686,24 @@ def main():
             return
         if command_name == "recover-stale":
             need(current, "No current release")
+        if command_name == "recover":
+            need(current, "No private release")
+            verify_release(current)
+            ownership = profile / "session-state.json"
+            pending = profile / "service-recovery.pending"
+            if ownership.exists():
+                record = private_json(ownership)
+                session_keys = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
+                action = "restore" if record.get("session") == [os.environ.get(key) for key in session_keys] \
+                    else "recover-stale"
+            elif pending.exists():
+                action = "recover-stale"
+            else:
+                raise RuntimeError("No After Hours recovery is pending")
+            launcher = str(current / "scripts/noctalia-session.sh")
+            env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(profile),
+                   "AFTER_HOURS_BETA_ROOT": str(root), "AFTER_HOURS_BETA_PROFILE": str(profile)}
+            os.execve(launcher, [launcher, action], env)
         if command_name == "migrate":
             need(args.from_profile, "Provide --from-profile with the stopped source profile")
             migrate_profile(root, profile, args.from_profile, args.source_root)
@@ -734,6 +759,8 @@ def main():
             argv.append("--app-colors")
         if not args.no_super and (current / "scripts/super-launcher.lua").is_file():
             argv.append("--super-launcher")
+        if args.no_super_in_gaming:
+            argv.append("--no-super-in-gaming")
         if not args.foreground:
             detached_start(launcher, argv, env, profile)
             return

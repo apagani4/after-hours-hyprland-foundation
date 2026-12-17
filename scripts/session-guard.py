@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import select
 import signal
 import socket
@@ -17,6 +18,7 @@ UNITS = {"swaync": "swaync.service", "quickshell": "after-hours-quickshell.servi
 ROLES = {*UNITS, "waybar"}
 SESSION = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
 CALLER_XDG = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
+PROC_ROOT = Path("/proc")
 
 
 def require(ok, message):
@@ -49,6 +51,9 @@ def matches(proc):
 
 
 def matches_values(proc, values):
+    if not isinstance(values, dict) or any(not isinstance(values.get(key), str) or "\0" in values[key]
+                                           for key in SESSION):
+        return False
     env = (proc / "environ").read_bytes().split(b"\0")
     return all(os.fsencode(key + "=" + values[key]) in env for key in SESSION)
 
@@ -61,6 +66,37 @@ def stamp(proc):
 def identity(proc):
     exe = (proc / "exe").stat()
     return dict(pid=int(proc.name), start=stamp(proc), device=exe.st_dev, inode=exe.st_ino)
+
+
+def compositor_socket(values=None):
+    values = values or dict(zip(SESSION, session()))
+    runtime = values["XDG_RUNTIME_DIR"]
+    signature = values["HYPRLAND_INSTANCE_SIGNATURE"]
+    require(isinstance(runtime, str) and Path(runtime).is_absolute() and "\0" not in runtime
+            and isinstance(signature, str) and re.fullmatch(r"[A-Za-z0-9._-]{1,128}", signature),
+            "Invalid compositor socket identity")
+    return Path(runtime) / "hypr" / signature / ".socket.sock"
+
+
+def compositor_executable(proc):
+    try:
+        return Path(os.readlink(proc / "exe")).name.casefold() == "hyprland"
+    except (FileNotFoundError, ProcessLookupError, PermissionError):
+        return False
+
+
+def compositor_identity(values=None):
+    values = values or dict(zip(SESSION, session()))
+    path = compositor_socket(values)
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(1)
+        sock.connect(str(path))
+        pid, uid, _ = struct.unpack("3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    require(uid == os.getuid() and pid > 1, "Unexpected Hyprland IPC owner")
+    proc = Path("/proc") / str(pid)
+    require(proc.stat().st_uid == os.getuid() and compositor_executable(proc),
+            "Hyprland IPC owner does not match this session")
+    return identity(proc)
 
 
 def terminate(record, *, runtime=False):
@@ -109,14 +145,21 @@ def processes():
 
 def systemctl(*args, check=True):
     require(not review, "Service control forbidden in a review")
-    return sp.run(["systemctl", "--user", *args], check=check, text=True,
-                  capture_output=True, timeout=12).stdout.strip()
+    result = sp.run(["systemctl", "--user", *args], check=False, text=True,
+                    capture_output=True, timeout=12)
+    if check and result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip() or "no diagnostic"
+        raise RuntimeError(f"systemctl --user {' '.join(args)} failed (exit {result.returncode}): {detail}")
+    return result.stdout.strip()
 
 
 def unit_is_active(role):
     require(not review, "Service control forbidden in a review")
     result = sp.run(["systemctl", "--user", "is-active", "--quiet", UNITS[role]],
                     check=False, text=True, capture_output=True, timeout=12)
+    if result.returncode > 3:
+        detail = result.stderr.strip() or result.stdout.strip() or "no diagnostic"
+        raise RuntimeError(f"systemctl --user is-active {UNITS[role]} failed (exit {result.returncode}): {detail}")
     return result.returncode == 0
 
 
@@ -155,6 +198,7 @@ def socket_stamp(path):
 
 def capture():
     require(ipc_owner() is None, "A Noctalia socket is already in use on this display.")
+    compositor = compositor_identity()
     services = {}
     paths = {"quickshell": REPO / "components/quickshell",
              "waybar": REPO / "prototypes/waybar/config.jsonc",
@@ -169,7 +213,7 @@ def capture():
     require(not (services.get("quickshell", {}).get("managed") and "hyprpaper" not in services),
             "Quickshell service would start an unowned wallpaper process.")
     caller_environment = {key: os.environ[key] for key in CALLER_XDG if key in os.environ}
-    save(ownership, {"services": services, "review": review,
+    save(ownership, {"services": services, "review": review, "compositor": compositor,
                      "lease": os.environ.get("AFTER_HOURS_LEASE"),
                      "caller_environment": caller_environment})
     for role, item in services.items():
@@ -180,57 +224,135 @@ def capture():
             terminate(item["identity"])
 
 
-def restore():
-    if not ownership.exists():
-        return
-    data = load(ownership)
-    services = data["services"]
-    require(data["review"] == review and not (set(services) - ROLES) and not (review and services),
-            "Unsafe service recovery record")
+def validated_caller_environment(data):
     caller_environment = data.get("caller_environment")
     if caller_environment is not None:
         require(isinstance(caller_environment, dict) and not (set(caller_environment) - set(CALLER_XDG))
                 and all(isinstance(value, str) and len(value) <= 8192 and "\0" not in value
                         for value in caller_environment.values()),
                 "Unsafe caller XDG environment in recovery record")
+    return caller_environment
+
+
+def read_pending_services():
+    pending = root / "service-recovery.pending"
+    if not pending.exists():
+        return {}, {}
+    try:
+        data = json.loads(pending.read_text())
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Invalid service recovery record; refusing to remove it: {error}")
+    services = data.get("services")
+    caller_environment = data.get("caller_environment")
+    require(isinstance(services, dict) and not (set(services) - ROLES)
+            and all(isinstance(item, dict) and type(item.get("managed")) is bool
+                    for item in services.values()), "Unsafe service recovery record")
+    require(caller_environment is None or (isinstance(caller_environment, dict)
+            and not (set(caller_environment) - set(CALLER_XDG))
+            and all(isinstance(value, str) and len(value) <= 8192 and "\0" not in value
+                    for value in caller_environment.values())),
+            "Unsafe caller XDG environment in service recovery record")
+    return services, caller_environment
+
+
+def write_pending_services(services, caller_environment, *, merge=True):
+    if not services:
+        return
+    pending = root / "service-recovery.pending"
+    old_services, old_environment = read_pending_services() if merge else ({}, None)
+    old_services.update(services)
+    if caller_environment is not None:
+        old_environment = old_environment or {}
+        old_environment.update(caller_environment)
+    tmp = pending.with_suffix(".pending.new")
+    with tmp.open("w") as file:
+        json.dump({"services": old_services, "caller_environment": old_environment}, file)
+        file.flush()
+        os.fsync(file.fileno())
+    tmp.replace(pending)
+
+
+def try_restore_services(services, caller_environment):
+    """Restore known peers where possible and keep only failed roles retryable."""
+    if not services:
+        return {}
+    require(not (review and services), "Service control forbidden in a review")
     recovery_environment = {**os.environ, "AFTER_HOURS_RESUME_ONLY": "1"}
     if caller_environment is not None:
         for key in CALLER_XDG:
             recovery_environment.pop(key, None)
         recovery_environment.update(caller_environment)
+    failed = {}
+    spawned = set()
     for role in ("swaync", "hyprpaper", "quickshell", "waybar"):
         if role not in services or any(name == role for name, *_ in processes()):
             continue
-        if services[role]["managed"] and role != "hyprpaper":
-            # A compositor restart can leave a managed unit already running
-            # under the new session. Starting it again is unnecessary and can
-            # fail for a disabled/transitioning user unit, leaving all
-            # recovery markers behind even though the service is healthy.
-            if not unit_is_active(role):
-                systemctl("start", UNITS[role])
-        else:
-            # The transient wallpaper service is collected after stop.
-            command = [REPO / "scripts/background.sh", "start"] if role == "hyprpaper" else [
-                REPO / "scripts/shell-mode.sh", role]
-            with (root / "recovery.log").open("ab") as log:
-                sp.Popen(command, start_new_session=True, stdin=sp.DEVNULL, stdout=log, stderr=log,
-                         env=recovery_environment)
-    if services:
-        until = time.monotonic() + 6
-        while not set(services).issubset({name for name, *_ in processes()}):
-            require(time.monotonic() < until, "Services did not recover. Check recovery.log and retry restore.")
-            time.sleep(.15)
-    ownership.unlink()
-
-
-def session_process_alive(values):
-    for proc in Path("/proc").glob("[0-9]*"):
         try:
-            if proc.stat().st_uid == os.getuid() and matches_values(proc, values):
-                return True
-        except (FileNotFoundError, ProcessLookupError, PermissionError):
-            continue
-    return False
+            if services[role].get("managed") and role != "hyprpaper":
+                # The unit manager may already have restarted the service for
+                # this compositor. Never start a second copy.
+                if not unit_is_active(role):
+                    systemctl("start", UNITS[role])
+                if not unit_is_active(role):
+                    raise RuntimeError(f"{UNITS[role]} is still inactive after start")
+            else:
+                command = [REPO / "scripts/background.sh", "start"] if role == "hyprpaper" else [
+                    REPO / "scripts/shell-mode.sh", role]
+                with (root / "recovery.log").open("ab") as log:
+                    sp.Popen(command, start_new_session=True, stdin=sp.DEVNULL, stdout=log, stderr=log,
+                             env=recovery_environment)
+                spawned.add(role)
+        except (OSError, RuntimeError, sp.SubprocessError) as error:
+            failed[role] = services[role]
+            print(f"Recovery pending for {role}: {error}", file=sys.stderr)
+    if spawned:
+        until = time.monotonic() + 6
+        while not spawned.issubset({name for name, *_ in processes()}):
+            if time.monotonic() >= until:
+                active = {name for name, *_ in processes()}
+                for role in spawned - active:
+                    failed[role] = services[role]
+                    print(f"Recovery pending for {role}: process did not appear; see recovery.log", file=sys.stderr)
+                break
+            time.sleep(.15)
+    return failed
+
+
+def restore_pending_services():
+    services, caller_environment = read_pending_services()
+    if not services:
+        print("No auxiliary service recovery is pending")
+        return
+    failed = try_restore_services(services, caller_environment)
+    pending = root / "service-recovery.pending"
+    if failed:
+        write_pending_services(failed, caller_environment, merge=False)
+        print("Some auxiliary services remain pending; this does not block a new After Hours start.")
+    else:
+        pending.unlink(missing_ok=True)
+        print("Auxiliary services restored")
+
+
+def restore():
+    if not ownership.exists():
+        restore_pending_services()
+        return
+    data = load(ownership)
+    services, caller_environment = recovery_services(data)
+    require(data["review"] == review, "Session type differs from its recovery record")
+    pending_services, pending_environment = read_pending_services()
+    pending_services.update(services)
+    if caller_environment is None:
+        caller_environment = pending_environment
+    elif pending_environment:
+        caller_environment = {**pending_environment, **caller_environment}
+    failed = try_restore_services(pending_services, caller_environment)
+    if failed:
+        write_pending_services(failed, caller_environment, merge=False)
+        print("Some auxiliary services remain pending; this does not block a new After Hours start.", file=sys.stderr)
+    else:
+        (root / "service-recovery.pending").unlink(missing_ok=True)
+    ownership.unlink()
 
 
 def verified_runtime_alive(record):
@@ -244,30 +366,74 @@ def verified_runtime_alive(record):
         return False
 
 
-def recover_stale():
-    require(ownership.exists(), "No session recovery record exists")
+def compositor_liveness(values, recorded_identity=None):
+    """Return alive/dead/ambiguous using the instance IPC owner, not env inheritance."""
+    path = compositor_socket(values)
     try:
-        data = json.loads(ownership.read_text())
-    except (OSError, ValueError) as error:
-        raise SystemExit(f"Invalid recovery record; refusing to remove it: {error}")
-    old_session = data.get("session")
-    require(isinstance(old_session, list) and len(old_session) == len(SESSION),
-            "Invalid recovery session identity")
-    current = session()
-    require(old_session != current, "The recovery record belongs to the current session; use restore")
-    old_values = dict(zip(SESSION, old_session))
-    require(not session_process_alive(old_values),
-            "The recorded compositor still appears alive; refusing stale cleanup")
-    if runtime_pid.exists():
+        info = path.lstat()
+        if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
+            return "ambiguous"
+    except FileNotFoundError:
+        info = None
+    except OSError:
+        return "ambiguous"
+    if info is not None:
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(1)
+            try:
+                sock.connect(str(path))
+                pid, uid, _ = struct.unpack("3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+            except (ConnectionRefusedError, FileNotFoundError):
+                pass
+            except OSError:
+                return "ambiguous"
+            else:
+                if uid != os.getuid() or pid <= 1:
+                    return "ambiguous"
+                proc = PROC_ROOT / str(pid)
+                try:
+                    if proc.stat().st_uid != os.getuid() or not compositor_executable(proc):
+                        return "ambiguous"
+                    actual = identity(proc)
+                except (FileNotFoundError, ProcessLookupError, PermissionError, OSError):
+                    return "ambiguous"
+                if recorded_identity is not None and actual != recorded_identity:
+                    return "ambiguous"
+                return "alive"
+    # A compositor process whose IPC listener is unavailable could be starting,
+    # stopping, or wedged. Its identity is ambiguous, so keep every marker.
+    if recorded_identity is not None:
+        proc = PROC_ROOT / str(recorded_identity["pid"])
         try:
-            runtime_data = json.loads(runtime_pid.read_text())
-        except (OSError, ValueError) as error:
-            raise SystemExit(f"Invalid runtime record; refusing to remove it: {error}")
-        require(not verified_runtime_alive(runtime_data.get("runtime")),
-                "The recorded Noctalia process still appears alive; refusing stale cleanup")
-    markers = []
+            if proc.stat().st_uid == os.getuid() and compositor_executable(proc) \
+                    and identity(proc) == recorded_identity:
+                return "ambiguous"
+        except (FileNotFoundError, ProcessLookupError, PermissionError, OSError):
+            pass
+    for proc in PROC_ROOT.glob("[0-9]*"):
+        try:
+            if proc.stat().st_uid == os.getuid() and compositor_executable(proc) and matches_values(proc, values):
+                return "ambiguous"
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+    return "dead"
+
+
+def recovery_services(data):
+    services = data.get("services")
+    require(isinstance(services, dict) and not (set(services) - ROLES)
+            and all(isinstance(item, dict) and type(item.get("managed")) is bool for item in services.values()),
+            "Invalid service recovery data; refusing cleanup")
+    caller_environment = validated_caller_environment(data)
+    require(not (review and services), "Service control forbidden in a review")
+    return services, caller_environment
+
+
+def cleanup_recovery_record(data, old_values, *, retry_services):
+    services, caller_environment = recovery_services(data)
+    compositor_markers = []
     for marker in ("window-treatment.active", "super-launcher.active",
-                   "compositor-preferences.active"):
+                   "overview-binding.active", "compositor-preferences.active"):
         path = root / marker
         if not path.exists():
             continue
@@ -282,13 +448,63 @@ def recover_stale():
         else:
             require(path.read_text().strip() == old_values["HYPRLAND_INSTANCE_SIGNATURE"],
                     f"Unexpected {marker}; refusing stale cleanup")
-        markers.append(path)
+        compositor_markers.append(path)
     if runtime_pid.exists():
-        runtime_pid.unlink()
-    for path in markers:
+        try:
+            runtime_data = json.loads(runtime_pid.read_text())
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"Invalid runtime record; refusing to remove it: {error}")
+        require(not verified_runtime_alive(runtime_data.get("runtime")),
+                "The recorded Noctalia process is still alive; refusing cleanup")
+    if services:
+        write_pending_services(services, caller_environment)
+    runtime_pid.unlink(missing_ok=True)
+    for path in compositor_markers:
         path.unlink()
     ownership.unlink()
-    print("Removed stale After Hours recovery markers; no service was restarted")
+    if retry_services:
+        restore_pending_services()
+
+
+def recover_current_dead():
+    require(ownership.exists(), "No session recovery record exists")
+    data = load(ownership)
+    old_values = dict(zip(SESSION, session()))
+    compositor = data.get("compositor")
+    if compositor is not None:
+        require(isinstance(compositor, dict) and type(compositor.get("pid")) is int
+                and isinstance(compositor.get("start"), str)
+                and type(compositor.get("device")) is int and type(compositor.get("inode")) is int,
+                "Invalid recorded compositor identity; refusing cleanup")
+    state = compositor_liveness(old_values, compositor)
+    require(state == "dead", "The compositor is live or its identity is ambiguous; recovery records were kept")
+    cleanup_recovery_record(data, old_values, retry_services=False)
+    print("Recovered dead-compositor state. Retry auxiliary services from the next session with after-hours recover.")
+
+
+def recover_stale():
+    require(ownership.exists(), "No session recovery record exists")
+    try:
+        data = json.loads(ownership.read_text())
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Invalid recovery record; refusing to remove it: {error}")
+    old_session = data.get("session")
+    require(isinstance(old_session, list) and len(old_session) == len(SESSION)
+            and all(isinstance(value, str) and "\0" not in value for value in old_session),
+            "Invalid recovery session identity")
+    current = session()
+    require(old_session != current, "The recovery record belongs to the current session; use restore")
+    old_values = dict(zip(SESSION, old_session))
+    compositor = data.get("compositor")
+    if compositor is not None:
+        require(isinstance(compositor, dict) and type(compositor.get("pid")) is int
+                and isinstance(compositor.get("start"), str)
+                and type(compositor.get("device")) is int and type(compositor.get("inode")) is int,
+                "Invalid recorded compositor identity; refusing stale cleanup")
+    liveness = compositor_liveness(old_values, compositor)
+    require(liveness == "dead", "The recorded compositor is live or its identity is ambiguous; refusing stale cleanup")
+    cleanup_recovery_record(data, old_values, retry_services=True)
+    print("Removed stale After Hours compositor markers")
 
 
 def verify_context():
@@ -338,8 +554,16 @@ if __name__ == "__main__":
             runtime_pid.unlink(missing_ok=True)
     elif action == "restore":
         restore()
+    elif action == "compositor-state":
+        data = load(ownership)
+        values = dict(zip(SESSION, session()))
+        print(compositor_liveness(values, data.get("compositor")))
+    elif action == "recover-current-dead":
+        recover_current_dead()
     elif action == "recover-stale":
         recover_stale()
+    elif action == "restore-pending":
+        restore_pending_services()
     elif action == "check":
         if ownership.exists():
             require(load(ownership)["review"] == review, "Incorrect session type")
