@@ -82,6 +82,9 @@ local function act(verb, window, workspace)
     state.actionPending = false
     if result.exitCode == 0 then
       if verb == "focus" or verb == "workspace" then
+        -- The requested destination is now authoritative; onClose should not
+        -- replace it with the previously focused client.
+        state.restoreFocus = false
         panel.close()
         return
       end
@@ -389,6 +392,7 @@ local relevant = { workspacev2 = true, focusedmon = true, activewindowv2 = true,
 
 function onOpen()
   state.open = true
+  state.restoreFocus = true
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
   state.viewportMonitor = nil
@@ -410,6 +414,18 @@ function onClose()
   state.generation = state.generation + 1
   if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
   state.subscription, state.view = nil, nil
+  if state.restoreFocus then
+    -- Exclusive layer panels can leave Hyprland without an active client when
+    -- dismissed. Restore its last real window only when no other client has
+    -- already acquired focus, and revalidate the address, PID and class first.
+    local code = 'local active=hl.get_active_window(); if active==nil then '
+      .. 'local last=hl.get_last_window(); if last and last.mapped then '
+      .. 'local selector="address:"..last.address; local live=hl.get_window(selector); '
+      .. 'if live and live.mapped and live.pid==last.pid and live.initial_class==last.initial_class then '
+      .. 'hl.dispatch(hl.dsp.focus({window=selector})) end end end'
+    noctalia.runAsync({ "hyprctl", "eval", code })
+  end
+  state.restoreFocus = false
 end
 
 function update()
