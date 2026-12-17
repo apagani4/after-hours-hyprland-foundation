@@ -144,10 +144,9 @@ def main():
         click(634, 522, captured)
         until(lambda: any(c["address"] == addr and c["monitor"] == b["id"] for c in inspect()[1]),
               "Overview did not move the selected window")
+        after_move = next(c for c in inspect()[1] if c["address"] == addr)
+        check(after_move["floating"], f"Moving the floating window changed its mode: {after_move}")
         inp.key(1)
-        mutate("dispatch", f'hl.dsp.window.float({{window="address:{addr}",action="set"}})', client=captured)
-        until(lambda: any(c["address"] == addr and c["floating"] and c["monitor"] == b["id"]
-                          for c in inspect()[1]), "Window not floating on the other output")
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
         s.panel("spatial_overview")
         capture(evidence / "07-floating-portrait.png", "Review-B")

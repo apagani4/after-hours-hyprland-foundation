@@ -67,10 +67,12 @@ remains optional Experimental: pinning its ABI to Hyprland adds rebuild work,
 and titlebar behavior varies across CSD and XWayland clients.
 
 When an exclusive Overview layer closes without an active client, focus
-restoration is limited to the last mapped window on the still-active monitor.
-It rechecks address, PID, class and mapped state before dispatching focus. A
-last-used window on another output must not steal focus from an empty workspace
-that the user deliberately opened on the current output.
+restoration uses the mapped client captured when the panel opened. It rechecks
+address, PID, class, mapped state and the original monitor before dispatching
+focus. If Overview opened on an empty output, or that client moved to another
+output while the panel was open, it leaves focus alone. A stale last-used
+window must not steal focus from an empty workspace deliberately opened on the
+current output.
 
 ## Alternatives considered
 

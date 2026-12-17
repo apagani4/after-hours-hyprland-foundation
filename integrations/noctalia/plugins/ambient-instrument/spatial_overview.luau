@@ -1,5 +1,6 @@
 local model = require("./workspace-model.luau")
-local state = { open = false, generation = 0, selection = nil, window = nil, moving = false }
+local state = { open = false, generation = 0, selection = nil, window = nil, moving = false,
+  restoreTarget = nil }
 
 local function tr(key)
   return noctalia.tr("overview." .. key)
@@ -393,6 +394,16 @@ local relevant = { workspacev2 = true, focusedmon = true, activewindowv2 = true,
 function onOpen()
   state.open = true
   state.restoreFocus = true
+  local monitor = hl.get_active_monitor()
+  local active = hl.get_active_window()
+  if not active and monitor then
+    local last = hl.get_last_window()
+    if last and last.mapped and last.monitor and last.monitor.id == monitor.id then active = last end
+  end
+  state.restoreTarget = active and active.mapped and active.monitor and monitor
+      and active.monitor.id == monitor.id and {
+        address = active.address, pid = active.pid, class = active.initial_class, monitor = monitor.id,
+      } or nil
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
   state.viewportMonitor = nil
@@ -414,18 +425,21 @@ function onClose()
   state.generation = state.generation + 1
   if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
   state.subscription, state.view = nil, nil
-  if state.restoreFocus then
+  if state.restoreFocus and state.restoreTarget then
     -- Exclusive layer panels can leave Hyprland without an active client when
-    -- dismissed. Restore its last real window only when no other client has
-    -- already acquired focus, and revalidate the address, PID and class first.
+    -- dismissed. Restore only the client focused when this panel opened, and
+    -- only while its full identity and original monitor still match.
+    local target = state.restoreTarget
+    local selector = string.format("%q", "address:" .. target.address)
+    local class = string.format("%q", target.class)
     local code = 'local active=hl.get_active_window(); if active==nil then '
-      .. 'local monitor=hl.get_active_monitor(); local last=hl.get_last_window(); '
-      .. 'if monitor and last and last.monitor and last.monitor.id==monitor.id and last.mapped then '
-      .. 'local selector="address:"..last.address; local live=hl.get_window(selector); '
-      .. 'if live and live.mapped and live.pid==last.pid and live.initial_class==last.initial_class then '
-      .. 'hl.dispatch(hl.dsp.focus({window=selector})) end end end'
+      .. 'local live=hl.get_window(' .. selector .. '); '
+      .. 'if live and live.mapped and live.pid==' .. tostring(target.pid)
+      .. ' and live.initial_class==' .. class .. ' and live.monitor and live.monitor.id==' .. tostring(target.monitor)
+      .. ' then hl.dispatch(hl.dsp.focus({window=' .. selector .. '})) end end'
     noctalia.runAsync({ "hyprctl", "eval", code })
   end
+  state.restoreTarget = nil
   state.restoreFocus = false
 end
 
