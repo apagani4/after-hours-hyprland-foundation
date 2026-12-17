@@ -123,6 +123,7 @@ def main():
         check(window["monitor"] == primary["id"], "Terminal on unintended output")
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(overview)
+        time.sleep(.55)
         capture(evidence / "00-super-tab-overview.png")
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(None)
@@ -131,6 +132,9 @@ def main():
                           for b in read("binds")), "Super+Tab was not restored after configreloaded")
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(overview)
+        # Wait for the isolated compositor snapshot to bind the host output
+        # before checking Escape focus restoration.
+        time.sleep(.55)
         keys.key(1)
         shown(None)
         until(lambda: read("activewindow").get("address") == window["address"],

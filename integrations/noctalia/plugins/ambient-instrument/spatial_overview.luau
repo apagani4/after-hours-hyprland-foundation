@@ -1,5 +1,6 @@
 local model = require("./workspace-model.luau")
-local state = { open = false, generation = 0, selection = nil, window = nil, moving = false }
+local state = { open = false, generation = 0, selection = nil, window = nil, moving = false,
+  restoreTarget = nil, restoreTargetCaptured = false }
 
 local function tr(key)
   return noctalia.tr("overview." .. key)
@@ -128,6 +129,21 @@ function refreshOverview()
       if snapshot == nil or snapshot ~= state.snapshot or not state.view then
         state.snapshot = snapshot
         state.view = snapshot and readSnapshot(snapshot) or nil
+        if not state.restoreTargetCaptured and state.view then
+          state.restoreTargetCaptured = true
+          if state.view.focused and state.view.host then
+            for _, workspace in ipairs(state.view.workspaces) do
+              for _, window in ipairs(workspace.windows) do
+                if window.address == state.view.focused and window.monitor == state.view.host.id then
+                  state.restoreTarget = { address = window.address, pid = window.pid,
+                    class = window.initialClass, monitor = window.monitor }
+                  break
+                end
+              end
+              if state.restoreTarget then break end
+            end
+          end
+        end
         if state.view and state.view.host then
           if not state.viewportMonitor then
             state.viewportMonitor = state.view.host.name
@@ -400,6 +416,8 @@ local relevant = { workspacev2 = true, focusedmon = true, activewindowv2 = true,
 function onOpen()
   state.open = true
   state.restoreFocus = true
+  state.restoreTarget = nil
+  state.restoreTargetCaptured = false
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
   state.viewportMonitor = nil
@@ -421,21 +439,23 @@ function onClose()
   state.generation = state.generation + 1
   if state.subscription then noctalia.compositor.unsubscribe(state.subscription) end
   state.subscription, state.view = nil, nil
-  if state.restoreFocus and state.viewportMonitor then
+  if state.restoreFocus and state.restoreTarget then
     -- Exclusive layer panels can leave Hyprland without an active client when
-    -- dismissed. Restore the last client only if the Overview's host output
-    -- remains focused and still owns that mapped client.
-    local monitor = string.format("%q", state.viewportMonitor)
+    -- dismissed. Restore only the client captured from the opening IPC
+    -- snapshot, and only while its full identity and monitor still match.
+    local target = state.restoreTarget
+    local selector = string.format("%q", "address:" .. target.address)
+    local class = string.format("%q", target.class)
     local code = 'local active=hl.get_active_window(); if active==nil then '
-      .. 'local monitor=hl.get_monitor(' .. monitor .. '); local last=hl.get_last_window(); '
-      .. 'if monitor and last and last.mapped and last.monitor '
-      .. 'and last.monitor.id==monitor.id then '
-      .. 'local selector="address:"..last.address; local live=hl.get_window(selector); '
-      .. 'if live and live.mapped and live.pid==last.pid and live.initial_class==last.initial_class '
-      .. 'and live.monitor and live.monitor.id==monitor.id then '
-      .. 'hl.dispatch(hl.dsp.focus({window=selector})) end end end'
+      .. 'local live=hl.get_window(' .. selector .. '); '
+      .. 'if live and live.mapped and live.pid==' .. tostring(target.pid)
+      .. ' and live.initial_class==' .. class .. ' and live.monitor '
+      .. 'and live.monitor.id==' .. tostring(target.monitor) .. ' then '
+      .. 'hl.dispatch(hl.dsp.focus({window=' .. selector .. '})) end end'
     noctalia.runAsync({ "hyprctl", "eval", code })
   end
+  state.restoreTarget = nil
+  state.restoreTargetCaptured = false
   state.restoreFocus = false
 end
 
