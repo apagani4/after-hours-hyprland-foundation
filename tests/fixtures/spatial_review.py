@@ -50,6 +50,18 @@ def main():
                client=captured)
         until(lambda: next(c for c in inspect()[1] if c["address"] == captured["address"])["floating"],
               "Synthetic target did not become floating")
+        # A tiled client can retain its previous full-workarea size after it
+        # becomes floating. Give the pointer test a bounded, reachable handle.
+        mutate("dispatch", f'hl.dsp.window.resize({{window="address:{captured["address"]}",'
+               'x=720,y=460,relative=false})', client=captured)
+        try:
+            until(lambda: next(c for c in inspect()[1]
+                               if c["address"] == captured["address"])["size"] in ([720, 460], [721, 460]),
+                  "Could not size the synthetic floating client for drag review")
+        except RuntimeError as error:
+            current = next(c for c in inspect()[1] if c["address"] == captured["address"])
+            raise RuntimeError(f"{error}: geometry={current['at']} size={current['size']} "
+                               f"floating={current['floating']} monitor={current['monitor']}")
         before_drag = next(c for c in inspect()[1] if c["address"] == captured["address"])
         sx, sy = (int(before_drag["at"][0] + before_drag["size"][0] / 2),
                   int(before_drag["at"][1] + before_drag["size"][1] / 2))
@@ -58,6 +70,11 @@ def main():
               != before_drag["at"], "Super+left-drag did not move the floating client")
         moved = next(c for c in inspect()[1] if c["address"] == captured["address"])
         rx, ry = int(moved["at"][0] + moved["size"][0] - 12), int(moved["at"][1] + moved["size"][1] - 12)
+        review_a = next(m for m in inspect()[0] if m["name"] == "Review-A")
+        width, height = (round(review_a["width"] / review_a["scale"]),
+                         round(review_a["height"] / review_a["scale"]))
+        check(0 <= rx < width and 0 <= ry < height,
+              f"Fresh resize handle is outside Review-A: window={moved} output={(width, height)}")
         inp.drag("right", rx, ry, rx + 55, ry + 42, moved)
         until(lambda: next(c for c in inspect()[1] if c["address"] == captured["address"])["size"]
               != moved["size"], "Super+right-drag did not resize the floating client")
@@ -76,7 +93,12 @@ def main():
               "Bar did not open overview")
         time.sleep(.55)
         capture(evidence / "02-spatial-overview.png")
-        inp.key(106)  # Right selects the first window in client order.
+        order = [window for window in inspect()[1] if window["workspace"]["id"] == ws_a]
+        steps = next((index + 1 for index, window in enumerate(order)
+                      if window["address"] == captured["address"]), None)
+        check(steps is not None, "The captured client disappeared from the current workspace order")
+        for _ in range(steps):
+            inp.key(106)
         time.sleep(.32)
         capture(evidence / "03-window-selected.png")
         inp.key(28)  # Enter opens the selected window and dismisses.

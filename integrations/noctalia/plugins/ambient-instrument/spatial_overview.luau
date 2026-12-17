@@ -419,7 +419,8 @@ function onClose()
     -- dismissed. Restore its last real window only when no other client has
     -- already acquired focus, and revalidate the address, PID and class first.
     local code = 'local active=hl.get_active_window(); if active==nil then '
-      .. 'local last=hl.get_last_window(); if last and last.mapped then '
+      .. 'local monitor=hl.get_active_monitor(); local last=hl.get_last_window(); '
+      .. 'if monitor and last and last.monitor and last.monitor.id==monitor.id and last.mapped then '
       .. 'local selector="address:"..last.address; local live=hl.get_window(selector); '
       .. 'if live and live.mapped and live.pid==last.pid and live.initial_class==last.initial_class then '
       .. 'hl.dispatch(hl.dsp.focus({window=selector})) end end end'

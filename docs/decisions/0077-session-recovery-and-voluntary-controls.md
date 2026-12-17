@@ -66,6 +66,12 @@ flow is kept instead of adding drag/drop with stale geometry risk. Hyprbars
 remains optional Experimental: pinning its ABI to Hyprland adds rebuild work,
 and titlebar behavior varies across CSD and XWayland clients.
 
+When an exclusive Overview layer closes without an active client, focus
+restoration is limited to the last mapped window on the still-active monitor.
+It rechecks address, PID, class and mapped state before dispatching focus. A
+last-used window on another output must not steal focus from an empty workspace
+that the user deliberately opened on the current output.
+
 ## Alternatives considered
 
 - Treat any process inheriting compositor environment values as alive:
@@ -94,10 +100,11 @@ socket and reused PID, a legacy record without `caller_environment`, custom
 XDG restoration, mocked partial `systemctl` stderr, idempotent retry, mode
 restart interruption after restore, Super tap/chord, `configreloaded`, two
 outputs, true fullscreen and native floating-window move/resize. XWayland
-fullscreen focus is exercised only when the isolated XWayland fixture is
-enabled. These checks do not replace physical Rocket League, Steam/Genshin or
-daily keyboard/pointer review. Overview's layout remains Functional rather
-than Polished pending owner feedback.
+fullscreen focus remains unverified: the isolated X11 socket peer identity
+did not match the nested XWayland process, so the review stopped before input.
+These checks do not replace physical Rocket League, Steam/Genshin or daily
+keyboard/pointer review. Overview's layout remains Functional rather than
+Polished pending owner feedback.
 
 To roll back the release, use `python3 scripts/after-hours.py rollback` from
 the checkout. To restore a running shell use `python3 scripts/after-hours.py
