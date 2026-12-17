@@ -12,6 +12,8 @@ hl.config({
     decoration = { rounding = 8 },
     animations = { enabled = false },
 })
+hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
+hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 _G.after_hours_super_tab_callback = function()

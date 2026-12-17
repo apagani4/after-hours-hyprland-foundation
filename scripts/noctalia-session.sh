@@ -800,6 +800,16 @@ restore_all() {
     session_guard check
     stop_noctalia
     acquire_lock 15
+    # The supervisor may have received the same restore request and completed
+    # cleanup while this caller waited for its lock. Treat that race as a
+    # successful, idempotent restore instead of reading a deleted ownership
+    # record a second time.
+    [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
+       -e "$overview_binding_record_file" ||
+       -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
+        printf 'Previous ownership restored.\n'
+        return 0
+    }
     recover_record
     printf 'Previous ownership restored.\n'
 }
