@@ -1,6 +1,7 @@
 """Exercise the daily Super, window and widget-editor journeys."""
 from pathlib import Path
 import hashlib
+import os
 import subprocess as sp
 import sys
 import time
