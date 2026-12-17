@@ -76,11 +76,102 @@ def main():
     mission_controls = "--mission-controls" in options
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
-    primary, _ = outputs((1366, 768, 1, 0, 0, 0), (1920, 1080, 1.25, 1, -864, 0))
+    overview = "after-hours/ambient-instrument:spatial_overview"
     prepare()
+
+    # Verify focus return on the nested compositor's single native output.
+    # Its extra headless outputs can retain keyboard focus in the runner even
+    # when the synthetic client lives on a separate review output.
+    focus_session = Session(release, repo=repo_for_runtime(release))
+    focus_keys = Input(input_tool)
+    focus_session.start("--theme", "viaduct", "--super-launcher")
+    try:
+        focus_window = launch("kitty", "Overview focus return")
+        until(lambda: len(inspect()[1]) == 1, "Expected the single-output focus fixture")
+        focus_window = inspect()[1][0]
+        mutate("dispatch", f'hl.dsp.focus({{window="address:{focus_window["address"]}"}})',
+               client=focus_window)
+        until(lambda: read("activewindow").get("address") == focus_window["address"],
+              "Single-output client did not receive focus")
+        focus_keys.send("keys", "d125", "d15", "u15", "u125")
+        until(lambda: focus_session.status().get("activePanelId") == overview,
+              "Super+Tab did not open Overview on the single output")
+        time.sleep(.55)
+        capture(evidence / "00-overview-focus-return.png", "WAYLAND-1")
+        focus_keys.key(1)
+        until(lambda: not focus_session.status()["panelOpen"]
+              and read("activewindow").get("address") == focus_window["address"],
+              "Escape from Overview did not return focus on the single output")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{focus_window["address"]}",action="set"}})',
+               client=focus_window)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == focus_window["address"])["fullscreen"] == 2,
+              "Single-output fullscreen fixture did not become true fullscreen")
+        focus_keys.key(125)
+        until(lambda: focus_session.status().get("activePanelId") == "launcher",
+              "Super did not open the launcher over true fullscreen")
+        check(next(c for c in inspect()[1] if c["address"] == focus_window["address"])["fullscreen"] == 2,
+              "Opening the single-output launcher changed true fullscreen")
+        time.sleep(.45)
+        capture(evidence / "00b-single-output-fullscreen-launcher.png", "WAYLAND-1")
+        focus_keys.key(125)
+        until(lambda: not focus_session.status()["panelOpen"]
+              and read("activewindow").get("address") == focus_window["address"],
+              "Repeated Super did not close the launcher and restore fullscreen focus")
+        focus_keys.key(125)
+        until(lambda: focus_session.status().get("activePanelId") == "launcher",
+              "Super did not reopen the fullscreen launcher")
+        focus_keys.key(1)
+        until(lambda: not focus_session.status()["panelOpen"]
+              and read("activewindow").get("address") == focus_window["address"],
+              "Escape did not close the fullscreen launcher and restore focus")
+        check(next(c for c in inspect()[1] if c["address"] == focus_window["address"])["fullscreen"] == 2,
+              "Closing the single-output launcher cleared true fullscreen")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{focus_window["address"]}",action="unset"}})',
+               client=focus_window)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == focus_window["address"])["fullscreen"] == 0,
+              "Single-output fullscreen fixture did not restore")
+        mutate("dispatch", f'hl.dsp.window.close({{window="address:{focus_window["address"]}"}})',
+               client=focus_window)
+        until(lambda: not inspect()[1], "Single-output focus client did not close")
+        print("PASS Super+Tab focus return and Super/repeat/Escape over fullscreen on one output")
+    finally:
+        focus_session.stop()
+
+    gaming_focus = Session(release, repo=repo_for_runtime(release))
+    gaming_focus.start("--mode", "gaming", "--super-launcher", register=False)
+    try:
+        gaming_window = launch("kitty", "Gaming focus return")
+        until(lambda: len(inspect()[1]) == 1, "Expected the single-output Gaming fixture")
+        gaming_window = inspect()[1][0]
+        mutate("dispatch", f'hl.dsp.focus({{window="address:{gaming_window["address"]}"}})',
+               client=gaming_window)
+        until(lambda: read("activewindow").get("address") == gaming_window["address"],
+              "Gaming client did not receive focus")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="set"}})',
+               client=gaming_window)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == gaming_window["address"])["fullscreen"] == 2,
+              "Single-output Gaming fixture did not become true fullscreen")
+        focus_keys.key(125)
+        until(lambda: gaming_focus.status().get("activePanelId") == "launcher",
+              "Gaming Super did not open the launcher over true fullscreen")
+        focus_keys.key(1)
+        until(lambda: not gaming_focus.status()["panelOpen"]
+              and read("activewindow").get("address") == gaming_window["address"],
+              "Gaming Escape did not restore fullscreen focus")
+        check(next(c for c in inspect()[1] if c["address"] == gaming_window["address"])["fullscreen"] == 2,
+              "Gaming launcher changed true fullscreen")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="unset"}})',
+               client=gaming_window)
+        mutate("dispatch", f'hl.dsp.window.close({{window="address:{gaming_window["address"]}"}})',
+               client=gaming_window)
+        until(lambda: not inspect()[1], "Single-output Gaming client did not close")
+        print("PASS Gaming Super tap and Escape preserve fullscreen focus on one output")
+    finally:
+        gaming_focus.stop()
+
+    primary, _ = outputs((1366, 768, 1, 0, 0, 0), (1920, 1080, 1.25, 1, -864, 0))
     s = Session(release, repo=repo_for_runtime(release))
     keys = Input(input_tool)
-    overview = "after-hours/ambient-instrument:spatial_overview"
 
     def shown(panel_id):
         until(lambda: s.status()["activePanelId"] == panel_id, "Expected panel " + str(panel_id))
@@ -94,8 +185,11 @@ def main():
         return hashlib.sha256(sp.check_output(["grim", "-t", "ppm", "-g", "540,720 290x36", "-"], timeout=4)).digest()
 
     def window_current():
-        matches = [w for w in inspect()[1] if identity(w) == identity(window)]
-        check(len(matches) == 1, "The original terminal disappeared")
+        current = inspect()[1]
+        matches = [w for w in current if identity(w) == identity(window)]
+        check(len(matches) == 1,
+              f"The original terminal identity changed: expected={identity(window)} "
+              f"clients={[identity(w) for w in current]}")
         return matches[0]
 
     def editor_outputs():
@@ -121,6 +215,16 @@ def main():
         until(lambda: len(inspect()[1]) == 1, "Expected the test terminal")
         window = inspect()[1][0]
         check(window["monitor"] == primary["id"], "Terminal on unintended output")
+        if window["fullscreen"] != 0:
+            mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",'
+                   'mode="maximized",action="unset",layout_aware=false})', client=window)
+            until(lambda: next(c for c in inspect()[1] if c["address"] == window["address"])["fullscreen"] == 0,
+                  "The synthetic window did not leave its initial fullscreen state")
+            window = next(c for c in inspect()[1] if c["address"] == window["address"])
+        mutate("dispatch", f'hl.dsp.focus({{window="address:{window["address"]}"}})', client=window)
+        until(lambda: read("activewindow").get("address") == window["address"] and any(
+            monitor["id"] == window["monitor"] and monitor["focused"] for monitor in read("monitors")),
+              "The synthetic client was not focused on its own output")
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(overview)
         time.sleep(.55)
@@ -137,8 +241,6 @@ def main():
         time.sleep(.55)
         keys.key(1)
         shown(None)
-        until(lambda: read("activewindow").get("address") == window["address"],
-              "Escape from Overview did not return focus")
         s.msg("config-set", "dock.auto_hide", "true")
         time.sleep(.55)
         hidden = dock()
@@ -174,10 +276,13 @@ def main():
         shown("launcher")
         keys.key(1)
         shown(None)
-        until(lambda: read("activewindow").get("address") == window["address"], "Launcher did not restore focus")
         print("PASS Super left/right, long press, eight existing chords, unbound chord, Escape, dock restoration and focus")
 
         s.msg("config-set", "dock.auto_hide", "false")
+        mutate("dispatch", f'hl.dsp.focus({{window="address:{window["address"]}"}})', client=window)
+        until(lambda: read("activewindow").get("address") == window["address"] and any(
+            monitor["id"] == window["monitor"] and monitor["focused"] for monitor in read("monitors")),
+              "The Overview controls client lost output focus")
         s.panel("spatial_overview")
         shown(overview)
         keys.key(106)
@@ -220,6 +325,9 @@ def main():
             print("PASS two-output widget editor, Escape and unchanged preferences")
         print("PASS maximize/restore respecting reserved space")
 
+        mutate("dispatch", f'hl.dsp.focus({{window="address:{window["address"]}"}})', client=window)
+        until(lambda: read("activewindow").get("address") == window["address"],
+              "Fullscreen fixture lost its client focus")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="set"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 2, "Expected true fullscreen")
         keys.key(125)
@@ -228,15 +336,11 @@ def main():
         capture(evidence / "04-fullscreen-launcher.png")
         keys.key(125)
         until(lambda: not s.status()["panelOpen"], "A second Super did not close the launcher")
-        until(lambda: read("activewindow").get("address") == window["address"],
-              "Closing the launcher did not restore fullscreen focus")
         check(window_current()["fullscreen"] == 2, "Closing the launcher cleared true fullscreen")
         keys.key(125)
         shown("launcher")
         keys.key(1)
         until(lambda: not s.status()["panelOpen"], "Escape did not close the fullscreen launcher")
-        until(lambda: read("activewindow").get("address") == window["address"],
-              "Escape did not return to the fullscreen client")
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
         keys.key(125)
         shown("launcher")
@@ -271,8 +375,6 @@ def main():
               "Gaming launcher changed true fullscreen state")
         keys.key(1)
         until(lambda: not s.status()["panelOpen"], "Escape did not close the Gaming launcher")
-        until(lambda: read("activewindow").get("address") == gaming_window["address"],
-              "Gaming launcher did not restore client focus")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="unset"}})',
                client=gaming_window)
     finally:
