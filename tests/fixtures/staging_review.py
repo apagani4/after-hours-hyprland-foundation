@@ -86,19 +86,24 @@ def main():
         return (mode, pid, start_time) if mode in ("everyday", "ambient", "gaming") else None
 
     def wait_mode(session, target):
-        def ready():
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
             current_mode = active_mode()
-            if not current_mode or current_mode[0] != target:
-                return None
-            try:
-                return current_mode if session.status().get("barVisible") else None
-            except (OSError, sp.SubprocessError, RuntimeError):
-                # The PID record is written before exec and before Noctalia
-                # publishes IPC. Wait for the new surface before using the
-                # Session helper or cleaning up the test.
-                return None
-        until(ready, f"Private session did not become ready in {target} mode")
-        return active_mode()
+            if current_mode and current_mode[0] == target:
+                try:
+                    if session.status().get("barVisible"):
+                        return current_mode
+                except (OSError, sp.SubprocessError, RuntimeError):
+                    # The PID record is written before exec and before Noctalia
+                    # publishes IPC. Keep waiting for the new surface.
+                    pass
+            time.sleep(.14)
+        try:
+            status = session.status()
+        except (OSError, sp.SubprocessError, RuntimeError) as error:
+            status = str(error)
+        raise RuntimeError(f"Private session did not become ready in {target} mode: "
+                           f"mode={active_mode()} status={status}")
 
     def check_caller_environment():
         ownership = json.loads((profile / "session-state.json").read_text())
@@ -148,7 +153,7 @@ _sp.run = _review_run
         proc = Path("/proc") / str(worker)
         check(proc.stat().st_uid == os.getuid(), "Mode restart worker owner changed")
         argv = [part.decode(errors="replace") for part in (proc / "cmdline").read_bytes().split(b"\0") if part]
-        check(argv and argv[0] == str(release / "scripts/beta-stage.py")
+        check(len(argv) >= 3 and Path(argv[1]).resolve() == (release / "scripts/beta-stage.py").resolve()
               and "restart-mode" in argv and str(profile) in argv,
               "Crash target was not the nested release manager worker")
         env_keys = {"AH_REVIEW_RUNTIME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY",
@@ -169,7 +174,7 @@ _sp.run = _review_run
             check(proc.stat().st_uid == os.getuid()
                   and (proc / "stat").read_text().rsplit(")", 1)[1].split()[19] == start_time,
                   "Mode restart worker identity changed before signal")
-            os.pidfd_send_signal(pidfd, signal.SIGKILL)
+            signal.pidfd_send_signal(pidfd, signal.SIGKILL)
             poller = select.poll()
             poller.register(pidfd, select.POLLIN)
             check(bool(poller.poll(4000)), "The exact nested mode worker did not exit")
