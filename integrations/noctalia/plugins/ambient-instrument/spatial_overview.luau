@@ -128,8 +128,15 @@ function refreshOverview()
       if snapshot == nil or snapshot ~= state.snapshot or not state.view then
         state.snapshot = snapshot
         state.view = snapshot and readSnapshot(snapshot) or nil
-        if state.view and not state.view.monitors[state.viewportMonitor] and state.view.host then
-          state.viewportMonitor = state.view.host.name
+        if state.view and state.view.host then
+          if not state.viewportMonitor then
+            state.viewportMonitor = state.view.host.name
+          elseif not state.view.monitors[state.viewportMonitor] then
+            state.restoreFocus = false
+            state.viewportMonitor = state.view.host.name
+          elseif state.view.host.name ~= state.viewportMonitor then
+            state.restoreFocus = false
+          end
         end
         state.fetchError = not state.view and tr("workspace_info_unavailable") or nil
         render()
@@ -421,7 +428,7 @@ function onClose()
     local monitor = string.format("%q", state.viewportMonitor)
     local code = 'local active=hl.get_active_window(); if active==nil then '
       .. 'local monitor=hl.get_monitor(' .. monitor .. '); local last=hl.get_last_window(); '
-      .. 'if monitor and monitor.focused and last and last.mapped and last.monitor '
+      .. 'if monitor and last and last.mapped and last.monitor '
       .. 'and last.monitor.id==monitor.id then '
       .. 'local selector="address:"..last.address; local live=hl.get_window(selector); '
       .. 'if live and live.mapped and live.pid==last.pid and live.initial_class==last.initial_class '
