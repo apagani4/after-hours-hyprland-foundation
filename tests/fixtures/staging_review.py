@@ -91,7 +91,13 @@ def main():
             current_mode = active_mode()
             if current_mode and current_mode[0] == target:
                 try:
-                    if session.status().get("barVisible"):
+                    state = session.status()
+                    # Gaming enables Noctalia's native smart auto-hide, so
+                    # the bar may correctly be hidden when no pointer or
+                    # client reveals it. The verified IPC response from the
+                    # exact recorded PID is the readiness signal in that mode.
+                    if (state.get("locked") is False and "panelOpen" in state
+                            and (state.get("barVisible") or target == "gaming")):
                         return current_mode
                 except (OSError, sp.SubprocessError, RuntimeError):
                     # The PID record is written before exec and before Noctalia
@@ -198,8 +204,8 @@ _sp.run = _review_run
             finally:
                 os.close(pidfd)
             stdout, stderr = manager_process.communicate(timeout=10)
-            check(manager_process.returncode != 0 and "Mode restart failed" in stderr,
-                  "The mode manager did not report the killed transition worker")
+            check(manager_process.returncode != 0 and "Isolated mode restart failed" in stderr,
+                  f"The mode manager did not report the killed transition worker: {stdout} {stderr}")
 
             def same_restart(profile_path, entry):
                 try:
@@ -321,7 +327,8 @@ _sp.run = _review_run
                 check("already active" in result, "An unchanged mode was not rejected")
                 continue
             result = bundled_manager(candidate, "restart-mode", "--mode", target)
-            check(f"{target}" in result, "Mode restart was not scheduled")
+            check("completed synchronously for isolated review" in result,
+                  f"Nested mode restart did not finish and reap its worker: {result}")
             after_mode = wait_mode(s, target)
             check(after_mode[1:] != before_mode[1:], "Mode restart reused a stale runtime identity")
             check(s.msg("config-get", "dock.icon_size") == "49", "Mode restart lost the user's dock size")
