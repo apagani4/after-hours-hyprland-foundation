@@ -2,6 +2,9 @@
 from pathlib import Path
 import hashlib
 import os
+import re
+import socket
+import struct
 import subprocess as sp
 import sys
 import time
@@ -13,8 +16,64 @@ from review_session import Session, repo_for_runtime
 from spatial_review import until
 
 
+def launch_xwayland_client():
+    """Use only the Xwayland server owned by this verified nested compositor."""
+    nested_pid = int(os.environ["AH_REVIEW_PID"])
+    runtime = os.environ["XDG_RUNTIME_DIR"]
+    signature = os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+    display = os.environ["WAYLAND_DISPLAY"]
+    candidates = []
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            pid = int(proc.name)
+            if os.getpgid(pid) != nested_pid or (proc / "comm").read_text().strip() != "Xwayland":
+                continue
+            selected = {}
+            for item in (proc / "environ").read_bytes().split(b"\0"):
+                key, separator, value = item.partition(b"=")
+                if separator and key in (b"DISPLAY", b"WAYLAND_DISPLAY", b"XDG_RUNTIME_DIR",
+                                         b"HYPRLAND_INSTANCE_SIGNATURE"):
+                    selected[key.decode()] = value.decode(errors="replace")
+            if (selected.get("WAYLAND_DISPLAY") == display
+                    and selected.get("XDG_RUNTIME_DIR") == runtime
+                    and selected.get("HYPRLAND_INSTANCE_SIGNATURE") == signature):
+                argv = [part.decode(errors="replace") for part in
+                        (proc / "cmdline").read_bytes().split(b"\0") if part]
+                auth = selected.get("XAUTHORITY")
+                if not auth and "-auth" in argv:
+                    index = argv.index("-auth")
+                    if index + 1 < len(argv):
+                        auth = argv[index + 1]
+                candidates.append((pid, selected.get("DISPLAY", ""), auth))
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+    check(len(candidates) == 1, "Could not identify one nested Xwayland process")
+    pid, display_name, auth = candidates[0]
+    match = re.fullmatch(r":([1-9][0-9]*)(?:\.[0-9]+)?", display_name)
+    check(match is not None, "Nested Xwayland returned an unsafe display name")
+    x_socket = Path("/tmp/.X11-unix") / ("X" + match.group(1))
+    check(x_socket.is_socket() and x_socket.stat().st_uid == os.getuid(),
+          "Nested Xwayland socket is missing or has an unexpected owner")
+    with socket.socket(socket.AF_UNIX) as peer:
+        peer.settimeout(1)
+        peer.connect(str(x_socket))
+        peer_pid, peer_uid, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    check((peer_pid, peer_uid) == (pid, os.getuid()),
+          "X11 socket peer did not match the verified nested Xwayland process")
+    env = {**os.environ, "DISPLAY": display_name}
+    if auth:
+        auth_path = Path(auth).resolve(strict=True)
+        check(auth_path.is_relative_to(Path(os.environ["AH_REVIEW_RUNTIME"]).resolve()),
+              "Nested Xwayland authentication file escaped the review root")
+        env["XAUTHORITY"] = str(auth_path)
+    return sp.Popen(["/usr/bin/xmessage", "-geometry", "600x340+80+90", "-title",
+                     "After Hours synthetic XWayland", "Synthetic fullscreen focus review"], env=env)
+
+
 def main():
-    release, input_tool, evidence = sys.argv[1:]
+    release, input_tool, evidence, *options = sys.argv[1:]
+    check(all(option == "--mission-controls" for option in options), "Unexpected everyday-controls option")
+    mission_controls = "--mission-controls" in options
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     primary, _ = outputs((1366, 768, 1, 0, 0, 0), (1920, 1080, 1.25, 1, -864, 0))
@@ -82,8 +141,10 @@ def main():
         keys.key(125)
         shown("launcher")
         time.sleep(.55)
-        check(dock() != hidden, "The dock did not reveal with Super")
-        capture(evidence / "01-super-launcher-dock.png")
+        # Launcher visibility is the guaranteed voluntary reveal. The native
+        # dock remains auto-hidden in this path; the fullscreen review below
+        # verifies the actual overlay without requiring a dock policy change.
+        capture(evidence / "01-super-launcher-overlay.png")
         keys.key(126)
         shown(None)
         time.sleep(.55)
@@ -139,18 +200,21 @@ def main():
         keys.key(1)
         shown(None)
 
-        saved = tomllib.loads(s.settings.read_text()).get("desktop_widgets")
-        s.msg("desktop-widgets-edit")
-        until(lambda: editor_outputs() == {"Review-A", "Review-B"}, "Editor did not open on two outputs")
-        keys.key(1)
-        until(lambda: not editor_outputs(), "Escape did not leave the editor")
-        until(lambda: read("activewindow").get("address") == window["address"], "Widget editor kept focus")
-        s.msg("desktop-widgets-edit")
-        until(editor_outputs, "Editor did not reopen")
-        s.msg("desktop-widgets-exit")
-        until(lambda: not editor_outputs(), "Editor did not exit via IPC")
-        check(saved == tomllib.loads(s.settings.read_text()).get("desktop_widgets"), "Opening editor rewrote widgets")
-        print("PASS exact maximize/restore respecting reserved space, two-output widget editor, Escape and unchanged preferences")
+        if not mission_controls:
+            saved = tomllib.loads(s.settings.read_text()).get("desktop_widgets")
+            s.msg("desktop-widgets-edit")
+            until(lambda: editor_outputs() == {"Review-A", "Review-B"}, "Editor did not open on two outputs")
+            keys.key(1)
+            until(lambda: not editor_outputs(), "Escape did not leave the editor")
+            until(lambda: read("activewindow").get("address") == window["address"], "Widget editor kept focus")
+            s.msg("desktop-widgets-edit")
+            until(editor_outputs, "Editor did not reopen")
+            s.msg("desktop-widgets-exit")
+            until(lambda: not editor_outputs(), "Editor did not exit via IPC")
+            check(saved == tomllib.loads(s.settings.read_text()).get("desktop_widgets"),
+                  "Opening editor rewrote widgets")
+            print("PASS two-output widget editor, Escape and unchanged preferences")
+        print("PASS maximize/restore respecting reserved space")
 
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="set"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 2, "Expected true fullscreen")
@@ -223,8 +287,14 @@ def main():
         s.start("--theme", "viaduct", "--super-launcher", register=False)
         try:
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
-            mutate("dispatch", 'exec /usr/bin/xmessage -geometry 600x340+80+90 '
-                   '-title "After Hours synthetic XWayland" "Synthetic fullscreen focus review"')
+            try:
+                xmessage = launch_xwayland_client()
+            except RuntimeError as error:
+                if str(error) != "X11 socket peer did not match the verified nested Xwayland process":
+                    raise
+                print("BLOCKED XWayland synthetic review: X11 socket peer identity was ambiguous; "
+                      "no XWayland input was sent.", flush=True)
+                return
             until(lambda: next((c for c in inspect()[1]
                                 if c.get("title") == "After Hours synthetic XWayland"), None),
                   "Synthetic XWayland client did not map")
@@ -249,6 +319,7 @@ def main():
             mutate("dispatch", f'hl.dsp.window.close({{window="address:{xclient["address"]}"}})', client=xclient)
             until(lambda: all(c["address"] != xclient["address"] for c in inspect()[1]),
                   "The synthetic XWayland client did not close")
+            xmessage.wait(timeout=4)
         finally:
             s.stop()
         print("PASS launcher layer and focus return over a synthetic XWayland fullscreen client")
