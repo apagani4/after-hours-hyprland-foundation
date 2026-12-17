@@ -8,6 +8,7 @@ import sys
 
 from review import check, inspect
 from nested_session import verify
+from xwayland_identity import verified_nested_xwayland
 
 ENTRIES = {
     "firefox": ("firefox", "Firefox", "firefox"),
@@ -17,6 +18,8 @@ ENTRIES = {
     "kate": ("org.kde.kate", "Kate", "kate"),
     "zenity": ("review-gtk", "Reader", "text-x-generic"),
     "gtk3": ("org.afterhours.review.gtk3", "GTK 3 Probe", "applications-graphics"),
+    "gtkminimize": ("org.afterhours.review.minimize", "Minimize Request Probe", "window-minimize"),
+    "gtkx11": ("org.afterhours.review.xwayland", "Synthetic XWayland", "applications-graphics"),
     "haruna": ("org.kde.haruna", "Haruna", "haruna"),
 }
 
@@ -38,7 +41,7 @@ def prepare():
     for exe, (app, label, icon) in ENTRIES.items():
         if exe == "haruna" and not Path("/usr/bin", exe).is_file():
             continue
-        binary = "python3" if exe == "gtk3" else exe
+        binary = "python3" if exe in ("gtk3", "gtkminimize", "gtkx11") else exe
         check(Path("/usr/bin", binary).is_file(), f"Missing review application {exe}")
         wrapper = bindir / exe
         wrapper.write_text('#!/bin/sh\nexec /usr/bin/python3 "$AH_REVIEW_REPO/tests/fixtures/review_apps.py" ' +
@@ -55,6 +58,8 @@ def prepare():
     shutil.copyfile(art / "observatory-single.jpg", archive / "Photographs/Night.jpg")
     shutil.copyfile(repo / "tests/fixtures/review_terminal.py", work / "terminal.py")
     shutil.copyfile(repo / "tests/fixtures/gtk3_theme_probe.py", work / "gtk3_theme_probe.py")
+    shutil.copyfile(repo / "tests/fixtures/minimize_request_demo.py", work / "minimize_request_demo.py")
+    shutil.copyfile(repo / "tests/fixtures/xwayland_demo.py", work / "xwayland_demo.py")
     page = (repo / "tests/fixtures/review-editorial.html").read_text()
     (archive / "Crossing.html").write_text(page.replace("../../assets/backgrounds/noctalia-creative/viaduct.jpg",
                                                          "Proofs/Viaduct.jpg"))
@@ -125,6 +130,15 @@ def run(exe, *options):
                  "--filename=/work/Archive/Edition.md", "--width=560", "--height=420"]
     elif exe == "gtk3":
         args += ["--", "/usr/bin/python3", "/work/gtk3_theme_probe.py"]
+    elif exe == "gtkminimize":
+        args += ["--", "/usr/bin/python3", "/work/minimize_request_demo.py"]
+    elif exe == "gtkx11":
+        display, x_socket, auth, _ = verified_nested_xwayland()
+        args += ["--dir", "/tmp/.X11-unix", "--bind", x_socket, x_socket,
+                 "--setenv", "DISPLAY", display, "--setenv", "GDK_BACKEND", "x11"]
+        if auth:
+            args += ["--setenv", "XAUTHORITY", auth]
+        args += ["--", "/usr/bin/python3", "/work/xwayland_demo.py"]
     elif exe == "haruna":
         args += ["--", "/usr/bin/haruna", "file:///work/Archive/Review.mp4"]
     else:

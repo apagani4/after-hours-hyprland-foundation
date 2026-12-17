@@ -104,7 +104,7 @@ def signature():
     monitors, clients, layers = inspect()
     return ([(m["name"], m["x"], m["y"], dimensions(m), m["scale"], m["transform"],
               m["reserved"], m["focused"], m["activeWorkspace"]["id"]) for m in monitors],
-            [(identity(c), c["at"], c["size"], c["workspace"]["id"], c["fullscreen"],
+            [(identity(c), c["at"], c["size"], (c.get("workspace") or {}).get("id"), c["fullscreen"],
               c["focusHistoryID"]) for c in clients], layers, read("cursorpos"))
 
 

@@ -145,50 +145,83 @@ _sp.run = _review_run
                "AH_REVIEW_MODE_RESTART_BARRIER": str(barrier)}
         command = [sys.executable, str(release / "scripts/after-hours.py"), "restart-mode", "--mode", target,
                    "--root", str(pre), "--profile", str(profile)]
-        scheduled = sp.run(command, env=env, text=True, capture_output=True, timeout=30)
-        check(scheduled.returncode == 0 and "Mode restart scheduled" in scheduled.stdout,
-              "Nested crash transition did not schedule: " + scheduled.stdout + scheduled.stderr)
-        until(barrier.is_file, "Mode restart did not reach the post-restore barrier")
-        worker = int(barrier.read_text())
-        proc = Path("/proc") / str(worker)
-        check(proc.stat().st_uid == os.getuid(), "Mode restart worker owner changed")
-        argv = [part.decode(errors="replace") for part in (proc / "cmdline").read_bytes().split(b"\0") if part]
-        check(len(argv) >= 3 and Path(argv[1]).resolve() == (release / "scripts/beta-stage.py").resolve()
-              and "restart-mode" in argv and str(profile) in argv,
-              "Crash target was not the nested release manager worker")
-        env_keys = {"AH_REVIEW_RUNTIME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY",
-                    "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"}
-        selected = {}
-        for item in (proc / "environ").read_bytes().split(b"\0"):
-            key, separator, value = item.partition(b"=")
-            if separator and key.decode(errors="replace") in env_keys:
-                selected[key.decode()] = value.decode(errors="replace")
-        check(all(selected.get(key) == os.environ.get(key) for key in env_keys),
-              "Crash target left the isolated compositor or private D-Bus")
-        lock_path = profile / "mode-restart.lock"
-        check(any(Path(f"/proc/{worker}/fd/{fd}").resolve() == lock_path.resolve()
-                  for fd in os.listdir(proc / "fd")), "Crash target did not hold the mode-transition lock")
-        start_time = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
-        pidfd = os.pidfd_open(worker)
+        manager_process = sp.Popen(command, env=env, text=True, stdout=sp.PIPE, stderr=sp.PIPE,
+                                   start_new_session=True)
+
+        def cleanup_manager():
+            if manager_process.poll() is not None:
+                return
+            try:
+                os.killpg(manager_process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                manager_process.wait(timeout=4)
+            except sp.TimeoutExpired:
+                try:
+                    os.killpg(manager_process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                manager_process.wait()
+
         try:
-            check(proc.stat().st_uid == os.getuid()
-                  and (proc / "stat").read_text().rsplit(")", 1)[1].split()[19] == start_time,
-                  "Mode restart worker identity changed before signal")
-            signal.pidfd_send_signal(pidfd, signal.SIGKILL)
-            poller = select.poll()
-            poller.register(pidfd, select.POLLIN)
-            check(bool(poller.poll(4000)), "The exact nested mode worker did not exit")
+            until(barrier.is_file, "Mode restart did not reach the post-restore barrier")
+            worker = int(barrier.read_text())
+            proc = Path("/proc") / str(worker)
+            check(proc.stat().st_uid == os.getuid(), "Mode restart worker owner changed")
+            argv = [part.decode(errors="replace") for part in (proc / "cmdline").read_bytes().split(b"\0") if part]
+            check(len(argv) >= 3 and Path(argv[1]).resolve() == (release / "scripts/beta-stage.py").resolve()
+                  and "restart-mode" in argv and str(profile) in argv,
+                  "Crash target was not the nested release manager worker")
+            env_keys = {"AH_REVIEW_RUNTIME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY",
+                        "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"}
+            selected = {}
+            for item in (proc / "environ").read_bytes().split(b"\0"):
+                key, separator, value = item.partition(b"=")
+                if separator and key.decode(errors="replace") in env_keys:
+                    selected[key.decode()] = value.decode(errors="replace")
+            check(all(selected.get(key) == os.environ.get(key) for key in env_keys),
+                  "Crash target left the isolated compositor or private D-Bus")
+            lock_path = profile / "mode-restart.lock"
+            check(any(Path(f"/proc/{worker}/fd/{fd}").resolve() == lock_path.resolve()
+                      for fd in os.listdir(proc / "fd")), "Crash target did not hold the mode-transition lock")
+            start_time = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+            pidfd = os.pidfd_open(worker)
+            try:
+                check(proc.stat().st_uid == os.getuid()
+                      and (proc / "stat").read_text().rsplit(")", 1)[1].split()[19] == start_time,
+                      "Mode restart worker identity changed before signal")
+                signal.pidfd_send_signal(pidfd, signal.SIGKILL)
+                poller = select.poll()
+                poller.register(pidfd, select.POLLIN)
+                check(bool(poller.poll(4000)), "The exact nested mode worker did not exit")
+            finally:
+                os.close(pidfd)
+            stdout, stderr = manager_process.communicate(timeout=10)
+            check(manager_process.returncode != 0 and "Mode restart failed" in stderr,
+                  "The mode manager did not report the killed transition worker")
+
+            def same_restart(profile_path, entry):
+                try:
+                    argv = [part.decode(errors="replace") for part in
+                            (entry / "cmdline").read_bytes().split(b"\0") if part]
+                except (FileNotFoundError, ProcessLookupError, PermissionError):
+                    return False
+                return "restart-mode" in argv and str(profile_path) in argv
+
+            check(not any(same_restart(profile, entry) for entry in Path("/proc").glob("[0-9]*")),
+                  "A restart-mode supervisor remained after the killed nested transition")
+            check(not (profile / "session-state.json").exists(),
+                  "Crash after restore unexpectedly left active-session ownership")
+            lock_fd = os.open(lock_path, os.O_RDONLY | os.O_CLOEXEC)
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            finally:
+                os.close(lock_fd)
+            return worker
         finally:
-            os.close(pidfd)
-        check(not (profile / "session-state.json").exists(),
-              "Crash after restore unexpectedly left active-session ownership")
-        lock_fd = os.open(lock_path, os.O_RDONLY | os.O_CLOEXEC)
-        try:
-            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            fcntl.flock(lock_fd, fcntl.LOCK_UN)
-        finally:
-            os.close(lock_fd)
-        return worker
+            cleanup_manager()
 
     old_revision = old_revision_override or build_revision(old)
     stage_cmd("plan", "--build", old, "--revision", old_revision)

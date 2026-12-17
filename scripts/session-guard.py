@@ -18,6 +18,8 @@ UNITS = {"swaync": "swaync.service", "quickshell": "after-hours-quickshell.servi
 ROLES = {*UNITS, "waybar"}
 SESSION = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
 CALLER_XDG = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
+COMPOSITOR_MARKERS = ("window-treatment.active", "super-launcher.active",
+                      "overview-binding.active", "compositor-preferences.active")
 PROC_ROOT = Path("/proc")
 
 
@@ -335,6 +337,11 @@ def restore_pending_services():
 
 def restore():
     if not ownership.exists():
+        markers = [name for name in COMPOSITOR_MARKERS if (root / name).exists()]
+        if markers:
+            print("Session ownership record is missing; preserved recovery markers: "
+                  + ", ".join(markers) + ". Run compositor-aware recovery.", file=sys.stderr)
+            return
         restore_pending_services()
         return
     data = load(ownership)
@@ -352,6 +359,11 @@ def restore():
         print("Some auxiliary services remain pending; this does not block a new After Hours start.", file=sys.stderr)
     else:
         (root / "service-recovery.pending").unlink(missing_ok=True)
+    markers = [name for name in COMPOSITOR_MARKERS if (root / name).exists()]
+    if markers:
+        print("Restore left compositor markers active; session-state.json was retained: "
+              + ", ".join(markers), file=sys.stderr)
+        return
     ownership.unlink()
 
 
@@ -419,6 +431,25 @@ def compositor_liveness(values, recorded_identity=None):
     return "dead"
 
 
+def orphan_compositor_liveness(values=None):
+    values = values or dict(zip(SESSION, session()))
+    signature = values.get("HYPRLAND_INSTANCE_SIGNATURE")
+    for marker in COMPOSITOR_MARKERS:
+        path = root / marker
+        if not path.exists():
+            continue
+        if not path.is_file() or path.is_symlink():
+            return "ambiguous"
+        try:
+            marker_signature = json.loads(path.read_text()).get("instance") \
+                if marker == "compositor-preferences.active" else path.read_text().strip()
+        except (OSError, ValueError, TypeError):
+            return "ambiguous"
+        if marker_signature != signature:
+            return "ambiguous"
+    return compositor_liveness(values)
+
+
 def recovery_services(data):
     services = data.get("services")
     require(isinstance(services, dict) and not (set(services) - ROLES)
@@ -432,8 +463,7 @@ def recovery_services(data):
 def cleanup_recovery_record(data, old_values, *, retry_services):
     services, caller_environment = recovery_services(data)
     compositor_markers = []
-    for marker in ("window-treatment.active", "super-launcher.active",
-                   "overview-binding.active", "compositor-preferences.active"):
+    for marker in COMPOSITOR_MARKERS:
         path = root / marker
         if not path.exists():
             continue
@@ -467,7 +497,31 @@ def cleanup_recovery_record(data, old_values, *, retry_services):
 
 
 def recover_current_dead():
-    require(ownership.exists(), "No session recovery record exists")
+    if not ownership.exists():
+        markers = []
+        current = dict(zip(SESSION, session()))
+        for marker in COMPOSITOR_MARKERS:
+            path = root / marker
+            if not path.exists():
+                continue
+            require(path.is_file() and not path.is_symlink(),
+                    f"Unexpected {marker}; refusing orphan recovery")
+            try:
+                value = json.loads(path.read_text()).get("instance") if marker == "compositor-preferences.active" \
+                    else path.read_text().strip()
+            except (OSError, ValueError, TypeError) as error:
+                raise SystemExit(f"Invalid {marker}; refusing orphan recovery: {error}")
+            require(value == current["HYPRLAND_INSTANCE_SIGNATURE"],
+                    f"{marker} does not identify the current compositor; marker kept")
+            markers.append(path)
+        require(markers, "No session recovery record or compositor markers exist")
+        require(not runtime_pid.exists(), "Ownership is missing while noctalia.pid remains; marker kept")
+        require(orphan_compositor_liveness(current) == "dead",
+                "The compositor is live or its identity is ambiguous; orphan markers were kept")
+        for marker in markers:
+            marker.unlink()
+        print("Removed orphan compositor markers after verifying the current compositor is dead")
+        return
     data = load(ownership)
     old_values = dict(zip(SESSION, session()))
     compositor = data.get("compositor")
@@ -483,7 +537,8 @@ def recover_current_dead():
 
 
 def recover_stale():
-    require(ownership.exists(), "No session recovery record exists")
+    require(ownership.exists(),
+            "session-state.json is missing; remaining compositor markers were kept because the original runtime identity cannot be verified")
     try:
         data = json.loads(ownership.read_text())
     except (OSError, ValueError) as error:
@@ -555,9 +610,12 @@ if __name__ == "__main__":
     elif action == "restore":
         restore()
     elif action == "compositor-state":
-        data = load(ownership)
         values = dict(zip(SESSION, session()))
-        print(compositor_liveness(values, data.get("compositor")))
+        if ownership.exists():
+            data = load(ownership)
+            print(compositor_liveness(values, data.get("compositor")))
+        else:
+            print(orphan_compositor_liveness(values))
     elif action == "recover-current-dead":
         recover_current_dead()
     elif action == "recover-stale":

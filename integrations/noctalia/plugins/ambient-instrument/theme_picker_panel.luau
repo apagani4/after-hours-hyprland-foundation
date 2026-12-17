@@ -113,6 +113,7 @@ local layouts = {
 local selectedPalette = ""
 local selectedWallpaper = ""
 local selectedLayout = ""
+local selectedDockSize = nil
 
 local function asset(name)
   if root == "" then return "" end
@@ -145,6 +146,14 @@ local function run(args, done)
     end
     done(true, stdout)
   end) then done(false, tr("could_not_start")) end
+end
+
+local function openSettings()
+  local helper = noctalia.getenv("AFTER_HOURS_SETTINGS_OPEN")
+  local args = helper and helper ~= "" and { helper } or { "noctalia", "msg", "settings-open" }
+  run(args, function(ok, detail)
+    if not ok then statusText = detail; render() end
+  end)
 end
 
 local function outputList()
@@ -407,7 +416,7 @@ local function beginApply(operations)
       end
       lastRollback = operations
       applying = false
-      selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
+      selectedPalette, selectedWallpaper, selectedLayout, selectedDockSize = "", "", "", nil
       statusText = tr("applied_ok")
       render()
     end)
@@ -458,6 +467,22 @@ local function applySelected()
       return
     end
     for _, op in ipairs(changes) do table.insert(operations, op) end
+  end
+  if selectedDockSize ~= nil then
+    local prior = tonumber(noctalia.getSetting("dock.icon_size"))
+    if not prior or selectedDockSize < 32 or selectedDockSize > 96 then
+      statusText = tr("layout_unreadable")
+      render()
+      return
+    end
+    if selectedLayout ~= "" then
+      for index = #operations, 1, -1 do
+        if operations[index].key == "dock.icon_size" then table.remove(operations, index) end
+      end
+    end
+    local op = operation("config", "dock.icon_size", prior, selectedDockSize)
+    if not op then statusText = tr("layout_unreadable"); render(); return end
+    if not sameValue(prior, selectedDockSize) then table.insert(operations, op) end
   end
   beginApply(operations)
 end
@@ -518,6 +543,7 @@ end
 
 local function resetDraft()
   selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
+  selectedDockSize = nil
 end
 
 function undoLast()
@@ -620,6 +646,7 @@ end
 
 local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
+    or selectedDockSize ~= nil
 end
 
 local function stateChip(item, current, picked)
@@ -749,6 +776,33 @@ function render()
       render()
     end, not applying, section == item.id and "secondary" or "ghost"))
     if section == item.id then
+      if item.id == "layout" then
+        local currentSize = tonumber(noctalia.getSetting("dock.icon_size")) or 53
+        local preset = selectedLayout ~= "" and findById(layouts, selectedLayout) or nil
+        local effectiveSize = selectedDockSize or (preset and preset.dock.icon_size) or currentSize
+        local sizeState = (selectedDockSize ~= nil or selectedLayout ~= "") and tr("draft") or tr("applied")
+        table.insert(options, ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
+          border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
+          ui.label({ text = tr("dock_size") .. " · " .. sizeState, fontSize = 12,
+            color = "on_surface_variant", maxLines = 1 }),
+          ui.row({ gap = 6, align = "center" }, {
+            ui.button({ text = "−", controlSize = "sm", variant = "ghost", enabled = not applying
+              and effectiveSize > 32, tooltip = tr("dock_size_down"), onClick = function()
+                selectedDockSize = math.max(32, effectiveSize - 4)
+                statusText = ""
+                render()
+              end }),
+            ui.label({ text = tostring(effectiveSize) .. " px", width = 64, textAlign = "center",
+              fontSize = 14, fontWeight = "medium" }),
+            ui.button({ text = "+", controlSize = "sm", variant = "ghost", enabled = not applying
+              and effectiveSize < 96, tooltip = tr("dock_size_up"), onClick = function()
+                selectedDockSize = math.min(96, effectiveSize + 4)
+                statusText = ""
+                render()
+              end }),
+          }),
+        }))
+      end
       for _, choice in ipairs(item.items) do
         table.insert(options, choiceTile(item, choice, current, picked))
       end
@@ -814,7 +868,7 @@ function render()
   local body = {
     ui.row({ gap = 12, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
-      button(tr("settings"), function() noctalia.openSettings() end, not applying),
+      button(tr("settings"), openSettings, not applying),
       ui.button({ glyph = "close", variant = "ghost", tooltip = tr("close"), enabled = not applying, onClick = function() panel.close() end }),
     }),
     ui.column({ gap = 2, align = "start" }, summary),

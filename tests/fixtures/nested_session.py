@@ -75,8 +75,10 @@ def run(parent, command):
     if not os.environ["DBUS_SESSION_BUS_ADDRESS"].startswith("unix:"):
         raise RuntimeError("Expected dbus-run-session")
     (root / "review.bus").write_text(os.environ["DBUS_SESSION_BUS_ADDRESS"])
+    fixture = "review-hyprland-conflict.lua" if os.environ.get("AH_REVIEW_NEGATIVE_SUPER_TAB") == "1" \
+        else "review-hyprland.lua"
     with (root / "hyprland.log").open("xb") as log:
-        proc = spawn(["Hyprland", "--config", repo / "tests/fixtures/review-hyprland.lua"],
+        proc = spawn(["Hyprland", "--config", repo / "tests/fixtures" / fixture],
                      env={**os.environ, "WAYLAND_DISPLAY": parent}, cwd=root, stdout=log, stderr=sp.STDOUT)
     child = None
     def interrupt(*_):

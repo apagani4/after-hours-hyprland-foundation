@@ -190,6 +190,46 @@ def main():
         check(not guard.ownership.exists() and (dead_profile / "service-recovery.pending").is_file(),
               "A dead compositor left active-session markers that block the next start")
 
+        orphan_profile = scratch / "orphan-overview-profile"
+        orphan_profile.mkdir()
+        guard.root = orphan_profile
+        guard.ownership = orphan_profile / "session-state.json"
+        guard.runtime_pid = orphan_profile / "noctalia.pid"
+        orphan = orphan_profile / "overview-binding.active"
+        orphan.write_text(values["HYPRLAND_INSTANCE_SIGNATURE"])
+        check(guard.orphan_compositor_liveness(values) == "alive",
+              "A matching orphan marker did not validate against the current live compositor")
+        from contextlib import redirect_stderr
+        from io import StringIO
+        diagnostics = StringIO()
+        with redirect_stderr(diagnostics):
+            guard.restore()
+        check(orphan.exists() and "ownership record is missing" in diagnostics.getvalue(),
+              "Restore removed or crashed on an orphan marker without session-state.json")
+        try:
+            guard.recover_stale()
+        except SystemExit as error:
+            check("session-state.json is missing" in str(error),
+                  "Stale recovery did not explain why orphan identity is unverifiable")
+        else:
+            raise RuntimeError("Stale recovery accepted an orphan marker without ownership data")
+        with patch.object(guard, "compositor_liveness", return_value="dead"):
+            guard.recover_current_dead()
+        check(not orphan.exists(), "Dead current compositor left a matching orphan marker behind")
+
+        retained = scratch / "retained-ownership-profile"
+        retained.mkdir()
+        guard.root = retained
+        guard.ownership = retained / "session-state.json"
+        guard.runtime_pid = retained / "noctalia.pid"
+        guard.ownership.write_text(json.dumps({"session": guard.session(), "services": {}, "review": False}))
+        (retained / "overview-binding.active").write_text(values["HYPRLAND_INSTANCE_SIGNATURE"])
+        diagnostics = StringIO()
+        with redirect_stderr(diagnostics):
+            guard.restore()
+        check(guard.ownership.exists() and "session-state.json was retained" in diagnostics.getvalue(),
+              "Restore removed the ownership record while a compositor marker remained")
+
         live_profile = scratch / "live-profile"
         live_profile.mkdir()
         guard.root = live_profile

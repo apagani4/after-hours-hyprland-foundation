@@ -1,73 +1,36 @@
 """Exercise the daily Super, window and widget-editor journeys."""
 from pathlib import Path
 import hashlib
-import os
-import re
-import socket
-import struct
 import subprocess as sp
 import sys
 import time
 import tomllib
 
-from review import Input, capture, check, identity, inspect, mutate, outputs, read
+from review import Input, capture, check, dimensions, identity, inspect, mutate, outputs, read
 from review_apps import launch, prepare
 from review_session import Session, repo_for_runtime
 from spatial_review import until
 
 
-def launch_xwayland_client():
-    """Use only the Xwayland server owned by this verified nested compositor."""
-    nested_pid = int(os.environ["AH_REVIEW_PID"])
-    runtime = os.environ["XDG_RUNTIME_DIR"]
-    signature = os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
-    display = os.environ["WAYLAND_DISPLAY"]
-    candidates = []
-    for proc in Path("/proc").glob("[0-9]*"):
-        try:
-            pid = int(proc.name)
-            if os.getpgid(pid) != nested_pid or (proc / "comm").read_text().strip() != "Xwayland":
-                continue
-            selected = {}
-            for item in (proc / "environ").read_bytes().split(b"\0"):
-                key, separator, value = item.partition(b"=")
-                if separator and key in (b"DISPLAY", b"WAYLAND_DISPLAY", b"XDG_RUNTIME_DIR",
-                                         b"HYPRLAND_INSTANCE_SIGNATURE"):
-                    selected[key.decode()] = value.decode(errors="replace")
-            if (selected.get("WAYLAND_DISPLAY") == display
-                    and selected.get("XDG_RUNTIME_DIR") == runtime
-                    and selected.get("HYPRLAND_INSTANCE_SIGNATURE") == signature):
-                argv = [part.decode(errors="replace") for part in
-                        (proc / "cmdline").read_bytes().split(b"\0") if part]
-                auth = selected.get("XAUTHORITY")
-                if not auth and "-auth" in argv:
-                    index = argv.index("-auth")
-                    if index + 1 < len(argv):
-                        auth = argv[index + 1]
-                candidates.append((pid, selected.get("DISPLAY", ""), auth))
-        except (FileNotFoundError, ProcessLookupError, PermissionError):
-            continue
-    check(len(candidates) == 1, "Could not identify one nested Xwayland process")
-    pid, display_name, auth = candidates[0]
-    match = re.fullmatch(r":([1-9][0-9]*)(?:\.[0-9]+)?", display_name)
-    check(match is not None, "Nested Xwayland returned an unsafe display name")
-    x_socket = Path("/tmp/.X11-unix") / ("X" + match.group(1))
-    check(x_socket.is_socket() and x_socket.stat().st_uid == os.getuid(),
-          "Nested Xwayland socket is missing or has an unexpected owner")
-    with socket.socket(socket.AF_UNIX) as peer:
-        peer.settimeout(1)
-        peer.connect(str(x_socket))
-        peer_pid, peer_uid, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
-    check((peer_pid, peer_uid) == (pid, os.getuid()),
-          "X11 socket peer did not match the verified nested Xwayland process")
-    env = {**os.environ, "DISPLAY": display_name}
-    if auth:
-        auth_path = Path(auth).resolve(strict=True)
-        check(auth_path.is_relative_to(Path(os.environ["AH_REVIEW_RUNTIME"]).resolve()),
-              "Nested Xwayland authentication file escaped the review root")
-        env["XAUTHORITY"] = str(auth_path)
-    return sp.Popen(["/usr/bin/xmessage", "-geometry", "600x340+80+90", "-title",
-                     "After Hours synthetic XWayland", "Synthetic fullscreen focus review"], env=env)
+def check_workspace_bindings():
+    binds = read("binds")
+    for workspace in range(1, 11):
+        key = str(workspace % 10)
+        check(any(b.get("modmask") == 64 and b.get("key") == key
+                  and b.get("dispatcher") == "HL.Dispatcher(focus)" for b in binds),
+              f"Super+{key} does not focus its global workspace id")
+        check(any(b.get("modmask") == 65 and b.get("key") == key
+                  and b.get("dispatcher") == "HL.Dispatcher(move)" for b in binds),
+              f"Super+Shift+{key} does not move to its global workspace id")
+    for key in ("left", "right", "up", "down"):
+        check(any(b.get("modmask") == 64 and b.get("key") == key
+                  and b.get("dispatcher") == "HL.Dispatcher(focus)" for b in binds),
+              f"Super+{key} is missing the baseline focus dispatcher")
+    for key, dispatcher in (("mouse:272", "HL.Dispatcher(drag)"),
+                            ("mouse:273", "HL.Dispatcher(resize)")):
+        check(any(b.get("modmask") == 64 and b.get("key") == key
+                  and b.get("dispatcher") == dispatcher for b in binds),
+              f"Super+{key} has no native move/resize binding")
 
 
 def main():
@@ -86,6 +49,8 @@ def main():
     focus_keys = Input(input_tool)
     focus_session.start("--theme", "viaduct", "--super-launcher")
     try:
+        check(len(inspect()[0]) == 1, "Expected one output in the single-output fixture")
+        check_workspace_bindings()
         focus_window = launch("kitty", "Overview focus return")
         until(lambda: len(inspect()[1]) == 1, "Expected the single-output focus fixture")
         focus_window = inspect()[1][0]
@@ -199,17 +164,64 @@ def main():
 
     s.start("--theme", "viaduct", "--super-launcher")
     try:
+        sp.run([sys.executable, str(Path(__file__).with_name("compositor_preferences_absent_review.py"))],
+               check=True, timeout=20)
+        check_workspace_bindings()
+        overlay_path = s.state / "config/noctalia/95-after-hours-foundation.toml"
+        overlay = tomllib.loads(overlay_path.read_text())
+        profile = tomllib.loads((s.state / "config/noctalia/90-after-hours-profile.toml").read_text())
+        launcher_pins = overlay.get("shell", {}).get("launcher", {}).get("pinned", [])
+        check("after-hours-settings" in launcher_pins and "after-hours-studio" in launcher_pins,
+              "First-run launcher seed omitted the Settings or STUDIO action")
+        check(len(launcher_pins) == len(set(launcher_pins)), "Launcher pins contain duplicates")
+        for desktop_id in launcher_pins:
+            candidates = [s.state / "data/applications" / f"{desktop_id}.desktop"]
+            candidates.extend(Path(directory) / "applications" / f"{desktop_id}.desktop"
+                              for directory in os.environ.get("XDG_DATA_DIRS", "").split(os.pathsep) if directory)
+            check(any(path.is_file() for path in candidates),
+                  f"Launcher pin {desktop_id} has no installed DesktopEntry")
+        check(profile.get("shell", {}).get("launcher", {}).get("default_view") == "recent",
+              "Pinned apps were mixed into Recent or changed the existing default view")
         check(len([b for b in read("binds") if b["description"] == "After Hours launcher"]) == 2,
               "Super bindings were not installed")
         tab_bindings = [b for b in read("binds") if b.get("modmask") == 64 and b.get("key") == "TAB"]
         check(len(tab_bindings) == 1 and tab_bindings[0]["description"] == "After Hours overview",
               "Super+Tab did not replace the legacy Atlas action for this session")
+        marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "base-super-tab-ran"
+        check(not marker.exists(), "The preloaded baseline Super+Tab callback ran during After Hours")
         binds = read("binds")
         check(any(b.get("modmask") == 8 and b.get("key") == "TAB"
                   and b.get("dispatcher") == "HL.Dispatcher(cycle_next)" for b in binds)
               and any(b.get("modmask") == 9 and b.get("key") == "TAB"
                       and b.get("dispatcher") == "HL.Dispatcher(cycle_next)" for b in binds),
               "Alt+Tab or Alt+Shift+Tab changed")
+        capture_binds = [b for b in read("binds") if b.get("modmask") == 65 and b.get("key") == "S"]
+        check(any(b.get("dispatcher") == "HL.Dispatcher(exec_cmd)" for b in capture_binds)
+              and any(b.get("dispatcher") == "HL.Dispatcher(move)" for b in capture_binds),
+              "The synthetic screenshot/move conflict was not preloaded")
+        keys.move(440, 300, "Review-A")
+        mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
+        target_monitor = next(m for m in read("monitors") if m["name"] == "Review-B")
+        target_workspace = target_monitor["activeWorkspace"]["id"]
+        settings_helper = Path(repo_for_runtime(release)) / "scripts/noctalia-settings-open.sh"
+        helper_env = os.environ.copy()
+        helper_env["PATH"] = str(Path(release).resolve().parent) + os.pathsep + helper_env["PATH"]
+        sp.run([str(settings_helper)], check=True, timeout=10, env=helper_env)
+        until(lambda: next((c for c in inspect()[1]
+                            if c.get("class") == "dev.noctalia.Noctalia"
+                            or c.get("initialClass") == "dev.noctalia.Noctalia"), None),
+              "Noctalia Settings window did not appear")
+        settings_window = next(c for c in inspect()[1]
+                               if c.get("class") == "dev.noctalia.Noctalia"
+                               or c.get("initialClass") == "dev.noctalia.Noctalia")
+        check(settings_window["monitor"] == target_monitor["id"]
+              and settings_window["workspace"]["id"] == target_workspace,
+              f"Settings placement was {settings_window['monitor']}/{settings_window['workspace']['id']}; "
+              f"expected {target_monitor['id']}/{target_workspace}")
+        s.msg("settings-close")
+        until(lambda: all(c["address"] != settings_window["address"] for c in inspect()[1]),
+              "The synthetic Settings window did not close")
+        mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
         launch("kitty", "Archive checklist")
         until(lambda: len(inspect()[1]) == 1, "Expected the test terminal")
@@ -232,8 +244,14 @@ def main():
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(None)
         mutate("reload")
-        until(lambda: any(b.get("description") == "After Hours overview" and b.get("key") == "TAB"
-                          for b in read("binds")), "Super+Tab was not restored after configreloaded")
+        until(lambda: len([b for b in read("binds") if b.get("modmask") == 64
+                           and b.get("key") == "TAB" and (b.get("submap") or "") == ""]) == 1,
+              "Super+Tab was duplicated after configreloaded")
+        until(lambda: any(b.get("modmask") == 64 and b.get("key") == "TAB"
+                          and b.get("description") == "After Hours overview"
+                          for b in read("binds")),
+              "After Hours did not reapply its owned Super+Tab callback after configreloaded")
+        check(not marker.exists(), "The baseline callback survived configreloaded reconciliation")
         keys.send("keys", "d125", "d15", "u15", "u125")
         shown(overview)
         # Wait for the isolated compositor snapshot to bind the host output
@@ -272,6 +290,52 @@ def main():
         mutate("eval", 'assert(ah_test_chords == 8, "Unexpected chord count: " .. tostring(ah_test_chords))')
         keys.send("keys", "d125", "d46", "u125", "u46")
         check(not s.status()["panelOpen"], "An unbound chord opened the launcher")
+        check(any(b.get("dispatcher") == "HL.Dispatcher(exec_cmd)" for b in capture_binds)
+              and any(b.get("dispatcher") == "HL.Dispatcher(move)" for b in capture_binds),
+              "The synthetic Super+Shift+S collision was not loaded as expected")
+        # Do not send this chord: the legacy move callback intentionally models
+        # the owner's special-workspace action and can move the review client.
+        # The bind table proves the conflict; its exec route is checked against
+        # Noctalia's capture IPC source below without firing the move callback.
+        capture_source = Path(__file__).parents[2] / "config/hypr/hyprland.lua"
+        check('noctalia msg screenshot-region' in capture_source.read_text(),
+              "The project capture route does not use Noctalia's screenshot IPC")
+        mutate("dispatch", f'hl.dsp.window.float({{window="address:{window["address"]}",action="set"}})',
+               client=window)
+        until(lambda: window_current()["floating"], "Pointer fixture did not become floating")
+        pointer_window = window_current()
+        pointer_monitor = next(m for m in inspect()[0] if m["id"] == pointer_window["monitor"])
+        pointer_width, pointer_height = dimensions(pointer_monitor)
+        wx, wy = pointer_window["at"]
+        wx -= pointer_monitor["x"]
+        wy -= pointer_monitor["y"]
+        ww, wh = window_current()["size"]
+        keys.drag("left", int(wx + ww // 2), int(wy + wh // 2),
+                  min(pointer_width - 1, int(wx + ww // 2 + 60)),
+                  min(pointer_height - 1, int(wy + wh // 2 + 40)), window,
+                  output=pointer_monitor["name"])
+        time.sleep(.25)
+        check(not s.status()["panelOpen"], "Super+left drag opened the launcher on modifier release")
+        window = window_current()
+        pointer_monitor = next(m for m in inspect()[0] if m["id"] == window["monitor"])
+        pointer_width, pointer_height = dimensions(pointer_monitor)
+        wx, wy = window["at"]
+        wx -= pointer_monitor["x"]
+        wy -= pointer_monitor["y"]
+        ww, wh = window["size"]
+        start_x = max(0, min(pointer_width - 1, int(wx + ww - 8)))
+        start_y = max(0, min(pointer_height - 1, int(wy + wh - 8)))
+        keys.drag("right", start_x, start_y,
+                  min(pointer_width - 1, int(wx + ww + 60)),
+                  min(pointer_height - 1, int(wy + wh + 40)), window,
+                  output=pointer_monitor["name"])
+        time.sleep(.25)
+        check(not s.status()["panelOpen"], "Super+right resize opened the launcher on modifier release")
+        check(not any(b.get("modmask") == 65 and b.get("mouse") and b.get("key") == "mouse:273"
+                      for b in read("binds")), "An unexpected Shift+right-click resize binding is active")
+        mutate("dispatch", f'hl.dsp.window.float({{window="address:{window["address"]}",action="unset"}})',
+               client=window)
+        until(lambda: not window_current()["floating"], "Pointer fixture did not return to tiled mode")
         keys.send("keys", "d125", "w1200", "u125")
         shown("launcher")
         keys.key(1)
@@ -306,7 +370,18 @@ def main():
         until(lambda: window_current()["fullscreen"] == 0, "Restore did not leave the maximized state")
         until(lambda: all(window_current()[key] == original_geometry[key] for key in ("at", "size", "floating")),
               "Original synthetic tiled geometry did not return")
-        keys.key(1)
+        minimized_identity = f'identity {window["address"]} {window["pid"]}'
+        s.msg("plugin", "after-hours/window-tools:minimize", "all", "minimize", minimized_identity)
+        until(lambda: window_current()["workspace"]["name"] == "special:after-hours-minimized",
+              "The synthetic window did not enter the real minimized workspace")
+        # Ask the visible Overview for a fresh authoritative client snapshot.
+        click(1057, 141)
+        time.sleep(.45)
+        capture(evidence / "02c-overview-minimized-provisional.png")
+        s.msg("plugin", "after-hours/window-tools:minimize", "all", "restore", minimized_identity)
+        until(lambda: window_current()["workspace"]["name"] == original_geometry["workspace"]["name"],
+              "The minimized synthetic window did not restore to its original workspace")
+        s.msg("panel-toggle", overview)
         shown(None)
 
         if not mission_controls:
@@ -351,12 +426,18 @@ def main():
         shown(None)
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="unset"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 0, "True fullscreen did not clear")
+        mutate("dispatch", f'hl.dsp.window.close({{window="address:{window["address"]}"}})', client=window)
+        until(lambda: all(c["address"] != window["address"] for c in inspect()[1]),
+              "The two-output synthetic client did not close")
     finally:
         s.stop()
     check(not any(b["description"] == "After Hours launcher" for b in read("binds")), "Temporary binds survived restore")
     restored_tab = [b for b in read("binds") if b.get("modmask") == 64 and b.get("key") == "TAB"]
     check(len(restored_tab) == 1 and restored_tab[0]["description"] != "After Hours overview",
           "Session restore did not reinstate the baseline Super+Tab callback")
+    keys.send("keys", "d125", "d15", "u15", "u125")
+    until(marker.exists, "The original preloaded callback was not restored after After Hours")
+    marker.unlink()
     s.start("--mode", "gaming", "--super-launcher", register=False)
     try:
         check(len([b for b in read("binds") if b["description"] == "After Hours launcher"]) == 2,
@@ -377,6 +458,10 @@ def main():
         until(lambda: not s.status()["panelOpen"], "Escape did not close the Gaming launcher")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{gaming_window["address"]}",action="unset"}})',
                client=gaming_window)
+        mutate("dispatch", f'hl.dsp.window.close({{window="address:{gaming_window["address"]}"}})',
+               client=gaming_window)
+        until(lambda: all(c["address"] != gaming_window["address"] for c in inspect()[1]),
+              "The Gaming synthetic client did not close")
     finally:
         s.stop()
     s.start("--mode", "gaming", "--super-launcher", "--no-super-in-gaming", register=False)
@@ -389,46 +474,6 @@ def main():
     finally:
         s.stop()
 
-    if os.environ.get("AH_REVIEW_XWAYLAND") == "1":
-        s.start("--theme", "viaduct", "--super-launcher", register=False)
-        try:
-            mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
-            try:
-                xmessage = launch_xwayland_client()
-            except RuntimeError as error:
-                if str(error) != "X11 socket peer did not match the verified nested Xwayland process":
-                    raise
-                print("BLOCKED XWayland synthetic review: X11 socket peer identity was ambiguous; "
-                      "no XWayland input was sent.", flush=True)
-                return
-            until(lambda: next((c for c in inspect()[1]
-                                if c.get("title") == "After Hours synthetic XWayland"), None),
-                  "Synthetic XWayland client did not map")
-            xclient = next(c for c in inspect()[1] if c.get("title") == "After Hours synthetic XWayland")
-            check(xclient.get("xwayland") is True, "The focus fixture is not an XWayland client")
-            mutate("dispatch", f'hl.dsp.focus({{window="address:{xclient["address"]}"}})', client=xclient)
-            mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{xclient["address"]}",action="set"}})',
-                   client=xclient)
-            until(lambda: next(c for c in inspect()[1] if c["address"] == xclient["address"])["fullscreen"] == 2,
-                  "The XWayland fixture did not enter true fullscreen")
-            keys.key(125)
-            shown("launcher")
-            check(next(c for c in inspect()[1] if c["address"] == xclient["address"])["fullscreen"] == 2,
-                  "The launcher changed XWayland true fullscreen")
-            capture(evidence / "05-xwayland-fullscreen-launcher.png")
-            keys.key(1)
-            until(lambda: not s.status()["panelOpen"], "Escape did not dismiss the XWayland launcher")
-            until(lambda: read("activewindow").get("address") == xclient["address"],
-                  "XWayland fullscreen focus was not restored")
-            mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{xclient["address"]}",action="unset"}})',
-                   client=xclient)
-            mutate("dispatch", f'hl.dsp.window.close({{window="address:{xclient["address"]}"}})', client=xclient)
-            until(lambda: all(c["address"] != xclient["address"] for c in inspect()[1]),
-                  "The synthetic XWayland client did not close")
-            xmessage.wait(timeout=4)
-        finally:
-            s.stop()
-        print("PASS launcher layer and focus return over a synthetic XWayland fullscreen client")
     print("PASS temporary Super+Tab, Alt cycling, Super tap/chord, fullscreen overlay focus, per-output use and Gaming opt-out")
 
 

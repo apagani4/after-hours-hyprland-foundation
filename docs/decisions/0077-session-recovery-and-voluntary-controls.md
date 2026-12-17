@@ -48,7 +48,13 @@ with the documented Noctalia 5.6 `panel-toggle` route for
 handles allow removing only the owned binding, so the baseline callback can be
 restored without globally unbinding the key or reloading the user's complete
 configuration. The window-tools plugin re-applies that binding after
-`configreloaded`. Alt+Tab and Alt+Shift+Tab retain their cycle actions.
+`configreloaded`. Before adding the temporary bind it checks for unowned
+`Super+Tab` registrations, logs a conflict and leaves them intact. Users with
+an inherited Atlas/Quickshell registration should remove or comment out that
+duplicate, or update the bridge so it registers only once; requiring custom
+globals in a personal `hyprland.lua` would make the portable session depend on
+one host's private Lua state. Alt+Tab and Alt+Shift+Tab retain their cycle
+actions.
 
 Standalone Super remains an opt-in session action. A Super tap can open the
 launcher over true fullscreen in Everyday, Ambient or Gaming; the launcher
@@ -102,12 +108,17 @@ another compositor signature, inherited residual process variables, a dead
 socket and reused PID, a legacy record without `caller_environment`, custom
 XDG restoration, mocked partial `systemctl` stderr, idempotent retry, mode
 restart interruption after restore, Super tap/chord, `configreloaded`, two
-outputs, true fullscreen and native floating-window move/resize. XWayland
-fullscreen focus remains unverified: the isolated X11 socket peer identity
-did not match the nested XWayland process, so the review stopped before input.
+outputs, true fullscreen and native floating-window move/resize. The XWayland
+fixture verifies the listening socket's creator peer and the separate child
+Xwayland process identity, then exercises synthetic clicks, fullscreen,
+Super/Escape and focus restoration. The socket peer is Hyprland because
+Xwayland inherits the compositor-created listening descriptor; it is not the
+child Xwayland PID. A Wayland CSD `set_minimized` request did not emit
+Hyprland 0.57.2's `minimized>>` socket2 event in the GTK fixture, so the
+service cannot catch that native button path without another API or patch.
 These checks do not replace physical Rocket League, Steam/Genshin or daily
-keyboard/pointer review. Overview's layout remains Functional rather than
-Polished pending owner feedback.
+keyboard/pointer review. Overview's layout remains Experimental pending owner
+feedback.
 
 To roll back the release, use `python3 scripts/after-hours.py rollback` from
 the checkout. To restore a running shell use `python3 scripts/after-hours.py

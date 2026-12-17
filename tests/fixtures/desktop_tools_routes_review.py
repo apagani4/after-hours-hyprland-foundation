@@ -21,7 +21,19 @@ def main():
         session.panel("desktop_tools_panel")
         time.sleep(.25)
         capture(evidence / "01-desktop-tools-top.png")
-        pointer.move(899, 553)
+        pointer.move(899, 469)
+        pointer.click()
+        until(lambda: session.status().get("activePanelId") == "after-hours/ambient-instrument:displays",
+              "Displays was not reachable by pointer from Desktop Tools")
+        pointer.key(1)
+        until(lambda: not session.status().get("panelOpen"), "Escape did not leave Displays")
+
+        session.panel("desktop_tools_panel")
+        for _ in range(3):
+            pointer.scroll(800, 500, 900)
+            time.sleep(.12)
+        capture(evidence / "02-desktop-tools-system-route.png")
+        pointer.move(899, 419)
         pointer.click()
         until(lambda: session.status().get("activePanelId") == "control-center",
               "System status shortcut did not open the native Control Center")
@@ -37,7 +49,7 @@ def main():
         time.sleep(.25)
         capture(evidence / "02-desktop-tools-bottom.png")
         sp.run(["wl-copy", "Synthetic text from the isolated Tools route test"], check=True, timeout=5)
-        pointer.move(899, 387)
+        pointer.move(899, 422)
         pointer.click()
         until(lambda: session.status().get("activePanelId") == "clipboard",
               "Clipboard shortcut did not open the native clipboard panel")

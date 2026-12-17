@@ -22,7 +22,9 @@ local function openEditor()
 end
 
 local function openSettings()
-  noctalia.runAsync({ "noctalia", "msg", "settings-open" }, function(result)
+  local helper = noctalia.getenv("AFTER_HOURS_SETTINGS_OPEN")
+  local args = helper and helper ~= "" and { helper } or { "noctalia", "msg", "settings-open" }
+  noctalia.runAsync(args, function(result)
     if result.exitCode ~= 0 then noctalia.notifyError(tr("settings"), tr("unavailable")) end
   end)
 end

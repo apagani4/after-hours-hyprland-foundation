@@ -36,6 +36,17 @@ local function panelRoute(id)
   noctalia.togglePanel(id)
 end
 
+local function openSettings()
+  local helper = noctalia.getenv("AFTER_HOURS_SETTINGS_OPEN")
+  local args = helper and helper ~= "" and { helper } or { "noctalia", "msg", "settings-open" }
+  panel.close()
+  if not noctalia.runAsync(args, function(result)
+    if result.exitCode ~= 0 then noctalia.notify(tr("title"), tr("unavailable")) end
+  end) then
+    noctalia.notify(tr("title"), tr("unavailable"))
+  end
+end
+
 local function action(title, description, glyph, activate, enabled)
   return { title = title, description = description, glyph = glyph, activate = activate, enabled = enabled ~= false }
 end
@@ -66,7 +77,7 @@ local function actionsFor(index)
     action("notifications", "notifications_tip", "bell", function() ipc("panel-toggle", "control-center", "notifications") end),
     action("clipboard", "clipboard_tip", "clipboard", function() panelRoute("clipboard") end,
       noctalia.getSetting("shell.clipboard_enabled") == true),
-    action("settings", "settings_tip", "settings", function() ipc("settings-open") end),
+    action("settings", "settings_tip", "settings", openSettings),
     action("studio", "studio_tip", "palette", function() panelRoute("after-hours/ambient-instrument:theme_picker_panel") end),
     action("displays", "displays_tip", "device-desktop", function()
       panelRoute("after-hours/ambient-instrument:displays")

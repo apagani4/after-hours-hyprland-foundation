@@ -27,10 +27,18 @@ function model.project(client, display, width, height)
 end
 
 function model.token(client)
+  local class = client and client.initialClass
+  if type(class) ~= "string" or class == "" then class = client and client.class end
   if not client or type(client.address) ~= "string" or not client.address:match("^0x[%da-fA-F]+$")
       or type(client.pid) ~= "number" or client.pid < 1 or client.pid % 1 ~= 0
-      or not client.mapped or type(client.initialClass) ~= "string" then return nil end
-  return client.address .. ":" .. tostring(client.pid) .. ":" .. client.initialClass
+      or not client.mapped or type(class) ~= "string" or class == "" then return nil end
+  return client.address .. ":" .. tostring(client.pid) .. ":" .. class
+end
+
+local function clientClass(client)
+  local class = client and client.initialClass
+  if type(class) ~= "string" or class == "" then class = client and client.class end
+  return type(class) == "string" and class ~= "" and class or nil
 end
 
 function model.workspaceKey(workspace)
@@ -39,8 +47,9 @@ function model.workspaceKey(workspace)
   return tostring(id)
 end
 
-function model.snapshot(monitors, workspaces, clients, active)
-  local view = { monitors = {}, workspaces = {}, focused = active and active.address }
+function model.snapshot(monitors, workspaces, clients, active, origins)
+  local view = { monitors = {}, workspaces = {}, minimized = {}, focused = active and active.address }
+  origins = type(origins) == "table" and origins or {}
   local byId = {}
   for _, monitor in ipairs(monitors) do
     if not monitor.disabled and (not monitor.mirrorOf or monitor.mirrorOf == "none") then
@@ -61,18 +70,38 @@ function model.snapshot(monitors, workspaces, clients, active)
     return entry
   end
   for _, workspace in ipairs(workspaces) do
-    add(workspace, view.monitors[workspace.monitor], workspace.type == "special")
+    if workspace.name ~= "special:after-hours-minimized" then
+      add(workspace, view.monitors[workspace.monitor], workspace.type == "special")
+    end
   end
   for _, monitor in pairs(view.monitors) do
     local normal = add(monitor.activeWorkspace, monitor, false)
-    local special = add(monitor.specialWorkspace, monitor, true)
+    local special = monitor.specialWorkspace
+      and monitor.specialWorkspace.name ~= "special:after-hours-minimized"
+      and add(monitor.specialWorkspace, monitor, true) or nil
     if normal then normal.active = true end
     if special then special.active = true end
     if monitor.focused then view.current = (special or normal or {}).key end
   end
   for _, window in ipairs(clients) do
-    local item = byId[model.workspaceKey(window.workspace)]
-    if item and model.token(window) then table.insert(item.windows, window) end
+    if model.token(window) then
+      if window.workspace and window.workspace.name == "special:after-hours-minimized" then
+        local origin = origins[window.address]
+        local item = {}
+        for key, value in pairs(window) do item[key] = value end
+        if type(origin) == "table" and tonumber(origin.pid) == window.pid then
+          item.originWorkspace = type(origin.workspaceName) == "string" and origin.workspaceName or ""
+          item.originMonitor = type(origin.monitor) == "string" and origin.monitor or ""
+        else
+          item.originWorkspace = ""
+          item.originMonitor = ""
+        end
+        table.insert(view.minimized, item)
+      else
+        local item = byId[model.workspaceKey(window.workspace)]
+        if item then table.insert(item.windows, window) end
+      end
+    end
   end
   table.sort(view.workspaces, function(a, b)
     if a.monitor ~= b.monitor then
@@ -106,8 +135,10 @@ function model.action(verb, window, workspace)
   end
   if not model.token(window) then return nil end
   local selector = '"address:' .. window.address .. '"'
+  local class = clientClass(window)
+  if not class then return nil end
   local identity = "local w=hl.get_window(" .. selector .. "); assert(w and w.mapped and w.pid=="
-    .. tostring(window.pid) .. " and w.initial_class==" .. quote(window.initialClass)
+    .. tostring(window.pid) .. " and (w.initial_class==" .. quote(class) .. " or w.class==" .. quote(class) .. ")"
     .. ',"Window changed"); '
   if verb == "focus" then return identity .. "hl.dispatch(hl.dsp.focus({window=" .. selector .. "}))" end
   if verb == "close" then return identity .. "hl.dispatch(hl.dsp.window.close({window=" .. selector .. "}))" end

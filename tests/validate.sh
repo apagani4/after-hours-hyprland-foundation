@@ -63,6 +63,7 @@ test -s "$plugin_dir/workspace-model.luau"
 if command -v lua >/dev/null; then
   (cd "$repo_dir" && lua tests/workspace-model.lua)
 fi
+python3 "$repo_dir/tests/beta-selection-guard.py"
 ! rg -q '"focuswindow"|"closewindow"' "$plugin_dir/spatial_overview.luau" "$plugin_dir/guide_panel.luau"
 rg -q 'guide\.' "$plugin_dir/guide_panel.luau"
 rg -q 'settings-open' "$plugin_dir/guide_panel.luau"
@@ -147,7 +148,11 @@ atlas = tomllib.loads((root / "integrations/noctalia/plugins/system-atlas/plugin
 if atlas.get("version") != "0.3.0":
     raise SystemExit("System Atlas layout revision must update its plugin version")
 for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py",
-                "application_surface_review.py", "application_colors_review.py", "staging_review.py"):
+                "application_surface_review.py", "application_colors_review.py", "staging_review.py",
+                "overview_minimized_review.py", "xwayland_client_review.py",
+                "workspace_output_review.py", "screenshot_freeze_review.py",
+                "launcher_pins_review.py", "studio_dock_size_review.py",
+                "display_compact_review.py", "super_tab_conflict_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
 ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()
@@ -211,6 +216,18 @@ if 'noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE")' not in tools_source:
     raise SystemExit("Desktop Tools does not show the actual session behavior mode")
 if 'openBuiltinPanel("control-center", "system")' not in tools_source or 'openBuiltinPanel("clipboard")' not in tools_source:
     raise SystemExit("Native System and Clipboard routes are not available from Desktop Tools")
+if 'tool("displays", "device-desktop", "displays_tip"' not in tools_source:
+    raise SystemExit("Desktop Tools does not expose the Displays panel")
+guide_source = (root / "integrations/noctalia/plugins/ambient-instrument/guide_panel.luau").read_text()
+if re.search(r"atlas|quickshell|\bqs\s+ipc", guide_source, re.IGNORECASE):
+    raise SystemExit("Guide still points to a retired Atlas or Quickshell route")
+if 'panelRoute("after-hours/ambient-instrument:displays")' not in guide_source:
+    raise SystemExit("Guide does not expose the Displays panel")
+if not (root / "integrations/noctalia/applications/after-hours-displays.desktop").is_file():
+    raise SystemExit("Launcher cannot discover the Arrange displays action")
+studio_source = (root / "integrations/noctalia/plugins/ambient-instrument/theme_picker_panel.luau").read_text()
+if 'operation("config", "dock.icon_size"' not in studio_source:
+    raise SystemExit("STUDIO does not write dock.icon_size through the native configuration ledger")
 if 'height = 476' not in (root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text():
     raise SystemExit("Desktop composition panel is not constrained for compact outputs")
 preference_source = (root / "scripts/compositor-preferences.py").read_text()

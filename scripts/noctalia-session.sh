@@ -245,11 +245,12 @@ with_xdg() {
     # Search desktop entries from the original application environment.
     local data_dirs=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
     if [[ -d "$runtime_data_dir" ]]; then data_dirs="$runtime_data_dir:$data_dirs"; fi
-    export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}:$data_dirs"
+    export XDG_DATA_DIRS="$data_home:${XDG_DATA_HOME:-$HOME/.local/share}:$data_dirs"
     export NOCTALIA_APP_ASSETS_DIR="$runtime_assets_dir"
     export AFTER_HOURS_NOCTALIA_MODE="$behavior_mode"
     export AFTER_HOURS_CALLER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     export AFTER_HOURS_OPEN_ROLE="$repo_dir/scripts/noctalia-open.sh"
+    export AFTER_HOURS_SETTINGS_OPEN="$repo_dir/scripts/noctalia-settings-open.sh"
     if [[ -f "$repo_dir/scripts/beta-stage.py" ]]; then
         export AFTER_HOURS_BETA_MANAGER="$repo_dir/scripts/beta-stage.py"
     else
@@ -375,7 +376,19 @@ end)(\"$action\",$quoted)" | grep -Fxq ok
 
 apply_overview_binding() {
     [[ -f "$repo_dir/scripts/session-keybindings.lua" ]] || return 1
-    overview_binding_command apply || return 1
+    local binds external_count
+    binds=$(hyprctl -j binds) || return 1
+    external_count=$(jq '[.[] | select(.modmask == 64 and ((.key // "") | ascii_upcase) == "TAB"
+        and (.submap // "") == ""
+        and .description != "After Hours baseline overview"
+        and .description != "After Hours overview")] | length' <<<"$binds") || return 1
+    if [[ "$external_count" -gt 0 ]]; then
+        overview_binding_command suspend || return 1
+        printf 'Super+Tab has %s external bind(s); left them intact and suspended the After Hours callback. Remove or comment the duplicate source bind, or use one updated bridge.\n' \
+            "$external_count" >&2
+    else
+        overview_binding_command apply || return 1
+    fi
     printf '%s\n' "$HYPRLAND_INSTANCE_SIGNATURE" > "$overview_binding_record_file" || {
         overview_binding_command restore || true
         return 1
@@ -387,6 +400,18 @@ restore_overview_binding() {
     [[ "$(<"$overview_binding_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
     overview_binding_command restore || return 1
     rm -f -- "$overview_binding_record_file"
+}
+
+report_capture_binding_conflict() {
+    local binds
+    binds=$(hyprctl -j binds) || return 0
+    if jq -e 'any(.[]; .modmask == 65 and ((.key // "") | ascii_upcase) == "S"
+          and .dispatcher == "HL.Dispatcher(exec_cmd)")
+        and any(.[]; .modmask == 65 and ((.key // "") | ascii_upcase) == "S"
+          and .dispatcher == "HL.Dispatcher(move)")' <<<"$binds" >/dev/null; then
+        printf 'Super+Shift+S has simultaneous screenshot and move bindings; keeping both registrations intact.\n'
+        printf 'Resolve the conflict in the source Hyprland config; runtime unbind would also erase the foreign action.\n'
+    fi
 }
 
 backup_profile() {
@@ -432,6 +457,19 @@ default_favorite_ids() {
     done
 }
 
+default_launcher_pin_ids() {
+    local role id
+    for role in terminal files browser system-monitor; do
+        desktop_role_id "$role" || continue
+    done
+    # These two local DesktopEntry actions are installed with the After Hours
+    # session and remain removable through Noctalia's native Pinned view.
+    for id in after-hours-settings after-hours-studio; do
+        desktop_entry_path "$id" >/dev/null || continue
+        printf '%s\n' "$id"
+    done
+}
+
 toml_string_array() {
     local first=1 id
     printf '['
@@ -453,6 +491,19 @@ write_default_favorites() {
     if [[ "${#favorite_ids[@]}" -gt 0 ]]; then
         printf 'pinned = %s\n' "$(toml_string_array "${favorite_ids[@]}")"
     fi
+}
+
+write_default_launcher_pins() {
+    local -a pin_ids=()
+    local file
+    for file in "$profile_file" "$state_home/noctalia/settings.toml"; do
+        [[ -f "$file" ]] || continue
+        if awk '/^\[/ {launcher = ($0 == "[shell.launcher]")} launcher && /^[[:space:]]*pinned[[:space:]]*=/ {found=1}
+            END {exit !found}' "$file"; then return 0; fi
+    done
+    mapfile -t pin_ids < <(default_launcher_pin_ids)
+    [[ "${#pin_ids[@]}" -gt 0 ]] || return 0
+    printf '[shell.launcher]\npinned = %s\n\n' "$(toml_string_array "${pin_ids[@]}")"
 }
 
 generate_overlay() {
@@ -684,6 +735,7 @@ generate_overlay() {
             # through native Settings when desired.
             printf 'reserve_space = true\nsmart_auto_hide = false\nauto_hide = false\nlayer = "top"\n\n'
         fi
+        write_default_launcher_pins
         # Native config merges an overlay table as a new bar if absent from the seed.
         local bar_name
         for bar_name in atelier tidal paper observatory viaduct; do
@@ -876,6 +928,7 @@ start_cmd() {
         echo 'The temporary Super+Tab Overview binding could not be applied; restoring.' >&2
         exit 1
     }
+    report_capture_binding_conflict
     if [[ "$window_treatment" == 1 ]]; then
         apply_window_treatment || {
             echo 'The flagship window treatment could not be applied; aborting the visual session.' >&2

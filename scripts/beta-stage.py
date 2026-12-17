@@ -25,6 +25,9 @@ RUNTIME_APP = Path("runtime/share/noctalia/assets")
 RUNTIME_BIN = Path("runtime/bin/noctalia")
 REVISION_RE = re.compile(r"[0-9a-f]{12}-[0-9a-f]{12}")
 XDG = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+XDG_STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+DEFAULT_ROOT = XDG / "after-hours/private-beta"
+DEFAULT_PROFILE = XDG_STATE / "after-hours/private-beta-session"
 CONTENTS = (
     "README.md", "assets/backgrounds", "components/quickshell", "config/personal/preferences.example.json",
     "docs/dependencies.md", "docs/development/noctalia-v5.6-runtime.md", "docs/development/beta-stage.md",
@@ -32,7 +35,8 @@ CONTENTS = (
     "integrations/noctalia", "patches/noctalia-v5.6", "prototypes/waybar",
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
-    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-session.sh",
+    "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-settings-open.sh",
+    "scripts/noctalia-session.sh",
     "scripts/session-guard.py", "scripts/session-keybindings.lua", "scripts/window-treatment.lua",
     "scripts/compositor-preferences.py",
     "scripts/after-hours.py", "scripts/beta-stage.py",
@@ -229,6 +233,22 @@ def choose(root, release):
         if current:
             setref(root, "previous", current)
         setref(root, "current", release)
+
+
+def selection_is_isolated(root, profile):
+    """Whether this profile can select a release without touching the owner profile.
+
+    Current/Previous are shared by every profile under a release root. A
+    caller-supplied profile must therefore use its own root before it may
+    change those pointers.
+    """
+    return root.expanduser().resolve() == DEFAULT_ROOT.expanduser().resolve() \
+        and profile.expanduser().resolve() != DEFAULT_PROFILE.expanduser().resolve()
+
+
+def require_selection_root(root, profile):
+    need(not selection_is_isolated(root, profile),
+         "An isolated --profile cannot change Current/Previous in the shared private-beta root; use a separate --root")
 
 
 def backup(profile):
@@ -432,8 +452,41 @@ def detached_start(launcher, argv, env, profile):
         os.close(ready_fd)
         with os.fdopen(read_fd, "rb", buffering=0) as ready:
             readable, _, _ = select.select([ready], [], [], 30)
-            need(readable, f"Still starting or recovering. Check status and {path}")
-            need(ready.read(6) == b"ready\n", f"Could not start After Hours. See {path}")
+            ready_message = ready.read(6) if readable else b""
+        if not readable or ready_message != b"ready\n":
+            # The worker owns a fresh process group. Stop that verified group
+            # before returning a timeout so it cannot outlive this isolated
+            # review or remain as a detached supervisor.
+            try:
+                if os.getpgid(worker) == worker:
+                    os.killpg(worker, 15)
+                else:
+                    os.kill(worker, 15)
+            except ProcessLookupError:
+                pass
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                try:
+                    finished, _ = os.waitpid(worker, os.WNOHANG)
+                except ChildProcessError:
+                    finished = worker
+                if finished:
+                    break
+                time.sleep(.05)
+            else:
+                try:
+                    if os.getpgid(worker) == worker:
+                        os.killpg(worker, 9)
+                    else:
+                        os.kill(worker, 9)
+                except ProcessLookupError:
+                    pass
+                try:
+                    os.waitpid(worker, 0)
+                except ChildProcessError:
+                    pass
+            reason = "Still starting or recovering" if not readable else "Could not start After Hours"
+            raise RuntimeError(f"{reason}; stopped the detached worker. Check status and {path}")
         print(f"After Hours is ready. Supervisor PID {worker}. Log: {path}")
 
 
@@ -507,6 +560,7 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
         need(stat.S_ISREG(log_info.st_mode) and log_info.st_uid == os.getuid()
              and stat.S_IMODE(log_info.st_mode) & 0o077 == 0,
              "Unsafe mode-restart log")
+        review = "AH_REVIEW_RUNTIME" in os.environ
         try:
             worker = os.fork()
         except OSError:
@@ -514,7 +568,14 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
         if worker == 0:
             result = 1
             try:
-                os.setsid()
+                # Production mode restarts intentionally outlive the UI IPC
+                # caller. Nested reviews must remain in their parent process
+                # session and a dedicated process group so the harness can
+                # stop and reap the complete worker tree on timeout.
+                if not review:
+                    os.setsid()
+                else:
+                    os.setpgid(0, 0)
                 try:
                     os.close(release_lock_fd)
                 except OSError:
@@ -570,7 +631,38 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
                 print(f"Mode restart failed: {error}", file=sys.stderr, flush=True)
             finally:
                 os._exit(result)
-        print(f"Mode restart scheduled: {active} → {mode}. Log: {log_path}")
+        if review:
+            deadline = time.monotonic() + 170
+            finished = 0
+            status = 0
+            while time.monotonic() < deadline:
+                finished, status = os.waitpid(worker, os.WNOHANG)
+                if finished:
+                    break
+                time.sleep(.1)
+            if not finished:
+                try:
+                    os.killpg(worker, 15)
+                except ProcessLookupError:
+                    pass
+                grace = time.monotonic() + 4
+                while time.monotonic() < grace:
+                    finished, status = os.waitpid(worker, os.WNOHANG)
+                    if finished:
+                        break
+                    time.sleep(.05)
+                if not finished:
+                    try:
+                        os.killpg(worker, 9)
+                    except ProcessLookupError:
+                        pass
+                    finished, status = os.waitpid(worker, 0)
+                need(False, f"Isolated mode restart timed out; its worker group was stopped. Inspect {log_path}")
+            need(os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
+                 f"Isolated mode restart failed; inspect {log_path}")
+            print(f"Mode restart completed synchronously for isolated review. Log: {log_path}")
+        else:
+            print(f"Mode restart scheduled: {active} → {mode}. Log: {log_path}")
     finally:
         if log_fd is not None:
             os.close(log_fd)
@@ -582,8 +674,7 @@ def main():
     parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover", "recover-stale", "migrate", "rollback", "remove", "status"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
-    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    parser.add_argument("--profile", type=Path, default=state / "after-hours/private-beta-session")
+    parser.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
     parser.add_argument("--from-profile", type=Path, help="stopped source profile for migrate")
     parser.add_argument("--source-root", type=Path, default=XDG / "after-hours/private-beta",
                          help="source release prefix for migrate")
@@ -646,6 +737,10 @@ def main():
                 verify_release(candidate)
             else:
                 candidate = stage(root, plan, args.appearance)
+            if selection_is_isolated(root, profile):
+                print(f"Staged without changing shared Current/Previous: {candidate.name}")
+                print("This isolated profile needs a separate --root before activation.")
+                return
             backup(profile)
             choose(root, candidate)
             print(f"Installed and selected release: {candidate.name}")
@@ -698,6 +793,28 @@ def main():
                     else "recover-stale"
             elif pending.exists():
                 action = "recover-stale"
+            elif any((profile / name).exists() for name in RECOVERY_RECORDS):
+                signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+                matches_current = False
+                for name in RECOVERY_RECORDS:
+                    marker = profile / name
+                    if not marker.exists() or name in ("noctalia.pid", "session-state.json"):
+                        continue
+                    if name == "compositor-preferences.active":
+                        try:
+                            value = private_json(marker).get("instance")
+                        except (OSError, ValueError, RuntimeError) as error:
+                            raise RuntimeError(f"Invalid orphan compositor marker {name}: {error}") from error
+                    else:
+                        need(marker.is_file() and not marker.is_symlink(),
+                             f"Unsafe orphan compositor marker: {name}")
+                        value = marker.read_text().strip()
+                    if value == signature:
+                        matches_current = True
+                    else:
+                        matches_current = False
+                        break
+                action = "restore" if matches_current and signature else "recover-stale"
             else:
                 raise RuntimeError("No After Hours recovery is pending")
             launcher = str(current / "scripts/noctalia-session.sh")
@@ -712,12 +829,14 @@ def main():
             idle(profile)
             verify_release(release)
             if release != current:
+                require_selection_root(root, profile)
                 backup(profile)
                 choose(root, release)
             return
         if command_name == "rollback":
             idle(profile)
             verify_release(previous)
+            require_selection_root(root, profile)
             backup(profile)
             choose(root, previous)
             return

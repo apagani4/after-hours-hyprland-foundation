@@ -97,15 +97,50 @@ local function reapplyOverviewBinding()
     if result.exitCode ~= 0 then return end
     local binds = decode(result.stdout)
     if type(binds) ~= "table" then return end
+    local external = 0
     for _, bind in ipairs(binds) do
-      if bind.description == "After Hours overview" then return end
+      if bind.modmask == 64 and string.upper(tostring(bind.key or "")) == "TAB"
+          and (bind.submap or "") == ""
+          and bind.description ~= "After Hours baseline overview"
+          and bind.description ~= "After Hours overview" then
+        external += 1
+      end
     end
+    if external > 0 then
+      local expression = "(function(...) " .. source .. "\nend)(\"suspend\")"
+      run({ "hyprctl", "eval", expression }, function(suspended)
+        if suspended.exitCode ~= 0 then
+          noctalia.log("window-tools: could not suspend owned Super+Tab bind with an external conflict")
+          return
+        end
+        noctalia.log("window-tools: Super+Tab has " .. tostring(external)
+          .. " external bind(s); kept them intact and suspended the After Hours bind. "
+          .. "Remove or comment the duplicate source bind, or use one updated bridge.")
+      end)
+      return
+    end
+    -- Reconcile after configreloaded: the base callback may have been
+    -- re-registered by the user's Lua config.
     local expression = "(function(...) " .. source .. "\nend)(\"apply\","
       .. (noctalia.json.encode(command) or "\"\"") .. ")"
     run({ "hyprctl", "eval", expression }, function(applied)
       if applied.exitCode ~= 0 then
         noctalia.log("window-tools: Super+Tab reactivation failed")
+        return
       end
+      run({ "hyprctl", "-j", "binds" }, function(verified)
+        if verified.exitCode ~= 0 then return end
+        local current = decode(verified.stdout)
+        local count = 0
+        for _, bind in ipairs(type(current) == "table" and current or {}) do
+          if bind.modmask == 64 and string.upper(tostring(bind.key or "")) == "TAB"
+              and (bind.submap or "") == "" then count += 1 end
+        end
+        if count ~= 1 then
+          noctalia.log("window-tools: Super+Tab still has an unowned conflicting bind; "
+            .. "kept it intact rather than deleting a personal callback")
+        end
+      end)
     end)
   end)
 end
@@ -282,6 +317,20 @@ local function dispatch(address, action, workspaceId, pid, done)
   end)
 end
 
+local function handleNativeMinimize(data)
+  local address, value = tostring(data or ""):match("^(0x[%da-fA-F]+),([01])$")
+  if not validAddress(address) or value ~= "1" then return end
+  findClient(address, function(client)
+    if not validAddress(client.address) or not validId(client.pid) or client.mapped == false
+        or (client.workspace and client.workspace.name == MINIMIZED_WORKSPACE) then return end
+    if not remember(address, client) then return end
+    dispatch(address, "minimize", nil, client.pid, function(ok)
+      if ok then refresh()
+      else noctalia.log("window-tools: native minimize request could not be moved to the minimized shelf") end
+    end)
+  end)
+end
+
 local function windowActionExpression(client, action, desiredMaximized)
   local selector = '"address:' .. client.address .. '"'
   local identity = 'local w=hl.get_window(' .. selector .. '); assert(w and w.mapped and w.pid=='
@@ -350,15 +399,16 @@ local function isMinimized(address)
   return nil
 end
 
-local function restore(address)
+local function restore(address, expectedPid)
   local known = isMinimized(address)
-  if not known then return end
+  if not known or (expectedPid and known.pid ~= expectedPid) then return end
   local origin = state.origins[address]
   local function withDestination(destination)
     if not validId(destination) then return end
     findClient(address, function(client)
       if not client or client.mapped == false or not client.workspace
-          or client.workspace.name ~= MINIMIZED_WORKSPACE then refresh(); return end
+          or client.workspace.name ~= MINIMIZED_WORKSPACE
+          or (expectedPid and client.pid ~= expectedPid) then refresh(); return end
       local pid = client.pid
       dispatch(address, "restore", destination, pid, function(ok)
         if ok then state.origins[address] = nil; saveOrigins() end
@@ -395,7 +445,7 @@ local function handle(action, payload)
     if not address and validAddress(payload) then address = payload end
     minimize(address, pid)
   elseif action == "maximize" or action == "close" then windowAction(action, address, pid, desiredMaximized)
-  elseif action == "restore" then restore(payload)
+  elseif action == "restore" then restore(address or payload, pid)
   elseif action == "restore-last" then restore(state.order[1])
   elseif action == "restore-all" then restoreAll()
   elseif action == "panel" then noctalia.togglePanel("after-hours/window-tools:minimized_panel") end
@@ -405,10 +455,12 @@ function onIpc(action, payload) handle(action, payload) end
 
 local relevant = { openwindow = true, closewindow = true, movewindowv2 = true, activewindowv2 = true,
   workspacev2 = true, monitorremoved = true, monitoraddedv2 = true, monitorlayout = true,
-  configreloaded = true }
+  configreloaded = true, minimized = true }
 state.subscription = noctalia.compositor.subscribe({}, function(event, data)
   if event == "reset" then refresh(); return end
-  if event == "activewindowv2" and noctalia.getConfig("restore_on_focus") ~= false
+  if event == "minimized" then
+    handleNativeMinimize(data)
+  elseif event == "activewindowv2" and noctalia.getConfig("restore_on_focus") ~= false
       and validAddress("0x" .. tostring(data or "")) and isMinimized("0x" .. tostring(data)) then
     restore("0x" .. tostring(data))
   elseif event == "configreloaded" then

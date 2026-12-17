@@ -25,6 +25,36 @@ assert(snapshot.workspaces[2].key == "2" and snapshot.workspaces[2].active)
 assert(#snapshot.workspaces[2].windows == 0)
 assert(snapshot.workspaces[3].name == "Notes" and not snapshot.workspaces[3].active)
 
+-- A fullscreen XWayland client with an empty initialClass still has a useful
+-- compositor class and remains eligible for the regular workspace overview.
+local xclient = { address = "0xbbbb", pid = 125, mapped = true, initialClass = "", class = "SyntheticX11",
+  xwayland = true, fullscreen = 2, at = {20, 30}, size = {900, 600}, workspace = { id = 2 }, title = "XWayland fixture" }
+local xview = model.snapshot({ right }, { { id = 2, name = "2", monitor = right.name } }, { xclient }, xclient)
+assert(#xview.workspaces[1].windows == 1 and xview.workspaces[1].windows[1].fullscreen == 2)
+assert(model.token(xclient) == "0xbbbb:125:SyntheticX11")
+assert(model.action("focus", xclient) ~= nil)
+
+-- The minimized workspace gets a separate restore tray with origin metadata,
+-- rather than vanishing from the ordinary desktop list.
+local minimized = { address = "0xcccc", pid = 126, mapped = true, initialClass = "SyntheticMinimized",
+  class = "SyntheticMinimized", at = {40, 50}, size = {500, 300},
+  workspace = { id = -1337, name = "special:after-hours-minimized" }, title = "Hidden test window" }
+local origin = { pid = 126, workspaceId = 4, workspaceName = "4", monitor = "Left" }
+local withTray = model.snapshot({ right }, {
+  { id = 2, name = "2", monitor = right.name },
+  { id = -1337, name = "special:after-hours-minimized", monitor = right.name, type = "special" },
+}, { xclient, minimized }, xclient, { [minimized.address] = origin })
+assert(#withTray.workspaces == 1 and #withTray.workspaces[1].windows == 1)
+assert(#withTray.minimized == 1 and withTray.minimized[1].originWorkspace == "4"
+  and withTray.minimized[1].originMonitor == "Left")
+local minimizedWithoutOrigin = { address = minimized.address, pid = minimized.pid, mapped = minimized.mapped,
+  initialClass = minimized.initialClass, class = minimized.class, at = minimized.at, size = minimized.size,
+  workspace = minimized.workspace, title = minimized.title }
+local withoutOrigin = model.snapshot({ right }, { { id = 2, name = "2", monitor = right.name } },
+  { minimizedWithoutOrigin }, xclient)
+assert(#withoutOrigin.minimized == 1 and withoutOrigin.minimized[1].originWorkspace == ""
+  and withoutOrigin.minimized[1].originMonitor == "")
+
 -- Execute emitted Lua using test stubs. The same guard and dispatch must
 -- share one evaluation, including when a class contains executable syntax.
 client.initialClass = '";os.exit(95);--\nárbol'

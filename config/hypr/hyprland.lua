@@ -33,9 +33,11 @@ hl.bind("SUPER + F1", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 
 -- temporarily replace this one binding and restore it without reloading the
 -- user's full compositor configuration.
 _G.after_hours_super_tab_callback = function()
-    hl.dispatch(hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action atlas || true"))
+    hl.dispatch(hl.dsp.exec_cmd("command -v noctalia >/dev/null 2>&1 && noctalia msg panel-toggle after-hours/ambient-instrument:spatial_overview"))
 end
-_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback)
+_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback, {
+    description = "After Hours baseline overview",
+})
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
 -- Native movement stays available for floating clients without convenient
@@ -46,7 +48,7 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description
 -- user's local bin directory; the fallback keeps this baseline harmless when
 -- the tools were not selected.
 hl.bind("PRINT", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture screen"), { locked = true })
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture region"), { locked = true })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd([[if command -v noctalia >/dev/null 2>&1 && noctalia msg status >/dev/null 2>&1; then noctalia msg screenshot-region; else grim -g "$(slurp)" - | wl-copy; fi]]))
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("command -v after-hours-capture >/dev/null 2>&1 && after-hours-capture ocr"), { locked = true })
 for i = 1, 10 do
     local key = i % 10

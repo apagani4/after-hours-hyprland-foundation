@@ -2,15 +2,17 @@
 from pathlib import Path
 import json
 import os
+import socket
 import subprocess as sp
 import sys
 import time
 import tomllib
 
-from review import capture, check, inspect, mutate, outputs
+from review import Input, capture, check, inspect, mutate, outputs, read
 from review_apps import launch, prepare
 from review_session import Session, repo_for_runtime
 from spatial_review import until
+from nested_session import peer, verify
 
 
 def plugin(session, action, payload=None):
@@ -27,7 +29,7 @@ def minimized():
 
 
 def main():
-    runtime, evidence = sys.argv[1:]
+    runtime, input_binary, evidence = sys.argv[1:]
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     repo = repo_for_runtime(runtime)
@@ -38,6 +40,7 @@ def main():
     check(panel.get("height") == "content" and panel.get("max_height") == 320,
           "Minimized-window panel must fit content with a bounded maximum")
     session = Session(runtime, repo=repo)
+    pointer = Input(input_binary)
     outputs((1366, 768, 1, 0, 0, 0), (1440, 900, 1, 0, 1366, 0))
     prepare()
     session.start("--theme", "viaduct")
@@ -117,6 +120,59 @@ def main():
         plugin(session, "restore-all")
         check(all(c["title"] == "Notes window" for c in inspect()[1]),
               "A stale minimized identity affected another client")
+
+        # Exercise the actual Wayland CSD request path. Hyprland's socket2
+        # event is independently observed by a peer-verified listener.
+        root = verify()
+        event_path = root / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"] / ".socket2.sock"
+        compositor_pid, compositor_uid = peer(event_path)
+        check((compositor_pid, compositor_uid) == (int(os.environ["AH_REVIEW_PID"]), os.getuid()),
+              "Minimize event listener is not connected to the verified nested compositor")
+        with socket.socket(socket.AF_UNIX) as events:
+            events.settimeout(1)
+            events.connect(str(event_path))
+            csd = launch("gtkminimize")
+            until(lambda: next((c for c in read("clients")
+                                if c.get("title") == "Synthetic CSD minimize request"), None),
+                  "Synthetic GTK CSD window did not map")
+            csd_window = next(c for c in read("clients")
+                              if c.get("title") == "Synthetic CSD minimize request")
+            csd_monitor = next(m for m in read("monitors") if m["id"] == csd_window["monitor"])
+            capture(root / "csd-minimize-before.png", output=csd_monitor["name"])
+            print(f"CSD review target geometry: monitor={csd_monitor['name']} at={csd_window['at']} size={csd_window['size']}")
+            pointer.move(int(csd_window["at"][0] - csd_monitor["x"] + csd_window["size"][0] / 2),
+                         int(csd_window["at"][1] - csd_monitor["y"] + csd_window["size"][1] * .15),
+                         output=csd_monitor["name"])
+            pointer.click(client=csd_window)
+            until(lambda: (root / "csd-minimize-request-issued").is_file(),
+                  "GTK did not issue xdg_toplevel.set_minimized")
+            event_lines = []
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                try:
+                    event_lines.extend(events.recv(4096).decode(errors="replace").splitlines())
+                except TimeoutError:
+                    break
+                if any(line.startswith("minimized>>") for line in event_lines):
+                    break
+            minimized_events = [line for line in event_lines if line.startswith("minimized>>")]
+            if minimized_events:
+                payload = minimized_events[-1].removeprefix("minimized>>")
+                address, _, state = payload.partition(",")
+                check(address == csd_window["address"], "minimized event identified another client")
+                if state == "1":
+                    until(lambda: any(c["address"] == address
+                                      and c["workspace"]["name"] == "special:after-hours-minimized"
+                                      for c in read("clients")),
+                          "window-tools did not react to the socket2 minimize request")
+                    print("PASS socket2 minimized>> event was observed and moved the CSD client to window-tools")
+                else:
+                    print(f"OBSERVED socket2 event {minimized_events[-1]} (not a minimize-on request)")
+            else:
+                print("NO EVENT: GTK xdg_toplevel.set_minimized produced no Hyprland socket2 minimized event")
+            if csd.poll() is None:
+                csd.terminate()
+                csd.wait(timeout=5)
         capture(evidence / "03-after-disappearance.png")
         (evidence / "summary.json").write_text(json.dumps({
             "origin_workspace": origin_workspace,

@@ -62,7 +62,7 @@ def state_root() -> Path:
     return root
 
 
-def verify_compositor() -> tuple[str, int]:
+def verify_compositor(action: str = "status") -> tuple[str, int]:
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
     display = os.environ.get("WAYLAND_DISPLAY", "")
     instance = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
@@ -71,16 +71,28 @@ def verify_compositor() -> tuple[str, int]:
             "Expected an identified Hyprland Wayland session")
     folder = runtime / "hypr" / instance
     require(folder.resolve() == folder, "Hyprland socket path is not canonical")
-    lines = (folder / "hyprland.lock").read_text().splitlines()
+    unavailable = ("Cannot restore compositor preferences" if action == "restore"
+                   else "Cannot access the recorded compositor preferences")
+    try:
+        lines = (folder / "hyprland.lock").read_text().splitlines()
+    except FileNotFoundError as error:
+        raise PreferenceError(f"{unavailable}: the Hyprland lock is missing; the preference journal was kept.") from error
     require(len(lines) == 2 and lines[1] == display and lines[0].isdigit(),
             "Hyprland lock does not match the current Wayland display")
     sock_path = folder / ".socket.sock"
-    sock_info = sock_path.lstat()
+    try:
+        sock_info = sock_path.lstat()
+    except FileNotFoundError as error:
+        raise PreferenceError(f"{unavailable}: the Hyprland command socket is missing; the preference journal was kept.") from error
     require(stat.S_ISSOCK(sock_info.st_mode) and sock_info.st_uid == os.getuid(),
             "Hyprland command socket is not owned by this user")
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(3)
-        sock.connect(str(sock_path))
+        try:
+            sock.connect(str(sock_path))
+        except (ConnectionRefusedError, FileNotFoundError) as error:
+            raise PreferenceError(f"{unavailable}: the Hyprland command socket is no longer listening; "
+                                  "the preference journal was kept.") from error
         pid, uid, _ = struct.unpack(
             "3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
     require(uid == os.getuid() and str(pid) == lines[0],
@@ -487,8 +499,8 @@ def main(argv: list[str]) -> int:
     fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "r+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        instance, _ = verify_compositor()
         action = argv[0]
+        instance, _ = verify_compositor(action)
         if action == "status": result = status(root, instance)
         elif action == "begin": result = begin(root, instance)
         elif action == "reset": result = reset(root, instance)
@@ -503,6 +515,9 @@ def main(argv: list[str]) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main(sys.argv[1:]))
-    except (OSError, ValueError, KeyError, TypeError, sp.SubprocessError, PreferenceError) as error:
-        print(json.dumps({"error": str(error)}), file=sys.stderr)
+    except PreferenceError as error:
+        print(f"compositor-preferences: {error}", file=sys.stderr)
+        raise SystemExit(1)
+    except (OSError, ValueError, KeyError, TypeError, sp.SubprocessError) as error:
+        print(f"compositor-preferences: operation failed: {error}", file=sys.stderr)
         raise SystemExit(1)

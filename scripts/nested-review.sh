@@ -4,12 +4,16 @@
 set -euo pipefail
 
 enable_xwayland=0
-if [[ "${1:-}" == --xwayland ]]; then
-    enable_xwayland=1
+negative_super_tab=0
+while [[ "${1:-}" == --xwayland || "${1:-}" == --negative-super-tab ]]; do
+    case "$1" in
+        --xwayland) enable_xwayland=1 ;;
+        --negative-super-tab) negative_super_tab=1 ;;
+    esac
     shift
-fi
+done
 if [[ "$#" -lt 2 || "$1" != -- ]]; then
-    echo 'Usage: nested-review.sh [--xwayland] -- COMMAND [ARG...]' >&2
+    echo 'Usage: nested-review.sh [--xwayland] [--negative-super-tab] -- COMMAND [ARG...]' >&2
     exit 2
 fi
 shift
@@ -33,6 +37,7 @@ exec env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
     AQ_NO_MODIFIERS=1 GSETTINGS_BACKEND=memory QT_QPA_PLATFORM=wayland \
     GDK_BACKEND=wayland MOZ_ENABLE_WAYLAND=1 \
     AH_REVIEW_REPO="$repo" AH_REVIEW_RUNTIME="$review" AH_REVIEW_XWAYLAND="$enable_xwayland" \
+    AH_REVIEW_NEGATIVE_SUPER_TAB="$negative_super_tab" \
     PYTHONDONTWRITEBYTECODE=1 \
     dbus-run-session --config-file="$repo/tests/fixtures/review-bus.conf" -- \
     python3 "$repo/tests/fixtures/nested_session.py" "$parent" "$@"

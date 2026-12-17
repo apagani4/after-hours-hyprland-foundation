@@ -14,9 +14,25 @@ hl.config({
 })
 hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
 hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = i }))
+    hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+for _, key in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind("SUPER + " .. key, hl.dsp.focus({ direction = key }))
+end
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
+local capture_marker = os.getenv("AH_REVIEW_RUNTIME") .. "/capture-super-shift-s-ran"
+assert(capture_marker:match("^/tmp/ah%-review%.[%w]+/[a-z%-]+$"), "Unsafe review marker path")
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("touch " .. capture_marker), { description = "Synthetic screenshot" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.window.move({ workspace = "special:review-capture" }),
+    { description = "Synthetic special workspace conflict" })
 _G.after_hours_super_tab_callback = function()
-    hl.dispatch(hl.dsp.exec_cmd("true"))
+    local marker = os.getenv("AH_REVIEW_RUNTIME") .. "/base-super-tab-ran"
+    assert(marker:match("^/tmp/ah%-review%.[%w]+/[a-z%-]+$"), "Unsafe review marker path")
+    hl.dispatch(hl.dsp.exec_cmd("touch " .. marker))
 end
-_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback)
+_G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback,
+    { description = "After Hours baseline overview" })

@@ -35,7 +35,7 @@ def main():
 
     # Keep the window treatment out of this fixture so the display watchdog
     # is the only source of compositor writes after Noctalia dies.
-    s.start("--theme", "paper", official=True)
+    s.start("--theme", "viaduct", official=True)
     try:
         s.msg("config-set", "shell.lang", '"es"')
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')

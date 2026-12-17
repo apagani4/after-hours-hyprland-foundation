@@ -31,6 +31,17 @@ local function iconFor(window, size)
   return ui.glyph({ name = "app-window", size = size, color = "on_surface_variant" })
 end
 
+local function minimizedOrigins()
+  local stateHome = noctalia.getenv("NOCTALIA_STATE_HOME")
+  if type(stateHome) ~= "string" or stateHome:sub(1, 1) ~= "/"
+      or #stateHome > 2048 or stateHome:find("[%c]") then return {} end
+  -- NOCTALIA_STATE_HOME is the shared state root. pluginDataDir() stores
+  -- plugin files below its Noctalia namespace.
+  local text = noctalia.readFile(stateHome .. "/noctalia/plugins/data/after-hours/window-tools/origins.json")
+  local value = type(text) == "string" and noctalia.json.decode(text) or nil
+  return type(value) == "table" and value or {}
+end
+
 local function current()
   if not state.view then return nil end
   for _, workspace in ipairs(state.view.workspaces) do
@@ -103,6 +114,30 @@ local function act(verb, window, workspace)
   end
 end
 
+local function restoreMinimized(window)
+  if not state.open or state.actionPending or not model.token(window)
+      or type(window.pid) ~= "number" or window.pid < 1 then return end
+  local generation = state.generation
+  state.actionPending = true
+  local identity = "identity " .. window.address .. " " .. tostring(window.pid)
+  if not noctalia.runAsync({ "noctalia", "msg", "plugin", "after-hours/window-tools:minimize",
+      "all", "restore", identity }, function(result)
+        if generation ~= state.generation or not state.open then return end
+        state.actionPending = false
+        if result.exitCode == 0 then
+          state.window = nil
+          state.error = nil
+        else
+          state.error = tr("desktop_changed")
+        end
+        refreshOverview()
+      end) then
+    state.actionPending = false
+    state.error = tr("hyprland_unreachable")
+    render()
+  end
+end
+
 local function readSnapshot(stdout)
   local chunks = string.split(stdout, "\n\n\n")
   if #chunks ~= 4 then return nil end
@@ -111,7 +146,7 @@ local function readSnapshot(stdout)
   local clients = noctalia.json.decode(chunks[3])
   local active = noctalia.json.decode(chunks[4])
   if not (monitors and workspaces and clients and active) then return nil end
-  return model.snapshot(monitors, workspaces, clients, active)
+  return model.snapshot(monitors, workspaces, clients, active, minimizedOrigins())
 end
 
 function refreshOverview()
@@ -271,6 +306,35 @@ local function windowList(workspace, wide)
   return result
 end
 
+local function minimizedSection()
+  local windows = state.view and state.view.minimized or {}
+  if #windows == 0 then return nil end
+  local rows = {}
+  for _, window in ipairs(windows) do
+    local origin = type(window.originWorkspace) == "string" and window.originWorkspace ~= ""
+      and window.originWorkspace or tr("origin_unknown")
+    local originMonitor = type(window.originMonitor) == "string" and window.originMonitor or ""
+    if originMonitor ~= "" then origin ..= " · " .. originMonitor end
+    table.insert(rows, ui.row({ key = "minimized:" .. model.token(window), gap = 8,
+      align = "center", paddingH = 8, paddingV = 5, fill = "surface_container_high",
+      radius = 6 }, {
+      iconFor(window, 20),
+      ui.column({ flexGrow = 1, gap = 1, align = "start" }, {
+        ui.label({ text = title(window), fontSize = 12, maxLines = 1 }),
+        ui.label({ text = origin, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
+      }),
+      ui.button({ text = tr("restore_minimized"), variant = "outline", controlSize = "sm",
+        enabled = not state.actionPending, onClick = function() restoreMinimized(window) end }),
+    }))
+  end
+  return ui.column({ gap = 5, padding = 8, fill = "surface_container_low",
+    border = "outline_variant", borderWidth = 1, radius = 7 }, {
+    ui.label({ text = tr("minimized") .. " · " .. tostring(#windows), fontSize = 13,
+      fontWeight = "bold" }),
+    ui.scroll({ key = "overview-minimized", height = 100, gap = 4, align = "stretch" }, rows),
+  })
+end
+
 local function destinationButtons(workspace, window)
   local items = {}
   for _, target in ipairs(state.view.workspaces) do
@@ -374,11 +438,13 @@ function render()
     end
     local prompt = tr("keyboard_hint")
     table.insert(children, label(prompt, 11, { color = "on_surface_variant", maxLines = 2 }))
-  elseif not err then
+  elseif not err and (not state.view or #(state.view.minimized or {}) == 0) then
     table.insert(children, label(state.pending and tr("loading") or tr("none_available"), 14))
   else
     table.insert(children, ui.button({ text = tr("try_again"), onClick = refreshOverview, controlSize = "sm", variant = "outline" }))
   end
+  local minimized = minimizedSection()
+  if minimized then table.insert(children, 2, minimized) end
   panel.render(ui.column({ gap = 12, padding = 16, align = "stretch", flexGrow = 1 }, children))
 end
 
