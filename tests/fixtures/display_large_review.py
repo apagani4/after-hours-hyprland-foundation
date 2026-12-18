@@ -1,7 +1,6 @@
 """Review the Spanish display footer with two full-size, offset outputs."""
 import json
 from pathlib import Path
-import os
 import sys
 import time
 
@@ -31,11 +30,12 @@ def main():
         capture(evidence / "displays-fullsize-negative.png", "Review-A")
         capture(evidence / "displays-fullsize-primary.png", "Review-B")
 
-        # The panel is 550×528 and centred on the 1920×1080 output. Click the
-        # rightmost primary footer action on a freshly checked pointer target.
-        pointer.move(1192, 786, "Review-A")
+        # The footer is fixed at the panel bottom. Its measured center on the
+        # 1920×1080 output is x=1125, y=758 after the Spanish panel is open.
+        pointer.move(1125, 758, "Review-A")
+        capture(evidence / "displays-save-hover.png", "Review-A")
         pointer.click()
-        saved = Path(os.environ["XDG_STATE_HOME"]) / "after-hours/display-layout.json"
+        saved = session.state / "state/after-hours/display-layout.json"
         until(saved.is_file, "The Spanish Save arrangement action did not persist the isolated layout")
         record = json.loads(saved.read_text())
         check(record.get("version") == 2 and len(record.get("monitors", {})) == 2,
