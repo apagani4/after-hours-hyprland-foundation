@@ -160,9 +160,9 @@ def main():
         open_launcher("03-game-click")
         body = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-fullscreen-a-body-clicked"
         body.unlink(missing_ok=True)
-        # Click an exposed synthetic game region beside the centered launcher;
-        # the launcher panel itself covers the window's geometric center.
-        pointer.move(500, fullscreen["at"][1] - displays[0]["y"] + fullscreen["size"][1] // 2 + 44,
+        # The synthetic GTK button is placed below and left of the centered
+        # launcher, away from the top bar and centered dock.
+        pointer.move(160, fullscreen["size"][1] - 180,
                      "Review-A")
         pointer.click(client=fullscreen)
         until(lambda: not session.status()["panelOpen"],
