@@ -1,5 +1,6 @@
 """Capture the first-run pinned launcher with an empty query."""
 import json
+import os
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -15,8 +16,13 @@ from spatial_review import until
 def main():
     runtime, input_binary, evidence_root, *options = sys.argv[1:]
     theme = options[0] if options else "viaduct"
+    locale = options[1] if len(options) > 1 else None
     if theme not in ("viaduct", "paper"):
         raise RuntimeError("Unexpected theme")
+    if locale:
+        os.environ["LANG"] = locale
+        os.environ["LC_ALL"] = locale
+        os.environ["LC_MESSAGES"] = locale
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0))
