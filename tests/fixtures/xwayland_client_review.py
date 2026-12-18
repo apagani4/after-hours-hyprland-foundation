@@ -1,6 +1,7 @@
 """Exercise a real synthetic GTK/X11 client only on nested Xwayland."""
 from pathlib import Path
 import os
+import subprocess as sp
 import sys
 import time
 
@@ -8,6 +9,7 @@ from review import Input, capture, check, inspect, mutate, outputs, read
 from review_apps import launch, prepare
 from review_session import Session
 from spatial_review import until
+from xwayland_identity import verified_nested_xwayland
 
 
 def noctalia_layer_levels(output):
@@ -44,7 +46,7 @@ def main():
         capture(evidence / "xwayland-client-before.png", output=monitor["name"])
         marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "xwayland-clicked"
         keys.move(int(client["at"][0] - monitor["x"] + client["size"][0] / 2),
-                  int(client["at"][1] - monitor["y"] + client["size"][1] * .90),
+                  int(client["at"][1] - monitor["y"] + client["size"][1] / 2),
                   output=monitor["name"])
         keys.click(client=client)
         until(marker.exists, "Synthetic XWayland button did not receive a pointer click")
@@ -111,9 +113,26 @@ def main():
         # work area differently from a normal toplevel.
         output_width = monitor["width"] // int(monitor["scale"])
         output_height = monitor["height"] // int(monitor["scale"])
-        keys.move(output_width // 2, int(output_height * .94), output=monitor["name"])
-        keys.click(client=client)
-        until(marker.exists, "Fullscreen XWayland client did not receive a pointer click")
+        click_x = client["at"][0] + client["size"][0] // 2 - monitor["x"]
+        click_y = client["at"][1] + client["size"][1] // 2 - monitor["y"]
+        check(0 <= click_x < output_width and 0 <= click_y < output_height,
+              f"Synthetic GTK click target is outside the verified client geometry: {(click_x, click_y)}")
+        keys.move(click_x, click_y, output=monitor["name"])
+        capture(evidence / "xwayland-fullscreen-restored.png", output=monitor["name"])
+        display, x_socket, auth, xwayland_pid = verified_nested_xwayland()
+        check(x_socket.is_socket() and x_socket.stat().st_uid == os.getuid() and xwayland_pid > 0,
+              "XTest click lost the verified nested Xwayland listener/child")
+        helper = Path(os.environ["AH_REVIEW_RUNTIME"]) / "xwayland-click"
+        sp.run(["cc", str(Path(__file__).with_name("xwayland-click.c")), "-o", str(helper),
+                *sp.check_output(["pkg-config", "--cflags", "--libs", "xtst", "x11"],
+                                 text=True).split()], check=True, timeout=15)
+        x11_environment = {**os.environ, "DISPLAY": display}
+        if auth:
+            x11_environment["XAUTHORITY"] = auth
+        check(x11_environment.get("WAYLAND_DISPLAY") == os.environ["WAYLAND_DISPLAY"],
+              "XTest helper left the isolated nested session")
+        sp.run([str(helper), str(click_x), str(click_y)], env=x11_environment, check=True, timeout=5)
+        until(marker.exists, "Verified XTest click did not reach the fullscreen XWayland client")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{client["address"]}",action="unset"}})',
                client=client)
         mutate("dispatch", f'hl.dsp.window.close({{window="address:{client["address"]}"}})', client=client)

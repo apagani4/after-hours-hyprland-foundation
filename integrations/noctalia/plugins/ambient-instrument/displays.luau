@@ -176,7 +176,7 @@ function render()
           onChange = function(value) offset = value end }),
       }))
       if snapshot.undo then table.insert(actions, button("undo", "ghost", function() request("revert") end, not busy)) end
-      table.insert(actions, button("preview", "secondary", function()
+      table.insert(actions, button("preview", "ghost", function()
         request("preview", snapshot.layout, target, anchor, direction, offset)
       end, not busy and anchor ~= nil))
     else
