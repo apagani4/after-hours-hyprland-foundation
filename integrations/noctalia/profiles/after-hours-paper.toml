@@ -33,7 +33,7 @@ alpha = 0.22
 
 [shell.panel]
 transparency_mode = "soft"
-borders = true
+borders = false
 shadow = true
 
 [theme.templates]
@@ -151,7 +151,7 @@ magnification = true
 magnification_scale = 1.12
 active_opacity = 1.0
 inactive_opacity = 0.78
-show_dots = true
+show_dots = false
 show_instance_count = false
 launcher_position = "none"
 active_monitor_only = false

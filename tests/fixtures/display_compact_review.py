@@ -10,14 +10,17 @@ from spatial_review import until
 
 
 def main():
-    runtime, input_binary, evidence_root = sys.argv[1:]
+    runtime, input_binary, evidence_root, *options = sys.argv[1:]
+    theme = options[0] if options else "viaduct"
+    if theme not in ("viaduct", "paper"):
+        raise RuntimeError("Unexpected theme")
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
-    outputs((931, 511, 1, 0, 0, 0), (1366, 768, 1, 0, 931, 0))
+    outputs((931, 511, 1, 0, 0, 0), (640, 480, 1, 1, 931, 0))
     prepare()
     session = Session(runtime)
     pointer = Input(input_binary)
-    session.start("--theme", "viaduct")
+    session.start("--theme", theme)
     try:
         session.msg("config-set", "shell.lang", '"es"')
         session.panel("displays")

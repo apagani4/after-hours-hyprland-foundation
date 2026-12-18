@@ -15,14 +15,17 @@ from spatial_review import until
 
 
 def main():
-    release, input_tool, evidence = sys.argv[1:]
+    release, input_tool, evidence, *options = sys.argv[1:]
+    theme = options[0] if options else "viaduct"
+    if theme not in ("viaduct", "paper"):
+        raise RuntimeError("Unexpected theme")
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     s = Session(release)
     keys = Input(input_tool)
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
-    s.start("--theme", "viaduct")
+    s.start("--theme", theme)
     procs = []
     original = s.repo / "assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
     art = s.root / "work/Cover with spaces.svg"

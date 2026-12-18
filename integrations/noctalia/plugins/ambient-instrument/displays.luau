@@ -43,7 +43,7 @@ local function map(names)
     local w, h = size(m)
     left, top = math.min(left, m.x), math.min(top, m.y)
     right, bottom = math.max(right, m.x + w), math.max(bottom, m.y + h)
-    table.insert(entries, { name = name, x = m.x, y = m.y, w = w, h = h })
+    table.insert(entries, { name = name, monitor = m, x = m.x, y = m.y, w = w, h = h })
   end
   if #entries == 0 then return end
   local scale = math.min(458 / math.max(1, right - left), 128 / math.max(1, bottom - top))
@@ -52,9 +52,25 @@ local function map(names)
     local w, h = m.w * scale, m.h * scale
     local picked = m.name == target
     local children = {}
-    if w >= 60 and h >= 22 then
-      children = { ui.label({ text = m.name, fontSize = 12, maxLines = 1, maxWidth = w - 10,
-        color = picked and "on_primary_container" or "on_surface" }) }
+    if w >= 60 and h >= 30 then
+      local monitor = m.monitor
+      local details = string.format("%d×%d · %gHz · %g×", monitor.width, monitor.height,
+        monitor.refreshRate, monitor.scale)
+      local orientation = tonumber(monitor.transform) or 0
+      local angle = ({ [0] = "0°", [1] = "90°", [2] = "180°", [3] = "270°",
+        [4] = "0°", [5] = "90°", [6] = "180°", [7] = "270°" })[orientation] or "0°"
+      local labels = {
+        ui.label({ text = m.name, fontSize = 12, maxLines = 1, maxWidth = w - 10,
+          color = picked and "on_primary_container" or "on_surface" }),
+        ui.label({ text = details, fontSize = 9, maxLines = 1, maxWidth = w - 10,
+          color = picked and "on_primary_container" or "on_surface_variant" }),
+      }
+      if orientation ~= 0 then
+        local orientationText = orientation >= 4 and tr("reflected") or tr("rotation")
+        table.insert(labels, ui.label({ text = orientationText .. " " .. angle, fontSize = 9,
+          maxLines = 1, maxWidth = w - 10, color = picked and "on_primary_container" or "on_surface_variant" }))
+      end
+      children = { ui.column({ gap = 2, align = "center" }, labels) }
     end
     table.insert(tiles, ui.row({ key = m.name, width = w, height = h,
       translateX = (m.x - left) * scale, translateY = (m.y - top) * scale - columnOffset,
@@ -132,14 +148,6 @@ function render()
     if not transformFound then settingsTransform = transforms[selected.transform + 1] end
     local diagram = map(names)
     if diagram then table.insert(body, diagram) end
-    for _, name in ipairs(names) do
-      local m = snapshot.monitors[name]
-      local mode = string.format("%d × %d · %g Hz · ×%g", m.width, m.height, m.refreshRate, m.scale)
-      table.insert(body, ui.row({ gap = 8, align = "center" }, {
-        ui.label({ text = name, fontWeight = "bold", fontSize = 13, flexGrow = 1, maxLines = 1 }),
-        ui.label({ text = mode, fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
-      }))
-    end
     if snapshot.pending then
       table.insert(body, ui.label({ text = tr("keep_prompt") .. " " .. tostring(snapshot.remaining) .. " s",
         fontSize = 13, fontWeight = "bold", maxLines = 2 }))
@@ -168,7 +176,7 @@ function render()
           onChange = function(value) offset = value end }),
       }))
       if snapshot.undo then table.insert(actions, button("undo", "ghost", function() request("revert") end, not busy)) end
-      table.insert(actions, button("preview", "primary", function()
+      table.insert(actions, button("preview", "secondary", function()
         request("preview", snapshot.layout, target, anchor, direction, offset)
       end, not busy and anchor ~= nil))
     else
@@ -200,13 +208,13 @@ function render()
   end
   table.insert(actions, 1, button("refresh", "ghost", function() request("status") end, not busy))
   if snapshot and not snapshot.pending then
-    table.insert(actions, button("save", "ghost", function() request("save") end, not busy))
+    table.insert(actions, button("save", "primary", function() request("save") end, not busy))
     if snapshot.saved and not snapshot.saved_active then
       table.insert(actions, button("restore_saved", "secondary", function() request("restore_saved") end,
         not busy))
     end
   end
-  panel.render(ui.column({ gap = 12, padding = 18, align = "stretch", flexGrow = 1 }, {
+  panel.render(ui.column({ gap = 9, padding = 16, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),
       snapshot and ui.label({ text = tr(snapshot.pending and "preview_active" or "current"),

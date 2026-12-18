@@ -1,0 +1,231 @@
+diff --git a/src/app/application_ui.cpp b/src/app/application_ui.cpp
+index 40a305e..ebba1f5 100644
+--- a/src/app/application_ui.cpp
++++ b/src/app/application_ui.cpp
+@@ -758,9 +758,10 @@ void Application::initPanelManagerAndPanels() {
+   });
+   m_panelManager.setPanelOpenedCallback([this] {
+     m_overviewLauncherCapture.sync();
+-    m_dock.setLauncherOutput(
+-        m_panelManager.isOpenPanel("launcher") ? m_panelManager.attachedPanelOutput() : nullptr
+-    );
++    auto* launcherOutput =
++        m_panelManager.isOpenPanel("launcher") ? m_panelManager.attachedPanelOutput() : nullptr;
++    m_dock.setLauncherOutput(launcherOutput);
++    m_bar.setLauncherOutput(launcherOutput);
+     if (m_panelManager.isAttachedOpen()) {
+       m_bar.revealAutoHideForAttachedPanel(
+           m_panelManager.attachedPanelOutput(), m_panelManager.attachedSourceBarName()
+@@ -771,6 +772,7 @@ void Application::initPanelManagerAndPanels() {
+     m_overviewLauncherCapture.sync();
+     if (!m_panelManager.isOpenPanel("launcher")) {
+       m_dock.setLauncherOutput(nullptr);
++      m_bar.setLauncherOutput(nullptr);
+     }
+     m_bar.rearmTooltipForHoveredWidget();
+     m_bar.reevaluateAutoHide();
+diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
+index ebb8d66..af48fe8 100644
+--- a/src/shell/bar/bar.cpp
++++ b/src/shell/bar/bar.cpp
+@@ -24,6 +24,7 @@
+ #include "shell/smart_auto_hide.h"
+ #include "shell/tooltip/tooltip_manager.h"
+ #include "shell/tooltip/tooltip_placement.h"
++#include "shell/wayland/foreign_toplevels.h"
+ #include "shell/wayland/layer_shell.h"
+ #include "ui/builders.h"
+ #include "ui/palette.h"
+@@ -70,6 +71,9 @@ namespace {
+   bool barSupportsSlideBehavior(const BarConfig& cfg) noexcept { return cfg.isAutoHideEnabled(); }
+ 
+   bool barPointerHideAllowed(const BarInstance& instance) noexcept {
++    if (instance.revealedForLauncher) {
++      return false;
++    }
+     if (instance.barConfig.smartAutoHide) {
+       return !instance.smartAutoHidePinnedVisible;
+     }
+@@ -717,7 +721,8 @@ namespace {
+   }
+ 
+   [[nodiscard]] LayerShellLayer effectiveBarLayer(const BarInstance& instance) {
+-    if (instance.barConfig.layer == "auto" && (instance.attachedPanelOpen || instance.autoLayerDemotionPending)) {
++    if (instance.promotedForLauncherFullscreen
++        || (instance.barConfig.layer == "auto" && (instance.attachedPanelOpen || instance.autoLayerDemotionPending))) {
+       return LayerShellLayer::Overlay;
+     }
+     return restingBarLayer(instance.barConfig);
+@@ -2294,6 +2299,37 @@ void Bar::revealAutoHideForAttachedPanel(wl_output* output, std::string_view bar
+   }
+ }
+ 
++void Bar::setLauncherOutput(wl_output* output) {
++  if (m_launcherOutput == output) {
++    return;
++  }
++  m_launcherOutput = output;
++  const bool fullscreen = output != nullptr && m_platform != nullptr
++      && (m_platform->foreignToplevels().fullscreenOnOutput(output)
++          || std::ranges::any_of(m_platform->workspaces(output), [](const auto& workspace) {
++               return workspace.active && workspace.fullscreen;
++             }));
++  for (const auto& instanceUp : m_instances) {
++    BarInstance* instance = instanceUp.get();
++    if (instance == nullptr || instance->surface == nullptr) {
++      continue;
++    }
++    const bool outputMatches = output != nullptr && instance->output == output;
++    const bool shouldReveal = outputMatches && instance->barConfig.isAutoHideEnabled();
++    const bool shouldPromote = outputMatches && fullscreen;
++    const bool layerChanged = instance->promotedForLauncherFullscreen != shouldPromote;
++    instance->revealedForLauncher = shouldReveal;
++    instance->promotedForLauncherFullscreen = shouldPromote;
++    if (layerChanged) {
++      instance->surface->setLayer(effectiveBarLayer(*instance));
++    }
++    if (shouldReveal) {
++      revealAutoHideBar(*instance);
++    }
++  }
++  reevaluateAutoHide();
++}
++
+ void Bar::setAttachedPanelGeometry(
+     wl_output* output, std::string_view barName, std::optional<AttachedPanelGeometry> geometry
+ ) {
+diff --git a/src/shell/bar/bar.h b/src/shell/bar/bar.h
+index 3b67e26..2088e3a 100644
+--- a/src/shell/bar/bar.h
++++ b/src/shell/bar/bar.h
+@@ -53,6 +53,7 @@ namespace scripting {
+   class ScriptApiContext;
+ }
+ struct PointerEvent;
++struct wl_output;
+ struct wl_surface;
+ 
+ class Bar {
+@@ -118,6 +119,7 @@ public:
+   // bars that have finished sliding into their resting position.
+   bool isAttachedPanelBarSettled(wl_output* output, std::string_view barName) const noexcept;
+   void revealAutoHideForAttachedPanel(wl_output* output, std::string_view barName);
++  void setLauncherOutput(wl_output* output);
+   void beginAttachedPopup(wl_surface* surface);
+   void endAttachedPopup(wl_surface* surface);
+ 
+@@ -209,6 +211,7 @@ private:
+   scripting::ScriptApiContext* m_scriptApi = nullptr;
+   std::unique_ptr<WidgetFactory> m_widgetFactory;
+   std::vector<std::unique_ptr<BarInstance>> m_instances;
++  wl_output* m_launcherOutput = nullptr;
+   // Wall-clock minute of the last full second-tick update, so minute-changing
+   // widgets refresh on the first tick of a new minute even when it lands off
+   // the :00 boundary (after suspend, a clock step, or the lock screen).
+diff --git a/src/shell/bar/bar_instance.h b/src/shell/bar/bar_instance.h
+index 9c465e0..05febc2 100644
+--- a/src/shell/bar/bar_instance.h
++++ b/src/shell/bar/bar_instance.h
+@@ -86,6 +86,8 @@ struct BarInstance {
+   std::size_t attachedPopupCount = 0;
+   // An Auto-layer bar is promoted to Overlay for the lifetime of its attached panel.
+   bool attachedPanelOpen = false;
++  bool revealedForLauncher = false;
++  bool promotedForLauncherFullscreen = false;
+   // Keep frame callbacks available until the panel-close hide/reveal has been painted.
+   bool autoLayerDemotionPending = false;
+   std::uint64_t autoLayerTransitionGeneration = 0;
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index b21c7a9..67080f5 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -696,18 +696,28 @@ void Dock::setLauncherOutput(wl_output* output) {
+ 
+ void Dock::updateLauncherReveal(shell::dock::DockInstance& instance) {
+   const auto& cfg = instance.config;
+-  const bool reveal = m_launcherOutput == instance.output && (cfg.autoHide || cfg.smartAutoHide)
+-      && !m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
+-      && !std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
+-           return workspace.active && workspace.fullscreen;
+-         });
+-  if (reveal == instance.revealedForLauncher) {
++  const bool outputMatches = m_launcherOutput == instance.output;
++  const bool fullscreen = outputMatches
++      && (m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
++          || std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
++               return workspace.active && workspace.fullscreen;
++             }));
++  const bool reveal = shell::dock::shouldRevealAutoHideForLauncher(outputMatches, cfg.autoHide, cfg.smartAutoHide);
++  const bool promoted = fullscreen;
++  if (reveal == instance.revealedForLauncher && promoted == instance.promotedForLauncherFullscreen) {
+     return;
+   }
++  const bool wasRevealed = instance.revealedForLauncher;
++  const bool wasPromoted = instance.promotedForLauncherFullscreen;
+   instance.revealedForLauncher = reveal;
++  instance.promotedForLauncherFullscreen = promoted;
++  if (instance.surface != nullptr && wasPromoted != promoted) {
++    instance.surface->setLayer(promoted ? LayerShellLayer::Overlay : layerShellLayerFromConfig(cfg.layer));
++  }
+   if (reveal) {
+     shell::dock::revealAutoHideDock(instance);
+-  } else if (!instance.pointerInside && m_popupOwnerInstance != &instance && dockPointerHideAllowed(cfg, instance)) {
++  } else if (wasRevealed && !instance.pointerInside && m_popupOwnerInstance != &instance
++             && dockPointerHideAllowed(cfg, instance)) {
+     shell::dock::startHideFadeOut(instance);
+   }
+ }
+diff --git a/src/shell/dock/dock_geometry.cpp b/src/shell/dock/dock_geometry.cpp
+index b8ea2fe..388977d 100644
+--- a/src/shell/dock/dock_geometry.cpp
++++ b/src/shell/dock/dock_geometry.cpp
+@@ -98,6 +98,10 @@ namespace shell::dock {
+ 
+   } // namespace
+ 
++  bool shouldRevealAutoHideForLauncher(bool outputMatches, bool autoHide, bool smartAutoHide) noexcept {
++    return outputMatches && (autoHide || smartAutoHide);
++  }
++
+   DockConcaveShape dockConcaveShape(const DockConfig& cfg) {
+     DockConcaveShape g;
+     g.radii = Radii{
+diff --git a/src/shell/dock/dock_geometry.h b/src/shell/dock/dock_geometry.h
+index 647edb5..47345eb 100644
+--- a/src/shell/dock/dock_geometry.h
++++ b/src/shell/dock/dock_geometry.h
+@@ -37,6 +37,7 @@ namespace shell::dock {
+   };
+ 
+   DockConcaveShape dockConcaveShape(const DockConfig& cfg);
++  bool shouldRevealAutoHideForLauncher(bool outputMatches, bool autoHide, bool smartAutoHide) noexcept;
+ 
+   std::uint32_t positionToAnchor(DockEdge edge);
+   bool isVerticalEdge(DockEdge edge);
+diff --git a/src/shell/dock/dock_instance.h b/src/shell/dock/dock_instance.h
+index 11e1468..f5cd1f7 100644
+--- a/src/shell/dock/dock_instance.h
++++ b/src/shell/dock/dock_instance.h
+@@ -79,6 +79,7 @@ namespace shell::dock {
+     // smart_auto_hide: active workspace empty (or overview open) — keep the dock visible.
+     bool smartAutoHidePinnedVisible = false;
+     bool revealedForLauncher = false;
++    bool promotedForLauncherFullscreen = false;
+     Signal<>::ScopedConnection paletteConn;
+     bool suppressItemClick = false; // set on press-release when a hold/drag consumed the gesture
+ 
+diff --git a/tests/dock_edge_overlap_test.cpp b/tests/dock_edge_overlap_test.cpp
+index a88fdb4..aee1b6b 100644
+--- a/tests/dock_edge_overlap_test.cpp
++++ b/tests/dock_edge_overlap_test.cpp
+@@ -61,6 +61,10 @@ namespace {
+ } // namespace
+ 
+ int main() {
++  TEST_CHECK(shell::dock::shouldRevealAutoHideForLauncher(true, true, false));
++  TEST_CHECK(shell::dock::shouldRevealAutoHideForLauncher(true, false, true));
++  TEST_CHECK(!shell::dock::shouldRevealAutoHideForLauncher(false, true, true));
++  TEST_CHECK(!shell::dock::shouldRevealAutoHideForLauncher(true, false, false));
+   constexpr DockEdge kEdges[] = {DockEdge::Bottom, DockEdge::Top, DockEdge::Left, DockEdge::Right};
+ 
+   for (const DockEdge edge : kEdges) {

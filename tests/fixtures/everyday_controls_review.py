@@ -13,6 +13,19 @@ from review_session import Session, repo_for_runtime
 from spatial_review import until
 
 
+def noctalia_layer_levels(output):
+    _, _, layers = inspect()
+    display = layers.get(output, {})
+    result = {}
+    for level, items in display.get("levels", {}).items():
+        for item in items:
+            if item.get("namespace") in ("noctalia-dock", "noctalia-bar-viaduct"):
+                result[item["namespace"]] = int(level)
+    check(set(result) == {"noctalia-dock", "noctalia-bar-viaduct"},
+          f"Expected the dock and Viaduct bar on {output}, got {result}")
+    return result
+
+
 def check_workspace_bindings():
     binds = read("binds")
     for workspace in range(1, 11):
@@ -406,17 +419,36 @@ def main():
               "Fullscreen fixture lost its client focus")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="set"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 2, "Expected true fullscreen")
+        s.msg("config-set", "dock.auto_hide", "true")
+        time.sleep(.45)
+        hidden_dock_pixels = dock()
+        output_a_layers = noctalia_layer_levels("Review-A")
+        output_a_reserved = next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A")
         keys.key(125)
         shown("launcher")
         check(window_current()["fullscreen"] == 2, "Opening the launcher changed true fullscreen state")
+        until(lambda: noctalia_layer_levels("Review-A") == {"noctalia-dock": 3, "noctalia-bar-viaduct": 3},
+              "Voluntary launcher did not promote the dock and bar to Overlay on its fullscreen output")
+        check(next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A") == output_a_reserved,
+              "Fullscreen launcher reveal changed output reserve_space")
         capture(evidence / "04-fullscreen-launcher.png")
         keys.key(125)
         until(lambda: not s.status()["panelOpen"], "A second Super did not close the launcher")
+        until(lambda: noctalia_layer_levels("Review-A") == output_a_layers,
+              "Second Super did not restore the exact dock/bar layers")
+        time.sleep(.5)
+        check(dock() == hidden_dock_pixels, "Second Super left the auto-hide dock visible")
         check(window_current()["fullscreen"] == 2, "Closing the launcher cleared true fullscreen")
         keys.key(125)
         shown("launcher")
         keys.key(1)
         until(lambda: not s.status()["panelOpen"], "Escape did not close the fullscreen launcher")
+        until(lambda: noctalia_layer_levels("Review-A") == output_a_layers,
+              "Escape did not restore the exact dock/bar layers")
+        time.sleep(.5)
+        check(dock() == hidden_dock_pixels, "Escape left the auto-hide dock visible")
+        check(next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A") == output_a_reserved,
+              "Escape changed fullscreen output reserve_space")
         mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
         keys.key(125)
         shown("launcher")
@@ -425,6 +457,38 @@ def main():
         capture(evidence / "03-super-segunda-salida.png", "Review-B")
         keys.key(1)
         shown(None)
+        # A second fullscreen client on output B must promote only B; A remains
+        # fullscreen but its dock/bar layers and reservations stay untouched.
+        output_a_before_b = noctalia_layer_levels("Review-A")
+        output_a_reserve_before_b = next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A")
+        mutate("dispatch", 'hl.dsp.focus({monitor="Review-B"})')
+        second_window_process = launch("kitty", "Review-B fullscreen")
+        until(lambda: any(c.get("title") == "Review-B fullscreen" for c in inspect()[1]),
+              "The second output client did not map")
+        second_window = next(c for c in inspect()[1] if c.get("title") == "Review-B fullscreen")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{second_window["address"]}",action="set"}})',
+               client=second_window)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == second_window["address"])["fullscreen"] == 2,
+              "The second output client did not enter true fullscreen")
+        output_b_layers = noctalia_layer_levels("Review-B")
+        keys.key(125)
+        shown("launcher")
+        until(lambda: noctalia_layer_levels("Review-B") == {"noctalia-dock": 3, "noctalia-bar-viaduct": 3},
+              "Fullscreen launcher did not promote layers on Review-B")
+        check(noctalia_layer_levels("Review-A") == output_a_before_b,
+              "Review-B launcher changed Review-A dock/bar layers")
+        check(next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A") == output_a_reserve_before_b,
+              "Review-B launcher changed Review-A reserved space")
+        keys.key(1)
+        until(lambda: not s.status()["panelOpen"], "Escape did not close Review-B launcher")
+        until(lambda: noctalia_layer_levels("Review-B") == output_b_layers,
+              "Review-B dock/bar layers did not return after close")
+        mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{second_window["address"]}",action="unset"}})',
+               client=second_window)
+        mutate("dispatch", f'hl.dsp.window.close({{window="address:{second_window["address"]}"}})', client=second_window)
+        until(lambda: all(c["address"] != second_window["address"] for c in inspect()[1]),
+              "The second output client did not close")
+        second_window_process.wait(timeout=5)
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{window["address"]}",action="unset"}})', client=window)
         until(lambda: window_current()["fullscreen"] == 0, "True fullscreen did not clear")
         mutate("dispatch", f'hl.dsp.window.close({{window="address:{window["address"]}"}})', client=window)

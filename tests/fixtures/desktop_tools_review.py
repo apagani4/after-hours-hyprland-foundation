@@ -48,7 +48,7 @@ def main():
         time.sleep(.3)
         inspect()
         capture(evidence / "01-desktop-tools-from-control-center.png")
-        pointer.move(899, 376)
+        pointer.move(899, 410)
         pointer.click()
         until(lambda: session.status().get("activePanelId") ==
               "after-hours/ambient-instrument:desktop_compositions",

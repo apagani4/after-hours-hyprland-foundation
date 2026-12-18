@@ -160,6 +160,31 @@ static int send_super_drag(struct wl_display *display, uint32_t ms, unsigned but
     return result;
 }
 
+static int send_region_drag(struct wl_display *display, uint32_t ms, unsigned button,
+                            unsigned long *coordinates)
+{
+    if (!manager)
+        return EXIT_FAILURE;
+    struct zwlr_virtual_pointer_v1 *pointer =
+        zwlr_virtual_pointer_manager_v1_create_virtual_pointer(manager, NULL);
+    if (!pointer)
+        return EXIT_FAILURE;
+    zwlr_virtual_pointer_v1_motion_absolute(pointer, ms++, coordinates[0], coordinates[1],
+        coordinates[2], coordinates[3]);
+    zwlr_virtual_pointer_v1_frame(pointer);
+    zwlr_virtual_pointer_v1_button(pointer, ms++, button, WL_POINTER_BUTTON_STATE_PRESSED);
+    zwlr_virtual_pointer_v1_frame(pointer);
+    zwlr_virtual_pointer_v1_motion_absolute(pointer, ms++, coordinates[4], coordinates[5],
+        coordinates[2], coordinates[3]);
+    zwlr_virtual_pointer_v1_frame(pointer);
+    zwlr_virtual_pointer_v1_button(pointer, ms++, button, WL_POINTER_BUTTON_STATE_RELEASED);
+    zwlr_virtual_pointer_v1_frame(pointer);
+    const int result = wl_display_roundtrip(display) < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
+    zwlr_virtual_pointer_v1_destroy(pointer);
+    wl_display_roundtrip(display);
+    return result;
+}
+
 int main(int argc, char **argv)
 {
     const char *runtime = getenv("XDG_RUNTIME_DIR");
@@ -175,7 +200,9 @@ int main(int argc, char **argv)
     const int wheel = argc == 7 && !strcmp(argv[1], "wheel");
     const int drag = argc == 9 && !strcmp(argv[1], "drag") &&
         (!strcmp(argv[2], "left") || !strcmp(argv[2], "right"));
-    if ((argc != 5 && argc != 2 && !sequence && !click_at && !wheel && !drag) || !review || !expected || !runtime || strcmp(runtime, review) ||
+    const int region_drag = argc == 9 && !strcmp(argv[1], "region-drag") &&
+        (!strcmp(argv[2], "left") || !strcmp(argv[2], "right"));
+    if ((argc != 5 && argc != 2 && !sequence && !click_at && !wheel && !drag && !region_drag) || !review || !expected || !runtime || strcmp(runtime, review) ||
         strncmp(runtime, "/tmp/ah-review.", 15) != 0 || strlen(runtime) != 21 ||
         strchr(runtime + 15, '/') || getenv("WAYLAND_SOCKET") ||
         !display_name || strncmp(display_name, "wayland-", 8) != 0 ||
@@ -189,8 +216,8 @@ int main(int argc, char **argv)
     const unsigned button = argc == 2 && !strcmp(argv[1], "left") ? BTN_LEFT
         : argc == 2 && !strcmp(argv[1], "right") ? BTN_RIGHT : 0;
     unsigned long coordinates[6] = {0};
-    const int coordinate_start = drag ? 3 : click_at || wheel ? 2 : 1;
-    const int coordinate_count = drag ? 6 : click_at || wheel ? 4 : argc - 1;
+    const int coordinate_start = drag || region_drag ? 3 : click_at || wheel ? 2 : 1;
+    const int coordinate_count = drag || region_drag ? 6 : click_at || wheel ? 4 : argc - 1;
     for (int i = 0; !button && !sequence && i < coordinate_count; ++i) {
         char *end;
         coordinates[i] = strtoul(argv[coordinate_start + i], &end, 10);
@@ -205,11 +232,11 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
     }
     const int absolute_move = !sequence && argc == 5;
-    if ((absolute_move || click_at || wheel || drag) &&
+    if ((absolute_move || click_at || wheel || drag || region_drag) &&
         (coordinates[2] == 0 || coordinates[3] == 0 || coordinates[0] >= coordinates[2] ||
          coordinates[1] >= coordinates[3]))
         return EXIT_FAILURE;
-    if (drag && (coordinates[4] >= coordinates[2] || coordinates[5] >= coordinates[3]))
+    if ((drag || region_drag) && (coordinates[4] >= coordinates[2] || coordinates[5] >= coordinates[3]))
         return EXIT_FAILURE;
     struct key_action actions[22];
     int action_count = 0;
@@ -257,9 +284,10 @@ int main(int argc, char **argv)
         wl_display_disconnect(display);
         return result;
     }
-    if (drag) {
-        int result = send_super_drag(display, ms,
-            !strcmp(argv[2], "left") ? BTN_LEFT : BTN_RIGHT, coordinates);
+    if (drag || region_drag) {
+        const unsigned button = !strcmp(argv[2], "left") ? BTN_LEFT : BTN_RIGHT;
+        int result = drag ? send_super_drag(display, ms, button, coordinates)
+                          : send_region_drag(display, ms, button, coordinates);
         wl_display_disconnect(display);
         return result;
     }

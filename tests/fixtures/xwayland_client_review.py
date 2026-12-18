@@ -10,6 +10,18 @@ from review_session import Session
 from spatial_review import until
 
 
+def noctalia_layer_levels(output):
+    layers = inspect()[2].get(output, {})
+    result = {}
+    for level, items in layers.get("levels", {}).items():
+        for item in items:
+            if item.get("namespace") in ("noctalia-dock", "noctalia-bar-viaduct"):
+                result[item["namespace"]] = int(level)
+    check(set(result) == {"noctalia-dock", "noctalia-bar-viaduct"},
+          f"Expected dock and bar layers on {output}, got {result}")
+    return result
+
+
 def main():
     runtime, input_tool, evidence = sys.argv[1:]
     evidence = Path(evidence)
@@ -41,11 +53,18 @@ def main():
                client=client)
         until(lambda: next(c for c in inspect()[1] if c["address"] == client["address"])["fullscreen"] == 2,
               "XWayland client did not enter true fullscreen")
+        before_layers = noctalia_layer_levels(monitor["name"])
+        before_reserved = next(m["reserved"] for m in inspect()[0] if m["name"] == monitor["name"])
         keys.key(125)
         until(lambda: session.status().get("activePanelId") == "launcher",
               "Super did not reveal the launcher over XWayland fullscreen")
         check(next(c for c in inspect()[1] if c["address"] == client["address"])["fullscreen"] == 2,
               "Launcher cleared XWayland true fullscreen")
+        until(lambda: noctalia_layer_levels(monitor["name"]) ==
+              {"noctalia-dock": 3, "noctalia-bar-viaduct": 3},
+              "Launcher did not promote the dock and bar over XWayland fullscreen")
+        check(next(m["reserved"] for m in inspect()[0] if m["name"] == monitor["name"]) == before_reserved,
+              "Launcher reveal changed XWayland fullscreen reserved space")
         time.sleep(.45)
         capture(evidence / "xwayland-fullscreen-launcher.png", output=monitor["name"])
         keys.key(1)
@@ -54,6 +73,10 @@ def main():
               "Escape did not return focus to the XWayland client")
         check(next(c for c in inspect()[1] if c["address"] == client["address"])["fullscreen"] == 2,
               "Closing launcher cleared XWayland true fullscreen")
+        until(lambda: noctalia_layer_levels(monitor["name"]) == before_layers,
+              "Escape did not restore the exact dock/bar layers")
+        check(next(m["reserved"] for m in inspect()[0] if m["name"] == monitor["name"]) == before_reserved,
+              "Closing launcher changed XWayland reserved space")
         def layer_signature():
             layers = inspect()[2]
             return sorted((name, level, layer["namespace"])

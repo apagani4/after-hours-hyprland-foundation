@@ -31,7 +31,7 @@ direction = "down"
 
 [shell.panel]
 transparency_mode = "solid"
-borders = true
+borders = false
 border_color = "outline_variant"
 border_width = 1.0
 shadow = true
@@ -164,7 +164,7 @@ magnification = true
 magnification_scale = 1.16
 active_opacity = 1.0
 inactive_opacity = 0.94
-show_dots = true
+show_dots = false
 show_instance_count = true
 launcher_position = "start"
 active_monitor_only = false

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Noctalia Settings
-Name[es]=Ajustes de Noctalia
-Comment=Configure the After Hours shell
-Comment[es]=Configura la shell de After Hours
+Name=After Hours Desktop Settings
+Name[es]=Ajustes del escritorio
+Comment=Configure the After Hours bar, dock and appearance
+Comment[es]=Configura la barra, el dock y la apariencia de After Hours
 Icon=preferences-system
 Exec=after-hours-action settings
 Terminal=false

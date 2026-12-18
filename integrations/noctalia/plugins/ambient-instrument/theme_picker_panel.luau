@@ -655,16 +655,17 @@ local function stateChip(item, current, picked)
   local choice = id and findById(item.items, id)
   local value = choice and choice.label or tr("custom")
   local state = pending and tr("draft") or tr("applied")
-  local accent = pending and "primary" or "secondary"
+  local heading = tr("summary_" .. item.id)
+  local accent = pending and "primary" or "on_surface_variant"
   return ui.column({
     width = 151, height = 43, padding = 7, gap = 2, align = "start",
     fill = pending and "primary/0.16" or "surface_container/0.46",
     border = pending and "primary" or "outline_variant/0.38",
-    borderWidth = pending and 2 or 1, radius = 9,
+    borderWidth = pending and 2 or 0, radius = 9,
   }, {
     ui.row({ gap = 5, align = "center" }, {
       ui.box({ width = 6, height = 6, radius = 3, fill = accent }),
-      ui.label({ text = item.label .. " · " .. state, fontSize = 10,
+      ui.label({ text = heading .. " · " .. state, fontSize = 10,
         color = pending and "primary" or "on_surface_variant", maxWidth = 130, maxLines = 1 }),
     }),
     ui.label({ text = value, fontSize = 12, color = pending and "primary" or "on_surface",
@@ -750,7 +751,7 @@ local function choiceTile(item, choice, current, picked)
     key = "studio-choice:" .. item.id .. ":" .. choice.id,
     width = 208, height = item.id == "palette" and 76 or 64,
     padding = 7, radius = 10, gap = 8, align = "center",
-    fill = fill, border = border, borderWidth = isPendingChoice and 2 or 1,
+    fill = fill, border = border, borderWidth = isPendingChoice and 2 or 0,
     onClick = function() choose(item, choice, current) end,
   }, {
     ui.row({ gap = 10, align = "center", width = 194 }, {
@@ -885,7 +886,8 @@ function render()
       button(interrupted and tr("try_recovery") or tr("undo_last"), "undoLast", not applying and (interrupted ~= nil or lastRollback ~= nil)),
       ui.spacer({ flexGrow = 1 }),
       button(interrupted and tr("keep_current") or tr("discard"), interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end, not applying and (interrupted ~= nil or isPending())),
-      button(tr("apply"), applySelected, not applying and not interrupted and isPending(), "primary"),
+      button(tr("apply"), applySelected, not applying and not interrupted and isPending(),
+        not applying and not interrupted and isPending() and "primary" or "ghost"),
     }),
   }
   if statusText ~= "" then table.insert(body, #body, label(statusText, 13, "on_surface_variant", 480)) end

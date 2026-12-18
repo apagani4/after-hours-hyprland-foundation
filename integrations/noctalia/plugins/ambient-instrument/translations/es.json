@@ -216,7 +216,7 @@
   "displays.right": "Derecha",
   "displays.above": "Arriba",
   "displays.below": "Abajo",
-  "displays.offset": "Desplazamiento en el borde común (px lógicos)",
+  "displays.offset": "Desfase en borde común (px)",
   "displays.undo": "Deshacer disposición",
   "displays.preview": "Previsualizar",
   "displays.refresh": "Actualizar",
@@ -301,7 +301,7 @@
   "studio.dock_size_up": "Ampliar iconos del dock",
   "studio.custom_settings": "Configuración personalizada",
   "studio.choose_preset": "Elige un preset para previsualizarlo.",
-  "studio.layout_only": "La disposición solo cambia la geometría de la barra y el dock.",
+  "studio.layout_only": "Solo cambia barra y dock.",
   "studio.undo_last": "Deshacer último cambio",
   "studio.try_recovery": "Intentar recuperar",
   "studio.keep_current": "Conservar estado actual",
@@ -337,5 +337,11 @@
   "media.previous": "Pista anterior",
   "media.pause": "Pausar",
   "media.play": "Reproducir",
-  "media.next": "Pista siguiente"
+  "media.next": "Pista siguiente",
+  "studio.summary_palette": "Colores",
+  "studio.summary_wallpaper": "Fondo",
+  "studio.summary_layout": "Barra y dock",
+  "displays.rotation": "Rotación",
+  "displays.normal": "Normal",
+  "displays.reflected": "Reflejada"
 }

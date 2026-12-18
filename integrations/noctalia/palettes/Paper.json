@@ -4,8 +4,8 @@
   "dark": {
     "primary": "#D58B5B",
     "on_primary": "#23160F",
-    "secondary": "#9DB4C2",
-    "on_secondary": "#11202A",
+    "secondary": "#D58B5B",
+    "on_secondary": "#23160F",
     "tertiary": "#C7B06D",
     "on_tertiary": "#211C0D",
     "error": "#D9786C",
@@ -27,8 +27,8 @@
   "light": {
     "primary": "#8E4F2A",
     "on_primary": "#FFF8F1",
-    "secondary": "#426A7C",
-    "on_secondary": "#F2FAFF",
+    "secondary": "#8E4F2A",
+    "on_secondary": "#FFF8F1",
     "tertiary": "#806B2E",
     "on_tertiary": "#FFF9E8",
     "error": "#A4413A",

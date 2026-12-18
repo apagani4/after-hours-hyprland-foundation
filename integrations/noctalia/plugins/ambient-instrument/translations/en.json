@@ -301,7 +301,7 @@
   "studio.dock_size_up": "Make dock icons larger",
   "studio.custom_settings": "Custom settings",
   "studio.choose_preset": "Choose a preset to preview it.",
-  "studio.layout_only": "A layout changes only bar and dock geometry.",
+  "studio.layout_only": "Only the bar and dock change.",
   "studio.undo_last": "Undo last change",
   "studio.try_recovery": "Try recovery",
   "studio.keep_current": "Keep current",
@@ -337,5 +337,11 @@
   "media.previous": "Previous track",
   "media.pause": "Pause",
   "media.play": "Play",
-  "media.next": "Next track"
+  "media.next": "Next track",
+  "studio.summary_palette": "Colors",
+  "studio.summary_wallpaper": "Wallpaper",
+  "studio.summary_layout": "Bar and dock",
+  "displays.rotation": "Rotation",
+  "displays.normal": "Normal",
+  "displays.reflected": "Reflected"
 }

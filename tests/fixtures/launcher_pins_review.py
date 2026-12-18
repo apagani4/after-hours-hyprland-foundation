@@ -13,14 +13,17 @@ from spatial_review import until
 
 
 def main():
-    runtime, input_binary, evidence_root = sys.argv[1:]
+    runtime, input_binary, evidence_root, *options = sys.argv[1:]
+    theme = options[0] if options else "viaduct"
+    if theme not in ("viaduct", "paper"):
+        raise RuntimeError("Unexpected theme")
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     session = Session(runtime)
     keys = Input(input_binary)
-    session.start("--theme", "viaduct")
+    session.start("--theme", theme)
     try:
         overlay_path = session.state / "config/noctalia/95-after-hours-foundation.toml"
         overlay = tomllib.loads(overlay_path.read_text())
