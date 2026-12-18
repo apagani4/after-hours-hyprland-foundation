@@ -716,7 +716,10 @@ end
 local function choiceTile(item, choice, current, picked)
   local isPendingChoice = picked == choice.id
   local isAppliedChoice = current == choice.id
-  local palette = findById(palettes, choice.id) or findById(palettes, appliedPalette() or "viaduct")
+  local paletteChoice = item.id == "layout"
+    and (selectedPalette ~= "" and selectedPalette or appliedPalette() or "viaduct")
+    or choice.id
+  local palette = findById(palettes, paletteChoice)
   local visual
   if item.id == "layout" then
     visual = layoutMark(choice, palette.swatches)
