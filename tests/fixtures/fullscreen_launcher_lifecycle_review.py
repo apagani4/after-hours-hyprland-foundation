@@ -138,6 +138,9 @@ def main():
             time.sleep(1.5)
             if evidence:
                 capture(evidence / f"{name}-closed-before-top-click.png", output="Review-A")
+            # Move out and back so pointer focus is recomputed after the shell
+            # surface changed its input region while the pointer was above it.
+            pointer.move(500, 300, "Review-A")
             pointer.move(500, 25, "Review-A")
             pointer.click(client=current)
             until(marker.exists, f"After {name}, the hidden bar intercepted the top-edge game click")
