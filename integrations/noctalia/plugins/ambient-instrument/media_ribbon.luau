@@ -36,11 +36,11 @@ local function render(player, progress, duration)
   }
   local transport = media.controls(player, "md")
   local details = {
-    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 380, "bold"),
+    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 620, "bold"),
       ui.spacer({ flexGrow = 1 }), close() }),
-    label(subtitle, 14, "on_surface_variant", 380),
+    label(subtitle, 14, "on_surface_variant", 620),
   }
-  if player.album and player.album ~= "" then table.insert(details, label(player.album, 12, "on_surface_variant", 380)) end
+  if player.album and player.album ~= "" then table.insert(details, label(player.album, 12, "on_surface_variant", 620)) end
   if progress then
     table.insert(details, ui.progress({ progress = progress, fill = "primary", track = "outline_variant",
       radius = 2, height = 4, width = 300 }))

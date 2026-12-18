@@ -3,6 +3,8 @@
 *.jpg
 *.jpeg
 *.webp
+__pycache__/
+*.py[cod]
 !assets/backgrounds/*.png
 !assets/backgrounds/noctalia-creative/*.jpg
 .env

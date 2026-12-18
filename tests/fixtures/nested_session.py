@@ -77,9 +77,15 @@ def run(parent, command):
     (root / "review.bus").write_text(os.environ["DBUS_SESSION_BUS_ADDRESS"])
     fixture = "review-hyprland-conflict.lua" if os.environ.get("AH_REVIEW_NEGATIVE_SUPER_TAB") == "1" \
         else "review-hyprland.lua"
+    compositor_env = {**os.environ, "WAYLAND_DISPLAY": parent}
+    if os.environ.get("AH_REVIEW_OWNER_SUPER_TAB_BRIDGE") == "1":
+        candidate = Path(command[2]).resolve(strict=True) if len(command) >= 3 else None
+        if candidate is None or candidate.name != "noctalia" or not re.fullmatch(r"/[A-Za-z0-9._/-]+", str(candidate)):
+            raise RuntimeError("Owner Super+Tab bridge review requires the exact staged Noctalia binary")
+        compositor_env["AH_REVIEW_TEST_NOCTALIA"] = str(candidate)
     with (root / "hyprland.log").open("xb") as log:
         proc = spawn(["Hyprland", "--config", repo / "tests/fixtures" / fixture],
-                     env={**os.environ, "WAYLAND_DISPLAY": parent}, cwd=root, stdout=log, stderr=sp.STDOUT)
+                     env=compositor_env, cwd=root, stdout=log, stderr=sp.STDOUT)
     child = None
     def interrupt(*_):
         raise SystemExit(130)
@@ -98,6 +104,19 @@ def run(parent, command):
                     outputs = json.loads(sp.check_output(["hyprctl", "-j", "monitors"], timeout=3))
                     if not outputs or any(not o["name"].startswith("WAYLAND-") for o in outputs):
                         raise RuntimeError("Unexpected output outside Wayland backend")
+                    if os.environ.get("AH_REVIEW_XWAYLAND") == "1":
+                        # Aquamarine needs the absolute parent socket during
+                        # backend startup. Set child Wayland identity after the
+                        # nested socket is live, then reload this disposable
+                        # config with Xwayland enabled so its client inherits
+                        # only the child socket.
+                        sp.check_output(
+                            ["hyprctl", "eval",
+                             'hl.env("WAYLAND_DISPLAY", "wayland-1"); '
+                             'hl.env("AH_REVIEW_XWAYLAND", "2")'],
+                            text=True, timeout=3
+                        )
+                        sp.check_output(["hyprctl", "reload"], text=True, timeout=5)
                     break
             time.sleep(.08)
         else:

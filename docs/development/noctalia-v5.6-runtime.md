@@ -21,6 +21,7 @@ runtime.
 - Patch 0014: progressively disclose technical bar options
 - Patch 0015: translated display names for independently placeable plugin widgets
 - Patch 0016: per-output dock/bar Overlay promotion during the native fullscreen launcher lifecycle
+- Patch 0017: click-through input regions for dock/bar while true fullscreen is active and the launcher is closed
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current

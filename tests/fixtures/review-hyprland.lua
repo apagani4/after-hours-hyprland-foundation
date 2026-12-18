@@ -1,7 +1,9 @@
 -- Minimal nested test compositor. No host configuration or startup commands.
 hl.monitor({ output = "", mode = "1366x768", position = "auto", scale = 1 })
 hl.config({
-    xwayland = { enabled = os.getenv("AH_REVIEW_XWAYLAND") == "1" },
+    -- Start nested Xwayland only after the compositor has replaced the
+    -- Aquamarine parent socket with its own private WAYLAND_DISPLAY.
+    xwayland = { enabled = os.getenv("AH_REVIEW_XWAYLAND") == "2" },
     misc = {
         disable_hyprland_logo = true,
         disable_watchdog_warning = 1,
@@ -32,6 +34,11 @@ hl.bind("SUPER + SHIFT + S", hl.dsp.window.move({ workspace = "special:review-ca
 _G.after_hours_super_tab_callback = function()
     local marker = os.getenv("AH_REVIEW_RUNTIME") .. "/base-super-tab-ran"
     assert(marker:match("^/tmp/ah%-review%.[%w]+/[a-z%-]+$"), "Unsafe review marker path")
+    if os.getenv("AH_REVIEW_OWNER_SUPER_TAB_BRIDGE") == "1" then
+        local runtime = os.getenv("AH_REVIEW_TEST_NOCTALIA")
+        assert(runtime and runtime:match("^/[%w%._/-]+/noctalia$"), "Missing isolated staged Noctalia CLI")
+        hl.dispatch(hl.dsp.exec_cmd(runtime .. " msg panel-toggle after-hours/ambient-instrument:spatial_overview"))
+    end
     hl.dispatch(hl.dsp.exec_cmd("touch " .. marker))
 end
 _G.after_hours_super_tab_handle = hl.bind("SUPER + TAB", _G.after_hours_super_tab_callback,

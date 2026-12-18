@@ -110,12 +110,17 @@ def terminate(record, *, runtime=False):
     except ProcessLookupError:
         return
     try:
-        require(proc.stat().st_uid == os.getuid() and matches(proc) and identity(proc) == record,
+        require(proc.stat().st_uid == os.getuid() and identity(proc) == record,
                 "Process identity changed. Refusing to send a signal.")
-        if runtime:
-            env = (proc / "environ").read_bytes().split(b"\0")
-            require(os.fsencode("NOCTALIA_STATE_HOME=" + str(root / "state")) in env,
-                    "Unverified Noctalia profile")
+        if review:
+            require(runtime and ipc_owner() == pid,
+                    "Nested review may signal only its Noctalia socket owner")
+        else:
+            require(matches(proc), "Process no longer belongs to this compositor")
+            if runtime:
+                # The recorded executable identity and compositor-scoped IPC
+                # peer are sufficient here; do not read /proc/<pid>/environ.
+                require(ipc_owner() == pid, "Unverified Noctalia profile or IPC owner")
         signal.pidfd_send_signal(fd, signal.SIGTERM)
         done = select.poll()
         done.register(fd, select.POLLIN)
@@ -127,6 +132,10 @@ def terminate(record, *, runtime=False):
 
 
 def processes():
+    # A nested review has its own compositor and must not inspect processes
+    # from the host session. Services are already forbidden in review mode.
+    if review:
+        return
     for proc in Path("/proc").glob("[0-9]*"):
         try:
             if proc.stat().st_uid != os.getuid():
@@ -372,8 +381,7 @@ def verified_runtime_alive(record):
         return False
     proc = Path("/proc") / str(record["pid"])
     try:
-        return proc.stat().st_uid == os.getuid() and identity(proc) == record and \
-            os.fsencode("NOCTALIA_STATE_HOME=" + str(root / "state")) in (proc / "environ").read_bytes().split(b"\0")
+        return proc.stat().st_uid == os.getuid() and identity(proc) == record and ipc_owner() == record["pid"]
     except (FileNotFoundError, ProcessLookupError, PermissionError):
         return False
 
@@ -422,13 +430,11 @@ def compositor_liveness(values, recorded_identity=None):
                 return "ambiguous"
         except (FileNotFoundError, ProcessLookupError, PermissionError, OSError):
             pass
-    for proc in PROC_ROOT.glob("[0-9]*"):
-        try:
-            if proc.stat().st_uid == os.getuid() and compositor_executable(proc) and matches_values(proc, values):
-                return "ambiguous"
-        except (FileNotFoundError, ProcessLookupError, PermissionError):
-            continue
-    return "dead"
+    # With no listener, only a persisted PID/start/executable identity can
+    # distinguish a dead compositor from a wedged process. Legacy records
+    # without that identity remain untouched rather than scanning process
+    # environments (which are inherited, mutable session data).
+    return "dead" if recorded_identity is not None else "ambiguous"
 
 
 def orphan_compositor_liveness(values=None):

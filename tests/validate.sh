@@ -150,6 +150,8 @@ if atlas.get("version") != "0.3.0":
 for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py",
                 "application_surface_review.py", "application_colors_review.py", "staging_review.py",
                 "overview_minimized_review.py", "xwayland_client_review.py",
+                "fullscreen_launcher_lifecycle_review.py", "super_tab_bridge_review.py",
+                "display_large_review.py",
                 "workspace_output_review.py", "screenshot_freeze_review.py",
                 "launcher_pins_review.py", "studio_dock_size_review.py",
                 "display_compact_review.py", "super_tab_conflict_review.py"):

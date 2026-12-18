@@ -44,9 +44,9 @@ def main():
         monitor = next(m for m in inspect()[0] if m["id"] == client["monitor"])
         print(f"Verified XWayland client geometry: {client['at']} {client['size']} on {monitor['name']}")
         capture(evidence / "xwayland-client-before.png", output=monitor["name"])
-        marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "xwayland-clicked"
-        keys.move(int(client["at"][0] - monitor["x"] + client["size"][0] / 2),
-                  int(client["at"][1] - monitor["y"] + client["size"][1] / 2),
+        marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "after-hours-synthetic-xwayland-body-clicked"
+        keys.move(client["at"][0] + client["size"][0] // 2 - monitor["x"],
+                  client["at"][1] + client["size"][1] // 2 + 44 - monitor["y"],
                   output=monitor["name"])
         keys.click(client=client)
         until(marker.exists, "Synthetic XWayland button did not receive a pointer click")
@@ -114,7 +114,7 @@ def main():
         output_width = monitor["width"] // int(monitor["scale"])
         output_height = monitor["height"] // int(monitor["scale"])
         click_x = client["at"][0] + client["size"][0] // 2 - monitor["x"]
-        click_y = client["at"][1] + client["size"][1] // 2 - monitor["y"]
+        click_y = client["at"][1] + client["size"][1] // 2 + 44 - monitor["y"]
         check(0 <= click_x < output_width and 0 <= click_y < output_height,
               f"Synthetic GTK click target is outside the verified client geometry: {(click_x, click_y)}")
         keys.move(click_x, click_y, output=monitor["name"])

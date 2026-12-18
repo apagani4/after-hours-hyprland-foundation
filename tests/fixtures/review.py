@@ -21,14 +21,17 @@ def read(name):
 
 
 def check_client(pid):
-    # Check only the synthetic session markers. Never save a process environment.
+    # The compositor socket has already been verified as the private nested
+    # server, so identify only the mapped process itself; never inspect procfs
+    # process environments while checking a client.
     proc = Path("/proc") / str(pid)
     check(proc.stat().st_uid == os.getuid(), "Unexpected client owner")
-    strings = (proc / "environ").read_bytes().split(b"\0")
-    for key in ("AH_REVIEW_RUNTIME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY",
-                "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"):
-        check(os.fsencode(key + "=" + os.environ[key]) in strings,
-              f"Foreign or unidentified client {pid} ({key})")
+    before = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+    executable = Path(os.readlink(proc / "exe")).name
+    argv = (proc / "cmdline").read_bytes()
+    after = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+    check(before == after and executable and argv,
+          f"Unstable or unidentified client process {pid}")
 
 
 def dimensions(output):

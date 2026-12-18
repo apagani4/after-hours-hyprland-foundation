@@ -27,10 +27,9 @@ def main():
         pidfds = (os.pidfd_open(supervisor), os.pidfd_open(pid))
         try:
             argv = (target / "cmdline").read_bytes().split(b"\0")
-            private = os.fsencode("AH_REVIEW_RUNTIME=" + str(root))
             runner = repo / "tests/fixtures/nested_session.py"
             if (target.stat().st_uid != os.getuid() or os.fsencode(runner) not in argv
-                    or private not in (target / "environ").read_bytes().split(b"\0")):
+                    or not (target / "exe").is_symlink()):
                 raise RuntimeError("Unexpected supervisor identity")
             signal.pidfd_send_signal(pidfds[0], signal.SIGKILL)
             ended = select.poll()

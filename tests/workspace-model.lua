@@ -34,6 +34,27 @@ assert(#xview.workspaces[1].windows == 1 and xview.workspaces[1].windows[1].full
 assert(model.token(xclient) == "0xbbbb:125:SyntheticX11")
 assert(model.action("focus", xclient) ~= nil)
 
+-- True-fullscreen XWayland clients use the initial class when present, the
+-- compositor class otherwise, and remain visible on a monitor with a negative
+-- origin alongside an ordinary tiled client in the same workspace.
+local negative = { id = 3, name = "Review-A", x = -1920, y = 0, width = 1920, height = 1080,
+  transform = 0, scale = 1, activeWorkspace = { id = 2, name = "2" } }
+local fullscreenNegative = { address = "0xdddd", pid = 127, mapped = true, initialClass = "",
+  class = "FullscreenGame", xwayland = true, floating = true, fullscreen = 2,
+  at = {-1920, 0}, size = {1920, 1080}, workspace = { id = 2 }, title = "Synthetic game" }
+local tiledNegative = { address = "0xeeee", pid = 128, mapped = true, initialClass = "TiledHelper",
+  class = "TiledHelper", xwayland = true, floating = false, fullscreen = 0,
+  at = {-1920, 0}, size = {900, 1080}, workspace = { id = 2 }, title = "Synthetic tiled helper" }
+local negativeView = model.snapshot({ negative }, {
+  { id = 2, name = "2", monitor = negative.name },
+}, { fullscreenNegative, tiledNegative }, fullscreenNegative)
+assert(#negativeView.workspaces == 1 and #negativeView.workspaces[1].windows == 2)
+assert(negativeView.workspaces[1].monitor == negative)
+assert(negativeView.workspaces[1].windows[1].fullscreen == 2
+  or negativeView.workspaces[1].windows[2].fullscreen == 2)
+local projected = assert(model.project(fullscreenNegative, model.monitorBounds(negative), 480, 270))
+assert(projected.x == 0 and projected.y == 0 and projected.w == 480 and projected.h == 270)
+
 -- The minimized workspace gets a separate restore tray with origin metadata,
 -- rather than vanishing from the ordinary desktop list.
 local minimized = { address = "0xcccc", pid = 126, mapped = true, initialClass = "SyntheticMinimized",

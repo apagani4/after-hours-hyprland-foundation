@@ -1,0 +1,227 @@
+diff --git a/src/app/application_services.cpp b/src/app/application_services.cpp
+index 8266b1a..9a435eb 100644
+--- a/src/app/application_services.cpp
++++ b/src/app/application_services.cpp
+@@ -970,6 +970,7 @@ void Application::initWaylandCallbacks() {
+   });
+   m_compositorPlatform.setToplevelChangeCallback([this] {
+     m_screenTimeService.onFocusChange();
++    m_bar.onToplevelChange();
+     m_bar.scheduleSmartAutoHideReevaluation();
+     m_dock.scheduleSmartAutoHideReevaluation();
+     m_desktopWidgetsController.onWorkspaceActivityChange();
+diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
+index af48fe8..6b5df69 100644
+--- a/src/shell/bar/bar.cpp
++++ b/src/shell/bar/bar.cpp
+@@ -1723,9 +1723,13 @@ void Bar::closeAllInstances() {
+   m_instances.clear();
+ }
+ 
+-void Bar::onOutputChange() { syncInstances(); }
++void Bar::onOutputChange() {
++  syncInstances();
++  updateFullscreenInputSuppression();
++}
+ 
+ void Bar::onWorkspaceChanged() {
++  updateFullscreenInputSuppression();
+   if (m_platform == nullptr || m_overlayDisplaySuppressed) {
+     return;
+   }
+@@ -1751,6 +1755,8 @@ void Bar::onWorkspaceChanged() {
+   scheduleSmartAutoHideReevaluation();
+ }
+ 
++void Bar::onToplevelChange() { updateFullscreenInputSuppression(); }
++
+ void Bar::scheduleSmartAutoHideReevaluation() {
+   if (m_smartAutoHideReevalQueued) {
+     return;
+@@ -2304,25 +2310,31 @@ void Bar::setLauncherOutput(wl_output* output) {
+     return;
+   }
+   m_launcherOutput = output;
+-  const bool fullscreen = output != nullptr && m_platform != nullptr
+-      && (m_platform->foreignToplevels().fullscreenOnOutput(output)
+-          || std::ranges::any_of(m_platform->workspaces(output), [](const auto& workspace) {
+-               return workspace.active && workspace.fullscreen;
+-             }));
+   for (const auto& instanceUp : m_instances) {
+     BarInstance* instance = instanceUp.get();
+     if (instance == nullptr || instance->surface == nullptr) {
+       continue;
+     }
+     const bool outputMatches = output != nullptr && instance->output == output;
++    const bool fullscreen = m_platform != nullptr
++        && (m_platform->foreignToplevels().fullscreenOnOutput(instance->output)
++            || std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
++                 return workspace.active && workspace.fullscreen;
++               }));
+     const bool shouldReveal = outputMatches && instance->barConfig.isAutoHideEnabled();
+     const bool shouldPromote = outputMatches && fullscreen;
++    const bool shouldSuppressInput = fullscreen && !outputMatches;
++    const bool inputSuppressionChanged = instance->fullscreenInputSuppressed != shouldSuppressInput;
+     const bool layerChanged = instance->promotedForLauncherFullscreen != shouldPromote;
+     instance->revealedForLauncher = shouldReveal;
+     instance->promotedForLauncherFullscreen = shouldPromote;
++    instance->fullscreenInputSuppressed = shouldSuppressInput;
+     if (layerChanged) {
+       instance->surface->setLayer(effectiveBarLayer(*instance));
+     }
++    if (inputSuppressionChanged) {
++      syncBarAutoHideInputRegion(*instance);
++    }
+     if (shouldReveal) {
+       revealAutoHideBar(*instance);
+     }
+@@ -2330,6 +2342,28 @@ void Bar::setLauncherOutput(wl_output* output) {
+   reevaluateAutoHide();
+ }
+ 
++void Bar::updateFullscreenInputSuppression() {
++  if (m_platform == nullptr) {
++    return;
++  }
++  for (const auto& instanceUp : m_instances) {
++    BarInstance* instance = instanceUp.get();
++    if (instance == nullptr || instance->surface == nullptr || instance->output == nullptr) {
++      continue;
++    }
++    const bool fullscreen = m_platform->foreignToplevels().fullscreenOnOutput(instance->output)
++        || std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
++             return workspace.active && workspace.fullscreen;
++           });
++    const bool suppressInput = fullscreen && m_launcherOutput != instance->output;
++    if (instance->fullscreenInputSuppressed == suppressInput) {
++      continue;
++    }
++    instance->fullscreenInputSuppressed = suppressInput;
++    syncBarAutoHideInputRegion(*instance);
++  }
++}
++
+ void Bar::setAttachedPanelGeometry(
+     wl_output* output, std::string_view barName, std::optional<AttachedPanelGeometry> geometry
+ ) {
+@@ -3371,6 +3405,11 @@ void Bar::syncBarAutoHideInputRegion(BarInstance& instance) const {
+   if (instance.surface == nullptr) {
+     return;
+   }
++  if (instance.fullscreenInputSuppressed) {
++    instance.clickThroughInputRegion.reset();
++    instance.surface->setInputRegion({});
++    return;
++  }
+   const int surfW = static_cast<int>(instance.surface->width());
+   const int surfH = static_cast<int>(instance.surface->height());
+   if (!instanceAcceptsPointerInput(instance)) {
+diff --git a/src/shell/bar/bar.h b/src/shell/bar/bar.h
+index 2088e3a..a4ecdf1 100644
+--- a/src/shell/bar/bar.h
++++ b/src/shell/bar/bar.h
+@@ -72,6 +72,7 @@ public:
+   bool isVisible() const noexcept;
+   void onOutputChange();
+   void onWorkspaceChanged();
++  void onToplevelChange();
+   void scheduleSmartAutoHideReevaluation();
+   void onSecondTick();
+   // True when any bar widget renders a value that changes every second, so the
+@@ -136,6 +137,7 @@ private:
+   static bool widgetsWantSecondTicks(const std::vector<std::unique_ptr<Widget>>& widgets);
+   static bool instanceWantsSecondTicks(const BarInstance& instance);
+   void syncInstances();
++  void updateFullscreenInputSuppression();
+   void createInstance(const WaylandOutput& output, std::size_t barIndex, const BarConfig& barConfig);
+   void destroyInstance(std::uint32_t outputName);
+   TaskbarWidget* findTaskbarWidget(const IpcInvocationContext& context) const;
+diff --git a/src/shell/bar/bar_instance.h b/src/shell/bar/bar_instance.h
+index 05febc2..f9f1c92 100644
+--- a/src/shell/bar/bar_instance.h
++++ b/src/shell/bar/bar_instance.h
+@@ -88,6 +88,8 @@ struct BarInstance {
+   bool attachedPanelOpen = false;
+   bool revealedForLauncher = false;
+   bool promotedForLauncherFullscreen = false;
++  // Keep the fullscreen client click-through when this otherwise invisible bar rests above it.
++  bool fullscreenInputSuppressed = false;
+   // Keep frame callbacks available until the panel-close hide/reveal has been painted.
+   bool autoLayerDemotionPending = false;
+   std::uint64_t autoLayerTransitionGeneration = 0;
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index 67080f5..7922f44 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -697,23 +697,29 @@ void Dock::setLauncherOutput(wl_output* output) {
+ void Dock::updateLauncherReveal(shell::dock::DockInstance& instance) {
+   const auto& cfg = instance.config;
+   const bool outputMatches = m_launcherOutput == instance.output;
+-  const bool fullscreen = outputMatches
+-      && (m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
+-          || std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
+-               return workspace.active && workspace.fullscreen;
+-             }));
++  const bool fullscreen = m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
++      || std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
++           return workspace.active && workspace.fullscreen;
++         });
+   const bool reveal = shell::dock::shouldRevealAutoHideForLauncher(outputMatches, cfg.autoHide, cfg.smartAutoHide);
+-  const bool promoted = fullscreen;
+-  if (reveal == instance.revealedForLauncher && promoted == instance.promotedForLauncherFullscreen) {
++  const bool promoted = outputMatches && fullscreen;
++  const bool suppressInput = fullscreen && !outputMatches;
++  if (reveal == instance.revealedForLauncher && promoted == instance.promotedForLauncherFullscreen
++      && suppressInput == instance.fullscreenInputSuppressed) {
+     return;
+   }
+   const bool wasRevealed = instance.revealedForLauncher;
+   const bool wasPromoted = instance.promotedForLauncherFullscreen;
++  const bool inputSuppressionChanged = instance.fullscreenInputSuppressed != suppressInput;
+   instance.revealedForLauncher = reveal;
+   instance.promotedForLauncherFullscreen = promoted;
++  instance.fullscreenInputSuppressed = suppressInput;
+   if (instance.surface != nullptr && wasPromoted != promoted) {
+     instance.surface->setLayer(promoted ? LayerShellLayer::Overlay : layerShellLayerFromConfig(cfg.layer));
+   }
++  if (inputSuppressionChanged) {
++    shell::dock::syncDockAutoHideInputRegion(instance, cfg);
++  }
+   if (reveal) {
+     shell::dock::revealAutoHideDock(instance);
+   } else if (wasRevealed && !instance.pointerInside && m_popupOwnerInstance != &instance
+diff --git a/src/shell/dock/dock_instance.cpp b/src/shell/dock/dock_instance.cpp
+index 103767f..fd786af 100644
+--- a/src/shell/dock/dock_instance.cpp
++++ b/src/shell/dock/dock_instance.cpp
+@@ -109,6 +109,10 @@ namespace shell::dock {
+     if (instance.surface == nullptr) {
+       return;
+     }
++    if (instance.fullscreenInputSuppressed) {
++      instance.surface->setInputRegion({});
++      return;
++    }
+     const int surfW = static_cast<int>(instance.surface->width());
+     const int surfH = static_cast<int>(instance.surface->height());
+     if (surfW <= 0 || surfH <= 0) {
+diff --git a/src/shell/dock/dock_instance.h b/src/shell/dock/dock_instance.h
+index f5cd1f7..1a787a0 100644
+--- a/src/shell/dock/dock_instance.h
++++ b/src/shell/dock/dock_instance.h
+@@ -80,6 +80,7 @@ namespace shell::dock {
+     bool smartAutoHidePinnedVisible = false;
+     bool revealedForLauncher = false;
+     bool promotedForLauncherFullscreen = false;
++    bool fullscreenInputSuppressed = false;
+     Signal<>::ScopedConnection paletteConn;
+     bool suppressItemClick = false; // set on press-release when a hold/drag consumed the gesture
+ 
+@@ -116,6 +117,7 @@ namespace shell::dock {
+   void resizeSurface(DockInstance& instance, const DockConfig& cfg, const ShadowStyle& shadowConfig);
+   void applyPanelPalette(DockInstance& instance, const DockConfig& cfg);
+   void syncDockSlideLayerTransform(DockInstance& instance, const DockConfig& cfg);
++  void syncDockAutoHideInputRegion(DockInstance& instance, const DockConfig& cfg);
+   void applyDockCompositorBlur(DockInstance& instance, const DockConfig& cfg);
+   void startHideFadeOut(DockInstance& instance);
+   void revealAutoHideDock(DockInstance& instance);

@@ -223,6 +223,7 @@ function render()
         onClick = function() panel.close() end }),
     }),
     ui.scroll({ flexGrow = 1, align = "stretch", gap = 8 }, body),
+    ui.separator({ color = "outline_variant/0.55" }),
     ui.row({ gap = 8, align = "center", justify = "end" }, actions),
   }))
 end

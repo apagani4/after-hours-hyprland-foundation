@@ -86,7 +86,7 @@ def run(exe, *options):
                   and re.fullmatch(r'[\w.]+=(?:#[0-9a-fA-F]{6}|"#[0-9a-fA-F]{6}")', value), "Invalid terminal color")
         flags = list(options)
     elif options:
-        check(len(options) == 1 and exe in ("kitty", "alacritty"), "Unexpected review options")
+        check(len(options) == 1 and exe in ("kitty", "alacritty", "gtkx11"), "Unexpected review options")
         title = options[0]
     root = Path(os.environ["AH_REVIEW_RUNTIME"])
     # The alpha may intentionally pass profile-specific XDG roots.
@@ -138,7 +138,8 @@ def run(exe, *options):
                  "--setenv", "DISPLAY", display, "--setenv", "GDK_BACKEND", "x11"]
         if auth:
             args += ["--setenv", "XAUTHORITY", auth]
-        args += ["--", "/usr/bin/python3", "/work/xwayland_demo.py"]
+        args += ["--", "/usr/bin/python3", "/work/xwayland_demo.py",
+                 title or "After Hours synthetic XWayland"]
     elif exe == "haruna":
         args += ["--", "/usr/bin/haruna", "file:///work/Archive/Review.mp4"]
     else:

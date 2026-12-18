@@ -1,4 +1,4 @@
-"""Identify the nested Xwayland child and its inherited listener socket."""
+"""Identify the nested Xwayland child that serves its compositor listener."""
 import os
 from pathlib import Path
 import re
@@ -14,11 +14,27 @@ def parent_pid(pid):
     return int(stat[stat.rfind(")") + 2:].split()[1])
 
 
+def command_line(proc):
+    return [part.decode(errors="replace") for part in
+            (proc / "cmdline").read_bytes().split(b"\0") if part]
+
+
+def socket_inode(proc, fd):
+    target = os.readlink(proc / "fd" / str(fd))
+    match = re.fullmatch(r"socket:\[(\d+)\]", target)
+    return match.group(1) if match else None
+
+
+def listener_path(inode):
+    for line in Path("/proc/net/unix").read_text().splitlines()[1:]:
+        fields = line.split()
+        if len(fields) >= 8 and fields[6] == inode and re.fullmatch(r"/tmp/\.X11-unix/X[1-9][0-9]*", fields[7]):
+            return Path(fields[7])
+    return None
+
+
 def verified_nested_xwayland():
     nested_pid = int(os.environ["AH_REVIEW_PID"])
-    runtime = os.environ["XDG_RUNTIME_DIR"]
-    signature = os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
-    wayland = os.environ["WAYLAND_DISPLAY"]
     candidates = []
 
     def belongs_to_nested(pid):
@@ -38,28 +54,28 @@ def verified_nested_xwayland():
                     or Path(os.readlink(proc / "exe")).name != "Xwayland"
                     or not belongs_to_nested(pid)):
                 continue
-            selected = {}
-            for item in (proc / "environ").read_bytes().split(b"\0"):
-                key, separator, value = item.partition(b"=")
-                if separator and key in (b"DISPLAY", b"WAYLAND_DISPLAY", b"XDG_RUNTIME_DIR",
-                                         b"HYPRLAND_INSTANCE_SIGNATURE", b"XAUTHORITY"):
-                    selected[key.decode()] = value.decode(errors="replace")
-            argv = [part.decode(errors="replace") for part in
-                    (proc / "cmdline").read_bytes().split(b"\0") if part]
-            if (selected.get("WAYLAND_DISPLAY") != wayland
-                    or selected.get("XDG_RUNTIME_DIR") != runtime
-                    or selected.get("HYPRLAND_INSTANCE_SIGNATURE") != signature
-                    or not all(flag in argv for flag in ("-rootless", "-displayfd", "-listenfd"))):
+            argv = command_line(proc)
+            if not all(flag in argv for flag in ("-rootless", "-displayfd", "-listenfd")):
                 continue
-            candidates.append((pid, argv, selected))
+            paths = set()
+            for position, flag in enumerate(argv[:-1]):
+                if flag != "-listenfd" or not argv[position + 1].isdecimal():
+                    continue
+                inode = socket_inode(proc, argv[position + 1])
+                path = listener_path(inode) if inode else None
+                if path is not None:
+                    paths.add(path)
+            if len(paths) == 1:
+                candidates.append((pid, argv, paths.pop()))
         except (FileNotFoundError, ProcessLookupError, PermissionError):
             continue
     check(len(candidates) == 1, "Could not identify one nested Xwayland child")
-    pid, argv, selected = candidates[0]
-    match = re.fullmatch(r":([1-9][0-9]*)(?:\.[0-9]+)?", selected.get("DISPLAY", ""))
-    check(match is not None, "Nested Xwayland returned an unsafe display name")
-    display = selected["DISPLAY"]
-    x_socket = Path("/tmp/.X11-unix") / ("X" + match.group(1))
+    pid, argv, x_socket = candidates[0]
+    match = re.fullmatch(r"X([1-9][0-9]*)", x_socket.name)
+    check(match is not None, "Nested Xwayland listener has an unsafe display name")
+    display = ":" + match.group(1)
+    check(len(argv) > 1 and argv[1] == display,
+          "Xwayland command line and inherited listener disagree on DISPLAY")
     check(x_socket.is_socket() and x_socket.stat().st_uid == os.getuid(),
           "Nested Xwayland socket is missing or has an unexpected owner")
     with socket.socket(socket.AF_UNIX) as peer:
@@ -71,8 +87,8 @@ def verified_nested_xwayland():
     # the PID is Hyprland while the separately checked child serves the fd.
     check((peer_pid, peer_uid) == (nested_pid, os.getuid()),
           "X11 listener peer is not the verified nested compositor owner")
-    auth = selected.get("XAUTHORITY")
-    if not auth and "-auth" in argv:
+    auth = None
+    if "-auth" in argv:
         index = argv.index("-auth")
         if index + 1 < len(argv): auth = argv[index + 1]
     if auth:
