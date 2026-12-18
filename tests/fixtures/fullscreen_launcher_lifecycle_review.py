@@ -160,8 +160,9 @@ def main():
         open_launcher("03-game-click")
         body = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-fullscreen-a-body-clicked"
         body.unlink(missing_ok=True)
-        pointer.move(fullscreen["size"][0] // 2,
-                     fullscreen["at"][1] - displays[0]["y"] + fullscreen["size"][1] // 2 + 44,
+        # Click an exposed synthetic game region beside the centered launcher;
+        # the launcher panel itself covers the window's geometric center.
+        pointer.move(500, fullscreen["at"][1] - displays[0]["y"] + fullscreen["size"][1] // 2 + 44,
                      "Review-A")
         pointer.click(client=fullscreen)
         until(lambda: not session.status()["panelOpen"],

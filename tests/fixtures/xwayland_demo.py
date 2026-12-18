@@ -7,7 +7,7 @@ import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 
 root = Path(os.environ["AH_REVIEW_RUNTIME"]).resolve()
@@ -20,6 +20,15 @@ window = Gtk.Window(title=title)
 window.set_wmclass("SyntheticX11", "SyntheticX11")
 window.set_default_size(700, 420)
 window.connect("destroy", Gtk.main_quit)
+
+
+def mark_body_click(*_):
+    (root / f"{marker_stem}-body-clicked").touch(mode=0o600)
+    return False
+
+
+window.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+window.connect("button-press-event", mark_body_click)
 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 box.set_border_width(0)
 top_button = Gtk.Button(label="Synthetic client top-edge input target")
