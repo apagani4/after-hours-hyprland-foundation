@@ -20,6 +20,7 @@ runtime.
 - Patch 0013: default to basic Settings and adapt filter groups and segmented controls to narrow windows
 - Patch 0014: progressively disclose technical bar options
 - Patch 0015: translated display names for independently placeable plugin widgets
+- Patch 0016: per-output dock/bar Overlay promotion during the native fullscreen launcher lifecycle
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current
@@ -257,3 +258,42 @@ not rerun for the plugin-only follow-up. The nested update/rollback fixture
 and the minimization fixture were rerun with the 15-patch artifact. The unified
 manager now selects `d5ccfcc65932-2d2a2266f2c4`, with
 `023892f1604f-2d2a2266f2c4` as previous. The profile remains stopped.
+
+
+## Audited 16-patch release · 2026-12-18
+
+The 0016 fullscreen reveal change is a small C++ patch appended to the
+15-patch series, preserving the previous runtime and its manifest. It keeps
+0011's suppression of unsolicited fullscreen dock reveal and promotes dock
+and bar only on the output attached to the native launcher while that output
+has a true-fullscreen foreign toplevel or active workspace. It does not write
+the persistent dock-show/hide IPC settings or change `reserve_space`. The
+launcher close callback clears the output and restores the configured layers.
+`--no-super-in-gaming` remains the opt-out. The exact design alternatives and
+rollback are recorded in [ADR 0078](../decisions/0078-fullscreen-launcher-layer-promotion.md).
+
+The audited candidate was built from upstream
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, cleanly replaying patches 0001–0016.
+The final project revision is `bb4d25a6b4cfeb516be216793cd471d02e77dff4`;
+source-diff SHA-256 is `cc81aada207c3c0ec92cec86c90cb0c9b014da3fe834124f53be4f2fabcb394d`,
+and patch 0016 SHA-256 is
+`8fa3e064fdc10a7aff9661e55d0dee73963c70dd17f288e4fc2a5514dda7a836`.
+The release executable SHA-256 is
+`43586e87fd9bc9c59bf7acda03ea5bd725342b1d092a9107aeec771de391a1b3` and ELF
+BuildID is `fe7180cd355d1cd2800dd56b02b79c806f3920ed`. The release build used
+Meson 1.12.1, Ninja 1.13.2, release mode, `tests=enabled`,
+`native_optimizations=false`, `jemalloc=auto`, `wrap_mode=nodownload`, and the
+recorded staged nlohmann-json 3.12.0 and STB headers. With the matching app and
+library asset variables set, the native test graph passed 207/207.
+
+Nested review used the staged candidate and only private XDG, D-Bus, Wayland,
+Hyprland IPC, and Xwayland identities. The Wayland test passed a single output
+and two outputs with independent true-fullscreen clients: dock/bar reached
+Overlay only on the launcher output and returned to their prior layers on
+second Super/Escape, while both outputs' reserved geometry remained unchanged.
+The Xwayland fixture verified the Xwayland child/peer, entered true fullscreen,
+opened/closed the launcher and Overview, returned focus, and delivered a
+synthetic center-button click through XTest to the verified Xwayland display.
+The fullscreen launcher still requires composition while visible; no physical
+frametime or VRR measurement was made. These results remain Experimental until
+owner use on the physical machine.

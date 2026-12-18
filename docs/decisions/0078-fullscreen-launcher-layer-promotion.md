@@ -1,6 +1,6 @@
 # ADR 0078 — Fullscreen launcher layer promotion
 
-Status: Experimental; isolated nested review required and physical owner review pending.
+Status: Experimental; native and nested tests passed, physical owner review pending.
 
 ## Context
 
@@ -42,11 +42,15 @@ is visible; no claim is made about unchanged physical frametimes.
 
 ## Validation
 
-Record the clean replay from upstream `a5444b9`, native Meson results, nested
-Wayland/XWayland cases, output-layer and reserved-space checks, Gaming opt-out,
-and final staged-release identity in the mission report. The change remains
-Experimental until physical owner testing confirms fullscreen behavior,
-focus and close paths.
+The patch replayed cleanly from upstream `a5444b9`. The native suite passed
+207/207. The staged nested Wayland fixture passed one output and two
+independent fullscreen outputs, including exact dock/bar layer restoration,
+unchanged reserved geometry, second-Super/Escape, chords, and the Gaming
+`--no-super-in-gaming` opt-out. The staged Xwayland fixture passed fullscreen,
+launcher/Overview, focus return and an XTest click against the verified nested
+Xwayland display. No physical frametime/VRR measurement was made. The change
+remains Experimental until owner testing confirms physical fullscreen,
+focus and close behavior.
 
 ## Rollback
 

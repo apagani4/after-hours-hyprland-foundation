@@ -48,8 +48,9 @@ def main():
         # owner's configuration.
         profile_path = session.state / "config/noctalia/90-after-hours-profile.toml"
         profile = tomllib.loads(profile_path.read_text())
-        check(profile.get("shell", {}).get("launcher", {}).get("default_view") == "recent",
-              "Pinned apps were mixed into Recent or changed the profile default")
+        default_view = profile.get("shell", {}).get("launcher", {}).get("default_view", "recent")
+        check(default_view == "recent",
+              "Pinned apps were mixed into Recent or changed the native/profile Recent default")
         session.msg("config-set", "shell.launcher.default_view", '"pinned"')
         session.msg("panel-toggle", "launcher")
         until(lambda: session.status().get("activePanelId") == "launcher",

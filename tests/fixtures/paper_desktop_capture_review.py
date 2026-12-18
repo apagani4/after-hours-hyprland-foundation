@@ -33,12 +33,12 @@ def main():
         capture(evidence / "02-paper-synthetic-apps.png")
         print("PASS Paper empty desktop and Kitty/Dolphin/Firefox synthetic clients")
     finally:
+        if session.process and session.process.poll() is None:
+            session.stop()
         for process in processes:
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=5)
-        if session.process and session.process.poll() is None:
-            session.stop()
 
 
 if __name__ == "__main__":
