@@ -95,6 +95,11 @@ def main():
         })
         mutate("eval", f'hl.dispatch(hl.dsp.focus({{window="address:{fullscreen["address"]}"}}))',
                client=fullscreen)
+        if next(c for c in inspect()[1] if c["address"] == fullscreen["address"])["fullscreen"] != 2:
+            mutate("eval", f'hl.dispatch(hl.dsp.window.fullscreen({{window="address:{fullscreen["address"]}",action="set"}}))',
+                   client=fullscreen)
+        until(lambda: next(c for c in inspect()[1] if c["address"] == fullscreen["address"])["fullscreen"] == 2,
+              "Could not re-enter true fullscreen after documenting native Alt+Tab behavior")
 
         origin_layers = shell_layers("Review-A")
         origin_reserved = next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A")

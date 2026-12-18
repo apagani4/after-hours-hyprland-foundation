@@ -116,6 +116,33 @@ index af48fe8..6b5df69 100644
    const int surfW = static_cast<int>(instance.surface->width());
    const int surfH = static_cast<int>(instance.surface->height());
    if (!instanceAcceptsPointerInput(instance)) {
+@@ -3420,12 +3459,10 @@ void Bar::revealAutoHideBar(BarInstance& instance) {
+     PanelManager::instance().onAttachedBarRevealSettled(output, barName);
+   };
+
+   constexpr float kSettledThreshold = 0.999F;
+   if (current >= kSettledThreshold) {
+-    const int surfW = static_cast<int>(instance.surface->width());
+-    const int surfH = static_cast<int>(instance.surface->height());
+     instance.clickThroughInputRegion.reset();
+-    instance.surface->setInputRegion(barAutoHideSurfaceInputRegion(instance.barConfig, surfW, surfH, true));
++    syncBarAutoHideInputRegion(instance);
+     syncBarSurfaceChrome(instance);
+     instance.surface->requestRedraw();
+     notifyAttachedPanel();
+@@ -3439,11 +3476,9 @@ void Bar::revealAutoHideBar(BarInstance& instance) {
+         syncBarSlideLayerTransform(*inst);
+         syncBarSurfaceChrome(*inst);
+       },
+       notifyAttachedPanel, instance.slideRoot
+   );
+-  const int surfW = static_cast<int>(instance.surface->width());
+-  const int surfH = static_cast<int>(instance.surface->height());
+   instance.clickThroughInputRegion.reset();
+-  instance.surface->setInputRegion(barAutoHideSurfaceInputRegion(instance.barConfig, surfW, surfH, true));
++  syncBarAutoHideInputRegion(instance);
+   syncBarSurfaceChrome(instance);
+   instance.surface->requestRedraw();
 diff --git a/src/shell/bar/bar.h b/src/shell/bar/bar.h
 index 2088e3a..a4ecdf1 100644
 --- a/src/shell/bar/bar.h
