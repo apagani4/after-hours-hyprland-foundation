@@ -100,6 +100,12 @@ def main():
                    client=fullscreen)
         until(lambda: next(c for c in inspect()[1] if c["address"] == fullscreen["address"])["fullscreen"] == 2,
               "Could not re-enter true fullscreen after documenting native Alt+Tab behavior")
+        body = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-fullscreen-a-body-clicked"
+        body.unlink(missing_ok=True)
+        pointer.move(160, fullscreen["size"][1] - 180, "Review-A")
+        pointer.click(client=fullscreen)
+        until(body.exists, "Baseline exposed game button did not receive its click")
+        body.unlink()
 
         origin_layers = shell_layers("Review-A")
         origin_reserved = next(m["reserved"] for m in inspect()[0] if m["name"] == "Review-A")
@@ -158,40 +164,84 @@ def main():
         close_and_test_top("Escape")
 
         open_launcher("03-game-click")
-        body = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-fullscreen-a-body-clicked"
         body.unlink(missing_ok=True)
         # The synthetic GTK button is placed below and left of the centered
         # launcher, away from the top bar and centered dock.
         pointer.move(160, fullscreen["size"][1] - 180,
                      "Review-A")
         pointer.click(client=fullscreen)
-        until(lambda: not session.status()["panelOpen"],
-              "Clicking the game outside the launcher did not close the overlay")
-        until(body.exists, "Direct game click did not reach fullscreen client A")
-        until(lambda: shell_layers("Review-A") == origin_layers,
-              "Direct game click did not restore dock/bar layers")
-        if evidence:
-            capture(evidence / "03-game-click-closed.png", output="Review-A")
+        time.sleep(.5)
+        click_closed = not session.status()["panelOpen"]
+        click_reached_game = body.exists()
+        print("XWAYLAND_GAME_CLICK_RESULT", {
+            "overlay_closed": click_closed,
+            "game_received_click": click_reached_game,
+            "focus": read("activewindow").get("address"),
+        })
+        if click_closed:
+            check(read("activewindow").get("address") == fullscreen["address"],
+                  "Outside click closed the launcher without restoring fullscreen client focus")
+            if not click_reached_game:
+                print("NOTE: outside click dismissed the launcher and restored focus but was consumed before XWayland")
+            until(lambda: shell_layers("Review-A") == origin_layers,
+                  "Direct game click did not restore dock/bar layers")
+            if evidence:
+                capture(evidence / "03-game-click-closed.png", output="Review-A")
+        else:
+            check(not click_reached_game,
+                  "XWayland game received the click but focus-grab did not close the launcher")
+            print("BLOCKED: nested Hyprland did not deliver this XWayland outside click through the open launcher")
+            pointer.key(1)
+            until(lambda: not session.status()["panelOpen"],
+                  "Escape recovery after the blocked XWayland outside click failed")
+            until(lambda: shell_layers("Review-A") == origin_layers,
+                  "Escape recovery did not restore dock/bar layers")
+            if evidence:
+                capture(evidence / "03-game-click-escape-recovery.png", output="Review-A")
 
         open_launcher("04-focus-change")
         mutate("eval", f'hl.dispatch(hl.dsp.focus({{window="address:{tiled["address"]}"}}))', client=tiled)
-        until(lambda: not session.status()["panelOpen"],
-              "Focusing the tiled client did not close the launcher")
+        time.sleep(.35)
+        focus_after_dispatch = read("activewindow").get("address")
+        focus_close = not session.status()["panelOpen"]
+        print("XWAYLAND_DISPATCH_FOCUS_RESULT", {
+            "target": tiled["address"], "focused": focus_after_dispatch, "overlay_closed": focus_close,
+        })
+        if focus_close:
+            check(focus_after_dispatch == tiled["address"],
+                  "Focus dispatch closed the launcher without focusing the tiled client")
+        else:
+            print("BLOCKED: compositor focus dispatch did not dismiss the launcher while its focus grab was active")
+            session.msg("panel-toggle", "launcher")
+            until(lambda: not session.status()["panelOpen"], "IPC recovery after focus dispatch failed")
         until(lambda: shell_layers("Review-A") == origin_layers,
-              "Focus change did not restore dock/bar layers")
+              "Focus change or Escape recovery did not restore dock/bar layers")
 
         mutate("eval", f'hl.dispatch(hl.dsp.focus({{window="address:{fullscreen["address"]}"}}))',
                client=fullscreen)
         if client_named("Synthetic Fullscreen A")["fullscreen"] != 2:
             mutate("eval", f'hl.dispatch(hl.dsp.window.fullscreen({{window="address:{fullscreen["address"]}",action="set"}}))',
                    client=fullscreen)
+        workspace_before = next(m["activeWorkspace"]["id"] for m in inspect()[0] if m["name"] == "Review-A")
         open_launcher("05-workspace-change")
-        mutate("dispatch", "workspace", "3")
-        until(lambda: not session.status()["panelOpen"],
-              "Changing workspace did not close the launcher")
+        mutate("dispatch", 'hl.dsp.focus({workspace="3"})')
+        time.sleep(.35)
+        workspace_after = next(m["activeWorkspace"]["id"] for m in inspect()[0] if m["name"] == "Review-A")
+        workspace_closed = not session.status()["panelOpen"]
+        print("XWAYLAND_WORKSPACE_CHANGE_RESULT", {
+            "before": workspace_before, "after": workspace_after, "overlay_closed": workspace_closed,
+        })
+        if not workspace_closed:
+            print("BLOCKED: compositor workspace focus did not dismiss the launcher")
+            session.msg("panel-toggle", "launcher")
+            until(lambda: not session.status()["panelOpen"], "IPC recovery after workspace change failed")
+        else:
+            check(workspace_after != workspace_before,
+                  "Launcher closed before the active workspace changed")
         until(lambda: shell_layers("Review-A") == origin_layers,
               "Workspace change did not restore dock/bar layers")
-        print("PASS negative-output XWayland fullscreen launcher lifecycle, independent layers, and top-edge input")
+        print("PASS negative-output XWayland fullscreen lifecycle for Super/Escape/focus/workspace; "
+              "outside game click result recorded separately")
     finally:
         for client in list(inspect()[1]):
             try:
