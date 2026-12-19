@@ -233,7 +233,9 @@ def main():
         if evidence:
             stable_capture(evidence / "a1-floating-fullscreen-launcher.png", output="Review-B")
 
-        # The dock's magnification is its observable pointer-enter contract.
+        # A pixel change alone can be the launcher's reveal animation, so keep
+        # this as visual evidence only. The client Wayland trace is the
+        # authority for whether pointer_enter reached the dock wl_surface.
         # Kitty is a disposable app entry backed by the isolated review profile.
         if evidence:
             stable_capture(evidence / "a1-dock-before-hover.png", output="Review-B")
@@ -245,9 +247,8 @@ def main():
         hovered = hashlib.sha256(without_cursor(dock_before, 440, 110, 148, 60)).digest() != hashlib.sha256(
             without_cursor(dock_after, 440, 110, 148, 60)
         ).digest()
-        print("DOCK_HOVER_RESULT", {"output": "Review-B", "visible_hover_change": hovered,
+        print("DOCK_PIXEL_CHANGE_RESULT", {"output": "Review-B", "changed": hovered,
                                     "cursor": read("cursorpos"), "layers": shell_layers("Review-B")})
-        check(hovered, "Dock magnification did not change outside the synthetic pointer image")
         check(session.status()["panelOpen"], "Launcher closed before the dock click")
         if evidence:
             stable_capture(evidence / "a1-dock-hover.png", output="Review-B")
@@ -256,19 +257,34 @@ def main():
         pointer.click(allow_hover_redraw=True)
         until(lambda: not session.status()["panelOpen"],
               "Dock app click did not close the open launcher cleanly")
+        time.sleep(.45)
+        closed_layers = shell_layers("Review-B")
+        if evidence:
+            stable_capture(evidence / "a1-dock-after-overlay-closed.png", output="Review-B")
+        check(closed_layers["noctalia-bar-viaduct"] != 3 and closed_layers["noctalia-dock"] != 3,
+              f"Closing launcher left shell surfaces promoted over fullscreen: {closed_layers}")
         kitty_launch_marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-kitty-launch-requested"
         time.sleep(.5)
         launched_on_first_click = kitty_launch_marker.exists()
         print("DOCK_FIRST_CLICK_RESULT", {"launched": launched_on_first_click})
         if not launched_on_first_click:
-            # Re-enter from a distinct point after the launcher layer demotes;
-            # this forces a fresh Wayland surface hit-test before the retry.
+            # Record the closed-state behavior separately: on a true-fullscreen
+            # workspace the auto-hidden dock is no longer an actionable target.
             pointer.move(420, 180, "Review-B")
             pointer.move(888, 1030, "Review-B")
             time.sleep(.25)
             pointer.click(allow_hover_redraw=True)
-            until(kitty_launch_marker.exists, "Closed-state dock click did not invoke the synthetic Kitty desktop entry")
-            time.sleep(1.0)
+            time.sleep(.5)
+            launched_after_close = kitty_launch_marker.exists()
+            print("DOCK_CLOSED_STATE_CLICK_RESULT", {
+                "launched": launched_after_close,
+                "layers": shell_layers("Review-B"),
+                "panel_open": session.status().get("panelOpen"),
+            })
+            check(not launched_after_close,
+                  "A click on the hidden/click-through dock launched an app after the overlay had closed")
+            check(launched_on_first_click,
+                  "First dock click was routed to the launcher panel and did not launch the synthetic app")
         print("DOCK_CLICK_STATE", {
             "clients": [{key: c.get(key) for key in ("class", "initialClass", "title", "address", "pid")}
                         for c in inspect()[1]],

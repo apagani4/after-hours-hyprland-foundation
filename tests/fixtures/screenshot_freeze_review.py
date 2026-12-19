@@ -1,11 +1,12 @@
 """Verify Noctalia's native screenshot-region freeze over a changing client."""
+from io import BytesIO
 from pathlib import Path
 import os
 import subprocess as sp
 import sys
 import time
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 
 from review import Input, capture, check, inspect, mutate, outputs
 from review_apps import launch, prepare
@@ -30,6 +31,20 @@ def screenshot_fallback_tools(root):
     for binary in tools.iterdir():
         binary.chmod(0o700)
     return tools
+
+
+def visible_terminal_frame(client):
+    monitor = next(item for item in inspect()[0] if item["name"] == "Review-A")
+    raw = sp.check_output(["grim", "-o", "Review-A", "-"], timeout=8)
+    image = Image.open(BytesIO(raw)).convert("RGB")
+    x, y = client["at"]
+    x -= monitor["x"]
+    y -= monitor["y"]
+    width, height = client["size"]
+    crop = image.crop((int(x) + 8, int(y) + 8, int(x + width) - 8, int(y + height) - 8))
+    colors = crop.getcolors(maxcolors=1_000_000)
+    variance = sum(ImageStat.Stat(crop).var) / 3
+    return colors is not None and len(colors) > 24 and variance > 12, len(colors or []), variance
 
 
 def main():
@@ -66,6 +81,22 @@ def main():
         until(lambda: next(c for c in inspect()[1] if c["address"] == target["address"])
               ["size"] == [820, 500], "Could not set a controlled target geometry")
 
+        # A mapped xdg_toplevel does not prove its first buffer has reached the
+        # compositor. Wait until the isolated Kitty client's output has varied
+        # pixels before asking Noctalia to freeze it.
+        painted = None
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            current = next(c for c in inspect()[1] if c["address"] == target["address"])
+            painted = visible_terminal_frame(current)
+            if painted[0]:
+                break
+            time.sleep(.15)
+        check(painted is not None and painted[0],
+              f"Kitty never painted a visible first frame before the freeze request: {painted}")
+        capture(evidence / "kitty-first-frame-before-freeze.png", "Review-A")
+        print("KITTY_FIRST_FRAME", {"visible": painted[0], "colors": painted[1], "variance": round(painted[2], 2)})
+
         result = sp.run([runtime, "msg", "screenshot-region"], text=True,
                         capture_output=True, timeout=8)
         check(result.returncode == 0, f"screenshot-region failed: {result.stderr or result.stdout}")
@@ -84,11 +115,21 @@ def main():
         time.sleep(.4)
         capture(after_path)
 
+        # Client positions are global; `capture(..., "Review-A")` returns a
+        # single-output image with a zero-based origin. Review-A deliberately
+        # starts at x=-1920, so crop in output-local coordinates.
+        output = next(monitor for monitor in inspect()[0] if monitor["name"] == "Review-A")
         x, y = before_window["at"]
+        x -= output["x"]
+        y -= output["y"]
         w, h = before_window["size"]
         box = (int(x) + 8, int(y) + 8, int(x + w) - 8, int(y + h) - 8)
         first = Image.open(before_path).convert("RGB").crop(box)
         second = Image.open(after_path).convert("RGB").crop(box)
+        colors = first.getcolors(maxcolors=1_000_000)
+        variance = sum(ImageStat.Stat(first).var) / 3
+        check(colors is not None and len(colors) > 24 and variance > 12,
+              f"Kitty's first frame was not visibly rendered before freeze: colors={len(colors or [])}, variance={variance:.2f}")
         check(ImageChops.difference(first, second).getbbox() is None,
               "The screenshot overlay changed with the resized client; the captured frame was not frozen")
         live = next(c for c in inspect()[1] if c["address"] == target["address"])

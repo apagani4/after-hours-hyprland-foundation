@@ -1,7 +1,7 @@
 # 0081 — Dock pointer routing with a fullscreen launcher remains blocked
 
 **Date:** 2026-12-19
-**Status:** Experimental; do not promote the current candidate
+**Status:** Superseded by ADR 0082; the historical surface attribution was incorrect
 
 ## Context
 
@@ -27,3 +27,11 @@ Do not move to the new appearance block until a follow-up identifies the actual 
 ## Rollback
 
 The experiment is isolated in patch 0019 and `tests/fixtures/fullscreen_pointer_routes_review.py`. A future maintainer can omit patch 0019 from a candidate by reverting that local commit and replaying the Noctalia series from the pinned upstream revision. The test fixture should remain available as a regression reproduction until the dock click passes on both negative- and positive-origin outputs.
+
+## Correction recorded 2026-12-19
+
+The earlier claim that the button event targeted an unknown surface outside
+`Dock::m_surfaceMap` was disproved by a client-side Wayland trace. The button
+arrives on the `noctalia-panel` root surface; the dock root is present in both
+the map and the focus-grab whitelist. See ADR 0082 for the corrected evidence
+and the decision to remove patch 0019.
