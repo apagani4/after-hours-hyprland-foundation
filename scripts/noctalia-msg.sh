@@ -9,10 +9,33 @@ resolve_noctalia() {
         return 0
     fi
 
-    command_path=$(command -v noctalia 2>/dev/null || true)
-    if [ -n "$command_path" ] && [ -x "$command_path" ]; then
-        printf '%s\n' "$command_path"
-        return 0
+    state_home=${XDG_STATE_HOME:-${HOME:?HOME must be set}/.local/state}
+    runtime_root="$state_home/after-hours/noctalia-foundation"
+    if [ -n "${AFTER_HOURS_RUNTIME_FILE:-}" ]; then
+        runtime_files=$AFTER_HOURS_RUNTIME_FILE
+    else
+        runtime_files=
+    fi
+    if [ -n "$runtime_files" ]; then
+        if [ -r "$runtime_files" ]; then
+            IFS= read -r candidate < "$runtime_files" || candidate=
+        else
+            candidate=
+        fi
+        if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    else
+        for runtime_file in "$runtime_root/runtime.path" "$runtime_root/runtime.experimental.path"; do
+            if [ -r "$runtime_file" ]; then
+                IFS= read -r candidate < "$runtime_file" || candidate=
+                if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+                    printf '%s\n' "$candidate"
+                    return 0
+                fi
+            fi
+        done
     fi
 
     data_home=${XDG_DATA_HOME:-${HOME:?HOME must be set}/.local/share}
@@ -34,14 +57,10 @@ resolve_noctalia() {
             ;;
     esac
 
-    state_home=${XDG_STATE_HOME:-${HOME:?HOME must be set}/.local/state}
-    runtime_file=${AFTER_HOURS_RUNTIME_FILE:-$state_home/after-hours/noctalia-foundation/runtime.path}
-    if [ -r "$runtime_file" ]; then
-        IFS= read -r candidate < "$runtime_file" || candidate=
-        if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-            printf '%s\n' "$candidate"
-            return 0
-        fi
+    command_path=$(command -v noctalia 2>/dev/null || true)
+    if [ -n "$command_path" ] && [ -x "$command_path" ]; then
+        printf '%s\n' "$command_path"
+        return 0
     fi
 
     return 1
