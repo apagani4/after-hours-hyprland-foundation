@@ -3,6 +3,12 @@
 **Date:** 2026-12-19
 **Status:** Experimental; A1.3 remains blocked and the candidate must not be promoted
 
+> **Correction:** the raw client-side Wayland capture and exact coordinate run
+> in [ADR 0083](0083-a13-wayland-route-confirmation.md) supersede the route
+> details below. In particular, the first click does clear the active focus
+> grab, and the panel root receives the pointer focus; the prior wording about
+> the first click and subsequent dock enter mixed separate observations.
+
 ## Context
 
 ADR 0081 recorded a failed dock click as a pointer event on a surface absent
