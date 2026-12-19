@@ -791,7 +791,7 @@ function render()
             color = "on_surface_variant", maxLines = 1 }),
           ui.row({ gap = 6, align = "center" }, {
             ui.button({ text = "−", controlSize = "sm", variant = "ghost", enabled = not applying
-              and effectiveSize > 32, tooltip = tr("dock_size_down"), onClick = function()
+              and effectiveSize > 32, onClick = function()
                 selectedDockSize = math.max(32, effectiveSize - 4)
                 statusText = ""
                 render()
@@ -799,7 +799,7 @@ function render()
             ui.label({ text = tostring(effectiveSize) .. " px", width = 64, textAlign = "center",
               fontSize = 14, fontWeight = "medium" }),
             ui.button({ text = "+", controlSize = "sm", variant = "ghost", enabled = not applying
-              and effectiveSize < 96, tooltip = tr("dock_size_up"), onClick = function()
+              and effectiveSize < 96, onClick = function()
                 selectedDockSize = math.min(96, effectiveSize + 4)
                 statusText = ""
                 render()
@@ -878,11 +878,9 @@ function render()
     ui.column({ gap = 2, align = "start" }, summary),
     ui.row({ gap = 6 }, tabs),
     ui.separator({ color = "outline_variant/0.55" }),
-    ui.scroll({ flexGrow = 1, align = "stretch", key = "page-" .. section }, {
-      ui.row({ gap = 18, align = "start" }, {
-        ui.column({ width = 208, gap = 5, align = "start" }, options),
-        ui.column({ width = 250, gap = 8, align = "start" }, preview),
-      }),
+    ui.row({ gap = 18, align = "stretch", flexGrow = 1 }, {
+      ui.scroll({ width = 208, flexGrow = 1, align = "stretch", key = "options-" .. section }, options),
+      ui.column({ width = 250, gap = 8, align = "start" }, preview),
     }),
     ui.separator({ color = "outline_variant/0.55" }),
     ui.row({ gap = 8, align = "center" }, {

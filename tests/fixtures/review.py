@@ -152,7 +152,7 @@ class Input:
         pixels = sp.check_output(["grim", "-t", "ppm", "-g", box, "-"], timeout=4)
         return hashlib.sha256(pixels).digest()
 
-    def click(self, button="left", client=None):
+    def click(self, button="left", client=None, allow_hover_redraw=False):
         check(self.point and button in ("left", "right"), "Move to a fresh target before each click")
         state, target = self.point
         geometry = self.pointer_geometry
@@ -163,7 +163,8 @@ class Input:
             ("monitors", "clients", "layers", "cursor"), state, current
         ) if old != new]
         check(not changed, "Target state changed after hover: " + ", ".join(changed))
-        check(self.region(current[-1]) == target, "Target pixels changed after hover")
+        if not allow_hover_redraw:
+            check(self.region(current[-1]) == target, "Target pixels changed after hover")
         if client:
             check(any(identity(c) == identity(client) for c in inspect()[1]), "Window disappeared")
         check(button == "left", "Only guarded left-click is supported by this fixture")

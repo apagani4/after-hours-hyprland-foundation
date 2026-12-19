@@ -26,16 +26,6 @@ resolve_noctalia() {
             printf '%s\n' "$candidate"
             return 0
         fi
-    else
-        for runtime_file in "$runtime_root/runtime.path" "$runtime_root/runtime.experimental.path"; do
-            if [ -r "$runtime_file" ]; then
-                IFS= read -r candidate < "$runtime_file" || candidate=
-                if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-                    printf '%s\n' "$candidate"
-                    return 0
-                fi
-            fi
-        done
     fi
 
     data_home=${XDG_DATA_HOME:-${HOME:?HOME must be set}/.local/share}
@@ -56,6 +46,18 @@ resolve_noctalia() {
             esac
             ;;
     esac
+
+    if [ -z "$runtime_files" ]; then
+        for runtime_file in "$runtime_root/runtime.experimental.path" "$runtime_root/runtime.path"; do
+            if [ -r "$runtime_file" ]; then
+                IFS= read -r candidate < "$runtime_file" || candidate=
+                if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+                    printf '%s\n' "$candidate"
+                    return 0
+                fi
+            fi
+        done
+    fi
 
     command_path=$(command -v noctalia 2>/dev/null || true)
     if [ -n "$command_path" ] && [ -x "$command_path" ]; then

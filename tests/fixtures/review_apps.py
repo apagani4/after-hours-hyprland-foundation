@@ -77,6 +77,9 @@ def prepare():
 
 def run(exe, *options):
     check(exe in ENTRIES, "Unexpected test client")
+    if exe == "kitty":
+        marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-kitty-launch-requested"
+        marker.write_text("verified nested dock fixture requested Kitty\n")
     title = None
     flags = []
     if options and options[0] in ("--option", "--override"):

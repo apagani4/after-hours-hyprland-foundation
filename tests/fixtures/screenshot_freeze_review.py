@@ -36,9 +36,10 @@ def main():
     runtime, input_binary, evidence_root = sys.argv[1:]
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
-    outputs((1366, 768, 1, 0, 0, 0))
+    displays = outputs((1920, 1080, 1, 0, -1920, 0), (1920, 1080, 1, 0, 0, 0))
     prepare()
     session = Session(runtime)
+    pointer = Input(input_binary)
     review_root = Path(os.environ["AH_REVIEW_RUNTIME"])
     fallback_tools = screenshot_fallback_tools(review_root)
     helper = session.repo / "scripts/after-hours-screenshot.sh"
@@ -49,6 +50,9 @@ def main():
     }
     session.start("--theme", "viaduct")
     try:
+        pointer.move(450, 320, "Review-A")
+        check(displays[0]["x"] == -1920 and displays[1]["x"] == 0,
+              "The two-output freeze test lost its negative-origin output")
         session.msg("config-set", "shell.screenshot.freeze_screen", "true")
         check(session.msg("config-get", "shell.screenshot.freeze_screen").lower() == "true",
               "Noctalia's native freeze_screen setting did not apply")
@@ -94,7 +98,7 @@ def main():
                   for level in inspect()[2]["Review-A"]["levels"].values() for layer in level),
               "Screenshot overlay disappeared before the frozen comparison")
         print("PASS screenshot-region captured a stable frozen frame while the same client resized from 820x500 to 640x420")
-        Input(input_binary).key(1)
+        pointer.key(1)
         until(lambda: not any(layer["namespace"] == "noctalia-screenshot-region"
                               for level in inspect()[2]["Review-A"]["levels"].values() for layer in level),
               "Escape did not cancel the first screenshot-region request")
@@ -108,7 +112,7 @@ def main():
         until(lambda: any(layer["namespace"] == "noctalia-screenshot-region"
                           for level in inspect()[2]["Review-A"]["levels"].values() for layer in level),
               "Active screenshot helper did not open Noctalia's region selector")
-        Input(input_binary).key(1)
+        pointer.key(1)
         until(lambda: not any(layer["namespace"] == "noctalia-screenshot-region"
                               for level in inspect()[2]["Review-A"]["levels"].values() for layer in level),
               "Escape did not cancel Noctalia's region selector")
@@ -137,7 +141,7 @@ def main():
             if session.process and session.process.poll() is None:
                 # Escape is deliberately sent only through the private review
                 # input fixture to cancel the region selection.
-                Input(input_binary).key(1)
+                pointer.key(1)
                 time.sleep(.2)
         finally:
             if session.process and session.process.poll() is None:
