@@ -86,8 +86,16 @@ local function map(names)
 end
 
 local function button(key, variant, fn, enabled)
-  return ui.button({ key = key, text = tr(key), controlSize = "sm", variant = variant,
-    onClick = fn, enabled = enabled ~= false })
+  local text = tr(key)
+  local properties = { key = key, text = text, controlSize = "sm", variant = variant,
+    onClick = fn, enabled = enabled ~= false }
+  if key == "save" then
+    -- The footer stays on one line. Size this action from the active locale so
+    -- Spanish labels keep breathing room without hard-coding English widths.
+    properties.width = math.max(152, math.ceil(#text * 7 + 34))
+    properties.fontSize = 13
+  end
+  return ui.button(properties)
 end
 
 local function picker(key, names, current, change)

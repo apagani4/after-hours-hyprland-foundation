@@ -1,5 +1,6 @@
 """Review the display layout panel at a compact native output size."""
 from pathlib import Path
+import os
 import sys
 import time
 
@@ -11,6 +12,8 @@ from spatial_review import until
 
 def main():
     runtime, input_binary, evidence_root, *options = sys.argv[1:]
+    os.environ["LANG"] = "es_ES.UTF-8"
+    os.environ["LC_ALL"] = "es_ES.UTF-8"
     theme = options[0] if options else "viaduct"
     if theme not in ("viaduct", "paper"):
         raise RuntimeError("Unexpected theme")

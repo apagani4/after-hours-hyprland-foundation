@@ -290,4 +290,9 @@ if command -v xmllint >/dev/null 2>&1; then
     xmllint --noout "$repo_dir/assets/backgrounds/noctalia-creative/previews/${preview}-composition.svg"
   done
 fi
+sh -n "$repo_dir/scripts/noctalia-msg.sh"
+sh -n "$repo_dir/scripts/after-hours-screenshot.sh"
+sh "$repo_dir/tests/noctalia_msg_resolution_test.sh"
+rg -q 'Noctalia is unavailable from this compositor environment' "$repo_dir/scripts/after-hours-screenshot.sh"
+rg -q 'screenshot-region' "$repo_dir/scripts/after-hours-screenshot.sh"
 printf 'Repository hygiene checks passed.\n'

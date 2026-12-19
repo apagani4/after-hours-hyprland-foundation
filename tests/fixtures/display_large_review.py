@@ -1,5 +1,6 @@
 """Review the Spanish display footer with two full-size, offset outputs."""
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -12,6 +13,8 @@ from spatial_review import until
 
 def main():
     runtime, input_binary, evidence_root = sys.argv[1:]
+    os.environ["LANG"] = "es_ES.UTF-8"
+    os.environ["LC_ALL"] = "es_ES.UTF-8"
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
     displays = outputs((1920, 1080, 1, 0, -1920, 0), (1920, 1080, 1, 0, 0, 0))

@@ -1,0 +1,247 @@
+diff --git a/meson.build b/meson.build
+index 5a76c8d..2569678 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1300,6 +1300,7 @@ if build_tests
+     'launcher_category_state',
+     'location_service',
+     'lockscreen_session_actions',
++    'lock_keys_osd',
+     'math_provider',
+     'monitor_selector',
+     'network_display',
+diff --git a/src/app/application_services.cpp b/src/app/application_services.cpp
+index 9a435eb..b8164ff 100644
+--- a/src/app/application_services.cpp
++++ b/src/app/application_services.cpp
+@@ -89,6 +89,7 @@
+ #include <chrono>
+ #include <cmath>
+ #include <csignal>
++#include <cstdlib>
+ #include <cstdint>
+ #include <filesystem>
+ #include <limits>
+@@ -985,7 +986,14 @@ void Application::initWaylandCallbacks() {
+     m_lockKeysService.setChangeCallback(
+         [this](const WaylandSeat::LockKeysState& previous, const WaylandSeat::LockKeysState& current) {
+           const Config& config = m_configService.config();
+-          if (config.osd.kinds.lockKeys) {
++          const char* mode = std::getenv("AFTER_HOURS_NOCTALIA_MODE");
++          const bool gamingMode = mode != nullptr && std::string_view(mode) == "gaming";
++          wl_output* output = m_compositorPlatform.preferredInteractiveOutput();
++          const bool activeWorkspaceFullscreen = output != nullptr
++              && std::ranges::any_of(m_compositorPlatform.workspaces(output),
++                  [](const auto& workspace) { return workspace.active && workspace.fullscreen; });
++          if (config.osd.kinds.lockKeys
++              && lockKeyOsdAllowed(activeWorkspaceFullscreen, gamingMode)) {
+             m_lockKeysOsd.onLockKeysChanged(previous, current);
+           }
+           if (configHasLockKeysWidget(config)) {
+diff --git a/src/app/application_ui.cpp b/src/app/application_ui.cpp
+index ebba1f5..5217c35 100644
+--- a/src/app/application_ui.cpp
++++ b/src/app/application_ui.cpp
+@@ -981,7 +981,12 @@ void Application::initBarDockAndLayout() {
+   m_panelManager.setClickShieldExcludeRectsProvider([this](wl_output* output) {
+     return m_bar.surfaceRectsForOutput(output);
+   });
+-  m_panelManager.setFocusGrabBarSurfacesProvider([this] { return m_bar.allBarSurfaces(); });
++  m_panelManager.setFocusGrabInteractiveSurfacesProvider([this] {
++    auto surfaces = m_bar.allBarSurfaces();
++    auto docks = m_dock.allDockSurfaces();
++    surfaces.insert(surfaces.end(), docks.begin(), docks.end());
++    return surfaces;
++  });
+   m_panelManager.setAttachedPanelAvailabilityCallback([this](wl_output* output, std::string_view barName) {
+     return m_bar.canAttachPanelToBar(output, barName);
+   });
+diff --git a/src/shell/bar/bar.cpp b/src/shell/bar/bar.cpp
+index 4d5d9a5..f1dcb79 100644
+--- a/src/shell/bar/bar.cpp
++++ b/src/shell/bar/bar.cpp
+@@ -2317,10 +2317,9 @@ void Bar::setLauncherOutput(wl_output* output) {
+     }
+     const bool outputMatches = output != nullptr && instance->output == output;
+     const bool fullscreen = m_platform != nullptr
+-        && (m_platform->foreignToplevels().fullscreenOnOutput(instance->output)
+-            || std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
+-                 return workspace.active && workspace.fullscreen;
+-               }));
++        && std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
++             return workspace.active && workspace.fullscreen;
++           });
+     const bool shouldReveal = outputMatches && instance->barConfig.isAutoHideEnabled();
+     const bool shouldPromote = outputMatches && fullscreen;
+     const bool shouldSuppressInput = fullscreen && !outputMatches;
+@@ -2351,10 +2350,9 @@ void Bar::updateFullscreenInputSuppression() {
+     if (instance == nullptr || instance->surface == nullptr || instance->output == nullptr) {
+       continue;
+     }
+-    const bool fullscreen = m_platform->foreignToplevels().fullscreenOnOutput(instance->output)
+-        || std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
+-             return workspace.active && workspace.fullscreen;
+-           });
++    const bool fullscreen = std::ranges::any_of(m_platform->workspaces(instance->output), [](const auto& workspace) {
++      return workspace.active && workspace.fullscreen;
++    });
+     const bool suppressInput = fullscreen && m_launcherOutput != instance->output;
+     if (instance->fullscreenInputSuppressed == suppressInput) {
+       continue;
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index 7922f44..b3aa62f 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -336,6 +336,19 @@ void Dock::show() {
+   refresh();
+ }
+ 
++std::vector<wl_surface*> Dock::allDockSurfaces() const {
++  std::vector<wl_surface*> surfaces;
++  surfaces.reserve(m_instances.size());
++  for (const auto& instance : m_instances) {
++    if (instance != nullptr && instance->surface != nullptr) {
++      if (wl_surface* surface = instance->surface->wlSurface(); surface != nullptr) {
++        surfaces.push_back(surface);
++      }
++    }
++  }
++  return surfaces;
++}
++
+ void Dock::closeAllInstances() {
+   for (auto& inst : m_instances) {
+     detachInstanceState(*inst);
+@@ -677,10 +690,9 @@ void Dock::onWorkspaceChanged() {
+   }
+   if (m_popupOwnerInstance != nullptr && m_itemMenu != nullptr && m_itemMenu->gallery != nullptr) {
+     auto* output = m_popupOwnerInstance->output;
+-    if (m_platform->foreignToplevels().fullscreenOnOutput(output)
+-        || std::ranges::any_of(m_platform->workspaces(output), [](const auto& workspace) {
+-             return workspace.active && workspace.fullscreen;
+-           })) {
++    if (std::ranges::any_of(m_platform->workspaces(output), [](const auto& workspace) {
++          return workspace.active && workspace.fullscreen;
++        })) {
+       closeItemMenu();
+     } else {
+       shell::dock::refreshGallery(*m_itemMenu);
+@@ -697,10 +709,9 @@ void Dock::setLauncherOutput(wl_output* output) {
+ void Dock::updateLauncherReveal(shell::dock::DockInstance& instance) {
+   const auto& cfg = instance.config;
+   const bool outputMatches = m_launcherOutput == instance.output;
+-  const bool fullscreen = m_platform->foreignToplevels().fullscreenOnOutput(instance.output)
+-      || std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
+-           return workspace.active && workspace.fullscreen;
+-         });
++  const bool fullscreen = std::ranges::any_of(m_platform->workspaces(instance.output), [](const auto& workspace) {
++    return workspace.active && workspace.fullscreen;
++  });
+   const bool reveal = shell::dock::shouldRevealAutoHideForLauncher(outputMatches, cfg.autoHide, cfg.smartAutoHide);
+   const bool promoted = outputMatches && fullscreen;
+   const bool suppressInput = fullscreen && !outputMatches;
+diff --git a/src/shell/dock/dock.h b/src/shell/dock/dock.h
+index 8ad506b..6965c40 100644
+--- a/src/shell/dock/dock.h
++++ b/src/shell/dock/dock.h
+@@ -54,6 +54,8 @@ public:
+   void toggleVisibility();
+   void requestLayout();
+   void requestRedraw();
++  // Returns each active dock surface so transient-panel focus grabs can pass pointer input through.
++  std::vector<wl_surface*> allDockSurfaces() const;
+   bool onKeyboardEvent(const KeyboardEvent& event);
+   bool onPointerEvent(const PointerEvent& event);
+ 
+diff --git a/src/shell/osd/lock_keys_osd.h b/src/shell/osd/lock_keys_osd.h
+index f57d69a..4c9856b 100644
+--- a/src/shell/osd/lock_keys_osd.h
++++ b/src/shell/osd/lock_keys_osd.h
+@@ -5,6 +5,10 @@
+ class LockKeysService;
+ class OsdOverlay;
+ 
++constexpr bool lockKeyOsdAllowed(bool activeWorkspaceFullscreen, bool gamingMode) noexcept {
++  return !activeWorkspaceFullscreen && !gamingMode;
++}
++
+ class LockKeysOsd {
+ public:
+   void bindOverlay(OsdOverlay& overlay);
+diff --git a/src/shell/panel/panel_manager.cpp b/src/shell/panel/panel_manager.cpp
+index fea6746..2e54bd7 100644
+--- a/src/shell/panel/panel_manager.cpp
++++ b/src/shell/panel/panel_manager.cpp
+@@ -485,8 +485,8 @@ void PanelManager::setClickShieldExcludeRectsProvider(std::function<std::vector<
+   m_clickShieldExcludeRectsProvider = std::move(provider);
+ }
+ 
+-void PanelManager::setFocusGrabBarSurfacesProvider(std::function<std::vector<wl_surface*>()> provider) {
+-  m_focusGrabBarSurfacesProvider = std::move(provider);
++void PanelManager::setFocusGrabInteractiveSurfacesProvider(std::function<std::vector<wl_surface*>()> provider) {
++  m_focusGrabInteractiveSurfacesProvider = std::move(provider);
+ }
+ 
+ void PanelManager::setPanelClosedCallback(std::function<void()> callback) {
+@@ -1515,8 +1515,8 @@ void PanelManager::addFocusGrabWhitelistSurfaces(FocusGrab& grab, wl_surface* ex
+   };
+ 
+   addSurface(m_wlSurface);
+-  if (m_focusGrabBarSurfacesProvider) {
+-    auto bars = m_focusGrabBarSurfacesProvider();
++  if (m_focusGrabInteractiveSurfacesProvider) {
++    auto bars = m_focusGrabInteractiveSurfacesProvider();
+     for (auto* surface : bars) {
+       addSurface(surface);
+     }
+@@ -1533,10 +1533,10 @@ bool PanelManager::isFocusGrabWhitelistSurface(wl_surface* surface) const {
+   if (surface == m_wlSurface || m_focusGrabPopupSurfaces.contains(surface)) {
+     return true;
+   }
+-  if (m_focusGrabBarSurfacesProvider == nullptr) {
++  if (m_focusGrabInteractiveSurfacesProvider == nullptr) {
+     return false;
+   }
+-  const auto bars = m_focusGrabBarSurfacesProvider();
++  const auto bars = m_focusGrabInteractiveSurfacesProvider();
+   return std::ranges::find(bars, surface) != bars.end();
+ }
+ 
+diff --git a/src/shell/panel/panel_manager.h b/src/shell/panel/panel_manager.h
+index fa95525..c808dd3 100644
+--- a/src/shell/panel/panel_manager.h
++++ b/src/shell/panel/panel_manager.h
+@@ -86,7 +86,7 @@ public:
+   void setClickShieldExcludeRectsProvider(std::function<std::vector<InputRect>(wl_output*)> provider);
+   // Callback returning every bar wl_surface. Used to seed the Hyprland focus
+   // grab whitelist so bar widgets keep receiving clicks while a panel is open.
+-  void setFocusGrabBarSurfacesProvider(std::function<std::vector<wl_surface*>()> provider);
++  void setFocusGrabInteractiveSurfacesProvider(std::function<std::vector<wl_surface*>()> provider);
+   void setPanelClosedCallback(std::function<void()> callback);
+   void setPanelOpenedCallback(std::function<void()> callback);
+   void setAttachedPanelAvailabilityCallback(std::function<bool(wl_output*, std::string_view)> callback);
+@@ -234,7 +234,7 @@ private:
+   std::function<void(wl_output*, std::string_view, std::optional<AttachedPanelGeometry>)>
+       m_attachedPanelGeometryCallback;
+   std::function<std::vector<InputRect>(wl_output*)> m_clickShieldExcludeRectsProvider;
+-  std::function<std::vector<wl_surface*>()> m_focusGrabBarSurfacesProvider;
++  std::function<std::vector<wl_surface*>()> m_focusGrabInteractiveSurfacesProvider;
+   std::function<void()> m_panelClosedCallback;
+   std::function<void()> m_panelOpenedCallback;
+   std::function<bool(wl_output*, std::string_view)> m_attachedPanelAvailabilityCallback;
+diff --git a/tests/lock_keys_osd_test.cpp b/tests/lock_keys_osd_test.cpp
+new file mode 100644
+index 0000000..8d4fbbf
+--- /dev/null
++++ b/tests/lock_keys_osd_test.cpp
+@@ -0,0 +1,10 @@
++#include "shell/osd/lock_keys_osd.h"
++#include "tests/test_check.h"
++
++int main() {
++  TEST_CHECK(lockKeyOsdAllowed(false, false));
++  TEST_CHECK(!lockKeyOsdAllowed(true, false));
++  TEST_CHECK(!lockKeyOsdAllowed(false, true));
++  TEST_CHECK(!lockKeyOsdAllowed(true, true));
++  return 0;
++}
