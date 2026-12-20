@@ -35,6 +35,7 @@ def main():
     keys = Input(input_tool)
     session.start("--theme", "paper", "--mode", "everyday")
     try:
+        session.msg("config-set", "shell.lang", '"es"')
         session.msg("panel-toggle", "after-hours/ambient-instrument:compositor_preferences")
         # Native Noctalia PanelManager owns a single layer namespace for regular
         # and plugin panels; the active route is verified through the IPC and
@@ -66,15 +67,13 @@ def main():
         # These coordinates come from the inspected 1366x768 rendered panel.
         # Input.move revalidates the nested compositor, clients, layers,
         # cursor region and current geometry before every click.
-        keys.move(912, 397)
+        keys.move(912, 463)
         keys.click()
         keys.move(850, 298)
         keys.click()
         keys.key(108)  # Down selects Flat in the open acceleration menu.
         keys.key(28)
-        keys.move(900, 550)
-        keys.click()
-        keys.move(870, 616)
+        keys.move(850, 365)
         keys.click()
         time.sleep(.25)
         keys.move(1290, 700)
@@ -84,21 +83,40 @@ def main():
         until(lambda: state_file.exists() and json.loads(state_file.read_text())
               .get("values", {}).get("natural_scroll") is True
               and json.loads(state_file.read_text()).get("values", {}).get("mouse_accel_profile") == "flat"
-              and isinstance(json.loads(state_file.read_text()).get("values", {}).get("key_repeat_rate"), int)
-              and isinstance(json.loads(state_file.read_text()).get("values", {}).get("key_repeat_delay"), int),
+              and isinstance(json.loads(state_file.read_text()).get("values", {}).get("scroll_factor"), (int, float)),
               "Visible input controls did not persist their applied values")
         check(effective("input:natural_scroll").get("bool") is True,
               "The visible Apply action did not change the nested compositor")
         check(effective("input:accel_profile").get("str") == "flat",
               "The pointer-acceleration selector did not change Hyprland")
-        rate = effective("input:repeat_rate").get("int")
-        delay = effective("input:repeat_delay").get("int")
-        check(isinstance(rate, int) and rate > baseline_rate_value,
-              "The repeat-rate slider did not change Hyprland")
-        check(isinstance(delay, int) and delay > baseline_delay_value,
-              "The repeat-delay slider did not change Hyprland")
+        scroll = effective("input:scroll_factor").get("float")
+        check(isinstance(scroll, (int, float)) and scroll != 1.0,
+              "The scroll-factor slider did not change Hyprland")
         keys.move(1290, 700)
         capture(evidence / "03-compositor-preferences-applied.png")
+
+        # Change the visible XKB input using only the verified nested keyboard.
+        # The field initially contains `us`; click at the end and replace it.
+        keys.move(905, 598)
+        keys.click()
+        keys.key(14)
+        keys.key(14)
+        keys.key(18)  # e
+        keys.key(31)  # s
+        keys.move(1290, 700)
+        capture(evidence / "04-compositor-keyboard-preview-draft.png")
+        keys.move(906, 663)
+        keys.click()
+        preview_file = profile / "compositor-preferences.preview"
+        until(lambda: preview_file.exists() and effective("input:kb_layout").get("str") == "es",
+              "XKB layout did not enter the temporary preview")
+        keys.move(1290, 700)
+        capture(evidence / "05-compositor-keyboard-preview.png")
+        keys.move(780, 663)
+        keys.click()
+        until(lambda: not preview_file.exists() and json.loads(state_file.read_text())
+              .get("values", {}).get("keyboard_layout") == "es",
+              "Keep did not confirm the keyboard layout")
         keys.move(932, 113)
         keys.click()
         until(lambda: not session.status().get("panelOpen"), "Close control did not close the panel")
@@ -111,8 +129,7 @@ def main():
     try:
         check(effective("input:natural_scroll").get("bool") is True
               and effective("input:accel_profile").get("str") == "flat"
-              and effective("input:repeat_rate").get("int") == rate
-              and effective("input:repeat_delay").get("int") == delay,
+              and effective("input:kb_layout").get("str") == "es",
               "Saved graphical preferences were not applied after runtime restart")
         time.sleep(.9)  # Let wallpaper and shell transitions settle before capture.
         session.msg("panel-toggle", "after-hours/ambient-instrument:compositor_preferences")
@@ -125,14 +142,21 @@ def main():
         time.sleep(.2)
         keys.move(906, 663)
         keys.click()
-        until(lambda: "natural_scroll" not in json.loads(state_file.read_text()).get("values", {}),
+        reset_preview = profile / "compositor-preferences.preview"
+        until(lambda: reset_preview.exists(),
+              "Session baseline did not enter the confirmation preview")
+        keys.move(780, 663)
+        keys.click()
+        until(lambda: not reset_preview.exists()
+              and "natural_scroll" not in json.loads(state_file.read_text()).get("values", {}),
               "Applying the session baseline did not remove the saved override")
         check(effective("input:natural_scroll").get("bool") is False,
               "Reset did not restore the nested compositor baseline")
         reset_accel = effective("input:accel_profile").get("str")
         check((reset_accel == baseline_accel_value or reset_accel == "[[EMPTY]]")
               and effective("input:repeat_rate").get("int") == baseline_rate_value
-              and effective("input:repeat_delay").get("int") == baseline_delay_value,
+              and effective("input:repeat_delay").get("int") == baseline_delay_value
+              and effective("input:kb_layout").get("str") == "us",
               "Reset did not restore the initial pointer and keyboard settings")
         keys.move(932, 113)
         keys.click()
@@ -140,7 +164,7 @@ def main():
     finally:
         session.stop()
 
-    print("PASS pointer acceleration and repeat controls, draft/apply/reset, exact Hyprland values, and profile persistence across restart")
+    print("PASS scroll, acceleration and XKB preview controls, draft/keep/reset, exact Hyprland values, and profile persistence")
 
 
 if __name__ == "__main__":

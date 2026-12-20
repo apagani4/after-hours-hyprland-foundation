@@ -2,7 +2,7 @@
 -- this private After Hours profile. Settings remains authoritative for shell
 -- configuration; this panel only edits its explicitly allowlisted options.
 
-local snapshot, draft, notice
+local snapshot, draft, notice, previewState
 local open, busy, generation = false, false, 0
 
 local function tr(key) return noctalia.tr("compositor." .. key) end
@@ -56,9 +56,9 @@ local function request(action, payload)
     local response = result.exitCode == 0 and noctalia.json.decode(result.stdout or "") or nil
     if type(response) == "table" and not response.error then
       snapshot = response
-      if action == "status" then
-        draft = copy(response.values)
-      elseif action == "apply" then
+      previewState = type(response.preview) == "table" and response.preview or nil
+      if action == "status" or action == "apply" or action == "preview"
+          or action == "keep" or action == "revert" then
         draft = copy(response.values)
       end
       notice = response.recovered_transaction and #response.recovered_transaction > 0
@@ -109,7 +109,7 @@ local function slider(key, min, max, step, format)
   return ui.column({ gap = 2, width = 164, align = "stretch" }, {
     ui.label({ text = format(current), fontSize = 11, textAlign = "center", color = "on_surface_variant" }),
     ui.slider({ key = "compositor:" .. key, min = min, max = max, step = step,
-      value = current, controlSize = "sm", enabled = not busy,
+      value = current, controlSize = "sm", enabled = not busy and not previewState,
       onChange = function(value) draft[key] = math.round(tonumber(value) / step) * step; render() end,
       onDragEnd = function(value) draft[key] = math.round(tonumber(value) / step) * step; render() end }),
   })
@@ -117,13 +117,32 @@ end
 
 local function toggle(key)
   return ui.toggle({ key = "compositor:" .. key, checked = draft[key] == true,
-    enabled = not busy, onChange = function(value) setDraft(key, value == "true" or value == true) end })
+    enabled = not busy and not previewState,
+    onChange = function(value) setDraft(key, value == "true" or value == true) end })
+end
+
+local function textField(key)
+  return ui.input({ key = "compositor:" .. key, value = tostring(draft[key] or ""),
+    width = 164, controlSize = "sm", enabled = not busy and not previewState,
+    onChange = function(value) draft[key] = tostring(value or ""); render() end })
+end
+
+local function needsPreview(values)
+  for key, value in pairs(values) do
+    if key == "keyboard_layout" or key == "keyboard_variant" or key == "keyboard_options"
+        or key == "numlock_by_default" or key == "focus_under_fullscreen"
+        or key == "mouse_sensitivity" and math.abs(tonumber(value) or 0) >= 0.75
+        or key == "scroll_factor" and (tonumber(value) or 0) >= 4 then
+      return true
+    end
+  end
+  return false
 end
 
 local function select(key, options, labels)
   local selected = table.find(options, draft[key]) or 1
   return ui.select({ key = "compositor:" .. key, options = labels, selectedIndex = selected - 1,
-    width = 164, controlSize = "sm", enabled = not busy,
+    width = 164, controlSize = "sm", enabled = not busy and not previewState,
     onChange = function(index)
       setDraft(key, options[tonumber(index or 0) + 1] or options[1])
     end })
@@ -156,6 +175,8 @@ function render()
     row(tr("accel_profile"), tr("accel_profile_detail"),
       select("mouse_accel_profile", { "adaptive", "flat" },
         { tr("accel_adaptive"), tr("accel_flat") })),
+    row(tr("scroll_factor"), tr("scroll_factor_detail"),
+      slider("scroll_factor", 0, 5, 0.1, function(v) return string.format("%.1f×", v) end)),
     row(tr("focus"), tr("focus_detail"),
       select("focus_mode", { 0, 1, 2, 3 },
         { tr("focus_disabled"), tr("focus_follow"), tr("focus_detached"), tr("focus_separate") })),
@@ -173,11 +194,21 @@ function render()
   end
 
   local keyboard = {
+    row(tr("keyboard_layout"), tr("keyboard_layout_detail"), textField("keyboard_layout")),
+    row(tr("keyboard_variant"), tr("keyboard_variant_detail"), textField("keyboard_variant")),
+    row(tr("keyboard_options"), tr("keyboard_options_detail"), textField("keyboard_options")),
+    row(tr("numlock"), tr("numlock_detail"), toggle("numlock_by_default")),
     row(tr("repeat_rate"), tr("repeat_rate_detail"),
       slider("key_repeat_rate", 1, 60, 1, function(v) return tostring(math.floor(v + 0.5)) .. " / s" end)),
     row(tr("repeat_delay"), tr("repeat_delay_detail"),
       slider("key_repeat_delay", 100, 1000, 25,
         function(v) return tostring(math.floor(v + 0.5)) .. " ms" end)),
+  }
+
+  local fullscreen = {
+    row(tr("focus_under_fullscreen"), tr("focus_under_fullscreen_detail"),
+      select("focus_under_fullscreen", { 0, 1, 2 },
+        { tr("focus_under_ignore"), tr("focus_under_take_over"), tr("focus_under_exit") })),
   }
 
   local windows = {
@@ -196,10 +227,52 @@ function render()
 
   local appliedText = pendingCount > 0
     and (tr("draft_count") .. " · " .. tostring(pendingCount)) or tr("all_applied")
+  if previewState then
+    appliedText = tr("preview_active") .. " · " .. tostring(previewState.seconds_remaining or 15) .. " s"
+  end
+
+  local monitorRows = {}
+  for _, monitor in ipairs(snapshot.monitors or {}) do
+    local vrr = monitor.vrr_observed == true and tr("vrr_on")
+      or monitor.vrr_observed == false and tr("vrr_off") or tr("vrr_unknown")
+    table.insert(monitorRows, ui.label({ text = tostring(monitor.name) .. " · " .. vrr,
+      fontSize = 11, color = "on_surface_variant", maxLines = 1 }))
+  end
+  if #monitorRows == 0 then
+    table.insert(monitorRows, ui.label({ text = tr("vrr_unknown"), fontSize = 11,
+      color = "on_surface_variant", maxLines = 1 }))
+  end
+
+  local bindingRows = {
+    ui.label({ text = tr("binds_count") .. " · " .. tostring(snapshot.binding_count or 0),
+      fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
+  }
+  local conflicts = snapshot.binding_conflicts or {}
+  if #conflicts == 0 then
+    table.insert(bindingRows, ui.label({ text = tr("binds_no_conflicts"), fontSize = 11,
+      color = "on_surface_variant", maxLines = 1 }))
+  else
+    for _, conflict in ipairs(conflicts) do
+      table.insert(bindingRows, ui.label({ text = tr("binds_conflict") .. " · " .. conflict.chord
+        .. " → " .. table.concat(conflict.dispatchers or {}, " / "),
+        fontSize = 10, color = "error", maxLines = 2 }))
+    end
+  end
+  for _, binding in ipairs(snapshot.bindings or {}) do
+    table.insert(bindingRows, ui.label({ text = binding.chord .. " → " .. binding.dispatcher
+      .. (binding.release and " · " .. tr("bind_release") or ""),
+      fontSize = 10, color = "on_surface_variant", maxLines = 1 }))
+  end
   local body = {
     section(tr("input_section"), tr("input_intro"), input),
     ui.separator({ color = "outline_variant", spacing = 4 }),
     section(tr("keyboard_section"), tr("keyboard_intro"), keyboard),
+    ui.separator({ color = "outline_variant", spacing = 4 }),
+    section(tr("fullscreen_section"), tr("fullscreen_intro"), fullscreen),
+    ui.separator({ color = "outline_variant", spacing = 4 }),
+    section(tr("vrr_observed_section"), tr("vrr_policy_limit"), monitorRows),
+    ui.separator({ color = "outline_variant", spacing = 4 }),
+    section(tr("binds_section"), tr("binds_intro"), bindingRows),
     ui.separator({ color = "outline_variant", spacing = 4 }),
     section(tr("windows_section"), tr("windows_intro"), windows),
   }
@@ -222,20 +295,24 @@ function render()
     ui.row({ gap = 8, align = "center", justify = "space_between" }, {
       action("refresh", "refresh", "ghost", function() request("status") end),
       ui.spacer({ flexGrow = 1 }),
-      action("session_baseline", "rotate-ccw", "ghost", function()
+      previewState and action("revert_preview", "undo", "outline", function()
+        request("revert", { ["token"] = previewState.token })
+      end) or action("session_baseline", "rotate-ccw", "ghost", function()
         draft = copy(snapshot.baseline)
         render()
       end, snapshot.session_active),
-      action("discard", "x", "outline", function()
+      previewState and action("keep_preview", "check", "primary", function()
+        request("keep", { ["token"] = previewState.token })
+      end) or action("discard", "x", "outline", function()
         draft = copy(snapshot.values)
         notice = nil
         render()
       end, pendingCount > 0),
-      action("apply", "check", "primary", function()
+      not previewState and action(needsPreview(pending) and "preview_apply" or "apply", "check", "primary", function()
         local expected = {}
         for key in pairs(pending) do expected[key] = snapshot.values[key] end
-        request("apply", { values = pending, expected = expected })
-      end, pendingCount > 0),
+        request(needsPreview(pending) and "preview" or "apply", { values = pending, expected = expected })
+      end, pendingCount > 0) or ui.spacer({ width = 1 }),
     }),
   }))
 end
@@ -243,7 +320,7 @@ end
 function onOpen()
   generation += 1
   open, busy = true, false
-  snapshot, draft, notice = nil, nil, nil
+  snapshot, draft, notice, previewState = nil, nil, nil, nil
   render()
   request("status")
 end

@@ -8,21 +8,29 @@ import math
 import os
 from pathlib import Path
 import re
+import secrets
 import socket
 import stat
 import struct
 import subprocess as sp
 import sys
+import time
 
 
 # Only these options can cross the helper boundary. UI input is data, never Lua.
 OPTIONS = {
     "mouse_sensitivity": ("input:sensitivity", "float", -1.0, 1.0),
     "mouse_accel_profile": ("input:accel_profile", "enum", {"adaptive", "flat"}, None),
+    "scroll_factor": ("input:scroll_factor", "float", 0.0, 100.0),
     "natural_scroll": ("input:natural_scroll", "bool", None, None),
     "focus_mode": ("input:follow_mouse", "int", 0, 3),
+    "keyboard_layout": ("input:kb_layout", "string", "layout", None),
+    "keyboard_variant": ("input:kb_variant", "string", "variant", None),
+    "keyboard_options": ("input:kb_options", "string", "options", None),
     "key_repeat_rate": ("input:repeat_rate", "int", 1, 200),
     "key_repeat_delay": ("input:repeat_delay", "int", 100, 2000),
+    "numlock_by_default": ("input:numlock_by_default", "bool", None, None),
+    "focus_under_fullscreen": ("misc:on_focus_under_fullscreen", "int", 0, 2),
     "touchpad_natural_scroll": ("input:touchpad:natural_scroll", "bool", None, None),
     "touchpad_tap_to_click": ("input:touchpad:tap_to_click", "bool", None, None),
     "touchpad_disable_while_typing": ("input:touchpad:disable_while_typing", "bool", None, None),
@@ -38,6 +46,10 @@ OPTIONS = {
 ADDRESS = re.compile(r"[A-Za-z0-9_-]+$")
 DISPLAY = re.compile(r"wayland-[0-9]+$")
 MAX_RECORD = 256 * 1024
+PREVIEW_TTL = 15
+PREVIEW_KEYS = frozenset({"keyboard_layout", "keyboard_variant", "keyboard_options",
+                          "numlock_by_default", "focus_under_fullscreen"})
+PREVIEW_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,64}$")
 
 
 class PreferenceError(RuntimeError):
@@ -131,7 +143,7 @@ def raw_option(instance: str, key: str) -> dict:
 def decode_value(key: str, item: dict):
     kind = OPTIONS[key][1]
     field = {"float": "float", "int": "int", "bool": "bool", "css": "css",
-             "enum": "str"}[kind]
+             "enum": "str", "string": "str"}[kind]
     value = item.get(field)
     require(value is not None, f"No effective value for {OPTIONS[key][0]}")
     if kind == "enum" and value == "[[EMPTY]]":
@@ -139,6 +151,8 @@ def decode_value(key: str, item: dict):
         # effective profile is adaptive; persist that explicit equivalent if
         # the user later changes and restores this setting.
         return "adaptive"
+    if kind == "string" and value == "[[EMPTY]]":
+        return ""
     if kind == "css":
         try:
             values = [int(x) for x in str(value).split()]
@@ -174,6 +188,19 @@ def config_value(key: str, value):
     elif kind == "enum":
         require(type(value) is str and value in low,
                 f"{key} is not a supported choice")
+    elif kind == "string":
+        field, value = low, value
+        require(type(value) is str and len(value) <= 256 and "\0" not in value
+                and "\n" not in value and "\r" not in value,
+                f"{key} must be a short single-line value")
+        if field == "layout":
+            valid = bool(re.fullmatch(r"[A-Za-z0-9_+-]{1,32}(?:,[A-Za-z0-9_+-]{1,32}){0,7}", value))
+        elif field == "variant":
+            valid = value == "" or bool(re.fullmatch(r"[A-Za-z0-9_+-]{0,32}(?:,[A-Za-z0-9_+-]{0,32}){0,7}", value))
+        else:
+            valid = value == "" or bool(re.fullmatch(
+                r"[A-Za-z0-9_:+-]{1,48}(?:,[A-Za-z0-9_:+-]{1,48}){0,7}", value))
+        require(valid, f"{key} contains unsupported XKB characters or too many entries")
     elif kind == "css":
         if type(value) is int:
             require(low <= value <= high, f"{key} is outside its supported range")
@@ -252,7 +279,7 @@ def lua_literal(key: str, value) -> str:
         return "{ " + ", ".join(f"{name} = {number}" for name, number in zip(names, value)) + " }"
     if kind == "bool":
         return "true" if value else "false"
-    if kind == "enum":
+    if kind in ("enum", "string"):
         return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return str(value)
 
@@ -278,6 +305,76 @@ def nested_lua(values: dict) -> str:
         return "{ " + ", ".join(fields) + " }"
 
     return "hl.config(" + render(tree) + ")"
+
+
+def requires_preview(values: dict) -> bool:
+    for key, raw in values.items():
+        value = config_value(key, raw)
+        if key in PREVIEW_KEYS:
+            return True
+        if key == "mouse_sensitivity" and abs(float(value)) >= 0.75:
+            return True
+        if key == "scroll_factor" and float(value) >= 4.0:
+            return True
+    return False
+
+
+def clean_label(value, limit: int = 96) -> str:
+    text = str(value or "")
+    text = re.sub(r"[\x00-\x1f\x7f]", "?", text)
+    return text[:limit]
+
+
+def binding_inventory(items: list) -> tuple[list[dict], list[dict]]:
+    require(isinstance(items, list), "Unexpected Hyprland bind list")
+    modifier_bits = ((1, "SHIFT"), (2, "CAPS"), (4, "CTRL"), (8, "ALT"), (64, "SUPER"),
+                     (16, "MOD2"), (32, "MOD3"), (128, "MOD5"))
+    bindings = []
+    grouped = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        mask = item.get("modmask", 0)
+        require(type(mask) is int and mask >= 0, "Invalid Hyprland bind modifier mask")
+        modifiers = [name for bit, name in modifier_bits if mask & bit]
+        key = clean_label(item.get("key") or ("keycode:" + str(item.get("keycode", ""))), 48)
+        if item.get("mouse") is True:
+            key = "mouse:" + key
+        chord_parts = modifiers + [key]
+        submap = clean_label(item.get("submap", ""), 48)
+        chord = (submap + ":" if submap else "") + "+".join(chord_parts)
+        dispatcher = clean_label(item.get("dispatcher", ""), 72)
+        release = item.get("release") is True
+        entry = {"chord": chord, "dispatcher": dispatcher, "release": release}
+        bindings.append(entry)
+        identity = (submap, mask, key, item.get("keycode", 0), item.get("mouse") is True, release)
+        grouped.setdefault(identity, []).append(entry)
+    bindings.sort(key=lambda item: (item["chord"], item["release"], item["dispatcher"]))
+    conflicts = []
+    for entries in grouped.values():
+        dispatchers = sorted({entry["dispatcher"] for entry in entries})
+        if len(entries) > 1 and (len(dispatchers) > 1 or len(entries) > len(dispatchers)):
+            conflicts.append({"chord": entries[0]["chord"], "dispatchers": dispatchers,
+                              "count": len(entries), "release": entries[0]["release"]})
+    conflicts.sort(key=lambda item: item["chord"])
+    return bindings[:256], conflicts[:64]
+
+
+def monitor_inventory(instance: str) -> list[dict]:
+    try:
+        items = json.loads(hyprctl(instance, "-j", "monitors"))
+    except (ValueError, PreferenceError) as error:
+        raise PreferenceError(f"Hyprland monitor status is unavailable: {error}") from error
+    require(isinstance(items, list), "Unexpected Hyprland monitor list")
+    result = []
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            continue
+        observed = item.get("vrr_active")
+        if type(observed) is not bool:
+            observed = item.get("vrr") if type(item.get("vrr")) is bool else None
+        result.append({"name": clean_label(item["name"], 128), "vrr_observed": observed})
+    return result
 
 
 def raw_config_value(key: str, raw: dict):
@@ -386,9 +483,155 @@ def recover_transaction(root: Path, instance: str, journal: dict) -> list[str]:
     return sorted(safe)
 
 
+def preview_path(root: Path) -> Path:
+    return root / "compositor-preferences.preview"
+
+
+def read_preview(root: Path, instance: str) -> dict | None:
+    value = persisted(preview_path(root), None)
+    if value is None:
+        return None
+    require(isinstance(value, dict) and value.get("version") == 1
+            and value.get("instance") == instance
+            and isinstance(value.get("token"), str)
+            and PREVIEW_TOKEN.fullmatch(value["token"]) is not None
+            and type(value.get("expires_at")) in (int, float)
+            and math.isfinite(float(value["expires_at"])),
+            "Invalid temporary compositor preference preview")
+    for field in ("before", "applied", "preferences_before", "desired_preferences"):
+        require(isinstance(value.get(field), dict), "Invalid temporary preference values")
+        require(set(value[field]).issubset(OPTIONS), "Unknown temporary compositor preference")
+        value[field] = {key: config_value(key, item) for key, item in value[field].items()}
+    require(isinstance(value.get("before_raw"), dict)
+            and set(value["before_raw"]) == set(value["applied"]),
+            "Invalid temporary preference rollback data")
+    return value
+
+
+def restore_preview(root: Path, instance: str, token: str | None = None) -> list[str]:
+    preview = read_preview(root, instance)
+    if preview is None:
+        if token is not None:
+            raise PreferenceError("The temporary preview has already expired or was kept")
+        return []
+    if token is not None:
+        require(PREVIEW_TOKEN.fullmatch(token) is not None and preview["token"] == token,
+                "Temporary preview token did not match")
+    journal_path = refs(root)[1]
+    journal = read_journal(journal_path)
+    require(isinstance(journal, dict) and journal.get("instance") == instance,
+            "No matching compositor session is active for this preview")
+    current, _ = effective(instance, preview["applied"])
+    safe = {key: raw_config_value(key, preview["before_raw"][key])
+            for key, applied in preview["applied"].items()
+            if current.get(key) == normalize(key, applied)}
+    if safe:
+        restored = apply_values(instance, safe)
+        journal["last_applied"].update(restored)
+        write_json(journal_path, journal)
+    preview_path(root).unlink(missing_ok=True)
+    return sorted(safe)
+
+
+def keep_preview(root: Path, instance: str, token: str) -> list[str]:
+    preview = read_preview(root, instance)
+    require(preview is not None and PREVIEW_TOKEN.fullmatch(token) is not None
+            and preview["token"] == token, "The temporary preview has already expired or was reverted")
+    current, _ = effective(instance, preview["applied"])
+    kept = {key for key, value in preview["applied"].items()
+            if current.get(key) == normalize(key, value)}
+    preferences = read_preferences(refs(root)[0])
+    for key in preview["applied"]:
+        if key not in kept:
+            continue
+        if key in preview["desired_preferences"]:
+            preferences[key] = preview["desired_preferences"][key]
+        else:
+            preferences.pop(key, None)
+    write_json(refs(root)[0], {"version": 1, "values": preferences})
+    preview_path(root).unlink(missing_ok=True)
+    return sorted(kept)
+
+
+def launch_preview_watchdog(token: str) -> None:
+    sp.Popen([sys.executable, str(Path(__file__).resolve()), "watchdog", token],
+             stdin=sp.DEVNULL, stdout=sp.DEVNULL, stderr=sp.DEVNULL,
+             start_new_session=True, close_fds=True)
+
+
+def preview(root: Path, instance: str, document: dict) -> dict:
+    prefs_path, journal_path, _ = refs(root)
+    journal = read_journal(journal_path)
+    require(isinstance(journal, dict) and journal.get("instance") == instance,
+            "No matching After Hours compositor session is active")
+    require(journal.get("transaction") is None, "Finish recovery before editing compositor preferences")
+    require(read_preview(root, instance) is None, "Keep or revert the active 15-second preview first")
+    require(isinstance(document, dict) and isinstance(document.get("values"), dict)
+            and isinstance(document.get("expected"), dict), "Invalid preview request")
+    values = document["values"]
+    expected = document["expected"]
+    require(values and set(values).issubset(OPTIONS), "Preview request has no supported values")
+    values = {key: config_value(key, value) for key, value in values.items()}
+    require(requires_preview(values), "This change does not require a temporary confirmation preview")
+    current, _ = effective(instance, values)
+    require(all(key in expected and expected[key] == current[key] for key in values),
+            "Hyprland changed outside this panel. Refresh before previewing.")
+    before_raw = {key: raw_option(instance, key) for key in values}
+    saved = read_preferences(prefs_path)
+    desired = dict(saved)
+    for key, value in values.items():
+        if normalize(key, value) == journal["before"].get(key):
+            desired.pop(key, None)
+        else:
+            desired[key] = value
+    preview_ref = secrets.token_urlsafe(27)
+    record = {"version": 1, "instance": instance, "token": preview_ref,
+              "expires_at": time.time() + PREVIEW_TTL, "before_raw": before_raw,
+              "before": current, "applied": values,
+              "preferences_before": saved, "desired_preferences": desired}
+    write_json(preview_path(root), record)
+    try:
+        actual = apply_values(instance, values)
+        journal["last_applied"].update(actual)
+        write_json(journal_path, journal)
+        launch_preview_watchdog(preview_ref)
+    except Exception:
+        try:
+            restore_preview(root, instance, preview_ref)
+        except Exception as rollback_error:
+            raise PreferenceError(f"Preview failed and automatic rollback failed: {rollback_error}")
+        raise
+    result = status(root, instance)
+    result["preview"] = {"token": preview_ref, "seconds_remaining": PREVIEW_TTL,
+                         "keys": sorted(values)}
+    return result
+
+
+def watchdog(token: str) -> int:
+    root = state_root()
+    path = preview_path(root)
+    while True:
+        try:
+            value = persisted(path, None)
+        except PreferenceError:
+            return 0
+        if not isinstance(value, dict) or value.get("token") != token:
+            return 0
+        remaining = float(value.get("expires_at", 0)) - time.time()
+        if remaining <= 0:
+            break
+        time.sleep(min(0.25, remaining))
+    try:
+        main(["revert", json.dumps({"token": token})])
+    except PreferenceError:
+        return 0
+    return 0
+
+
 def begin(root: Path, instance: str) -> dict:
     prefs_path, journal_path, _ = refs(root)
     require(not journal_path.exists(), "An After Hours compositor preference session is already recorded")
+    require(read_preview(root, instance) is None, "A temporary compositor preference preview still needs recovery")
     saved_doc = persisted(prefs_path, {"version": 1, "values": {}})
     saved = validate_preferences(saved_doc)
     before_raw = {key: raw_option(instance, key) for key in OPTIONS}
@@ -419,12 +662,22 @@ def status(root: Path, instance: str) -> dict:
     devices = json.loads(hyprctl(instance, "-j", "devices"))
     mice = devices.get("mice", [])
     touchpad = any("touchpad" in str(item.get("name", "")).lower() for item in mice)
+    binds = json.loads(hyprctl(instance, "-j", "binds"))
+    bindings, conflicts = binding_inventory(binds)
+    temporary = read_preview(root, instance)
+    preview_state = None
+    if temporary:
+        preview_state = {"token": temporary["token"],
+                         "seconds_remaining": max(0, math.ceil(temporary["expires_at"] - time.time())),
+                         "keys": sorted(temporary["applied"])}
     return {"values": values, "explicit": explicit,
             "saved": read_preferences(prefs_path),
             "baseline": journal.get("before", {}) if journal else {},
             "last_applied": journal.get("last_applied", {}) if journal else {},
             "touchpad_available": touchpad, "session_active": journal is not None,
-            "recovered_transaction": recovered}
+            "recovered_transaction": recovered, "bindings": bindings,
+            "binding_count": len(binds), "binding_conflicts": conflicts,
+            "monitors": monitor_inventory(instance), "preview": preview_state}
 
 
 def apply_patch(root: Path, instance: str, document: dict) -> dict:
@@ -433,12 +686,15 @@ def apply_patch(root: Path, instance: str, document: dict) -> dict:
     require(isinstance(journal, dict) and journal.get("instance") == instance,
             "No matching After Hours compositor session is active")
     require(journal.get("transaction") is None, "Finish recovery before editing compositor preferences")
+    require(read_preview(root, instance) is None, "Keep or revert the active 15-second preview first")
     require(isinstance(document, dict) and isinstance(document.get("values"), dict)
             and isinstance(document.get("expected"), dict), "Invalid Apply request")
     values = document["values"]
     expected = document["expected"]
     require(values and set(values).issubset(OPTIONS), "Apply request has no supported values")
     values = {key: config_value(key, value) for key, value in values.items()}
+    require(not requires_preview(values),
+            "This change needs the 15-second confirmation preview; use the preview action")
     current, _ = effective(instance, values)
     require(all(key in expected and expected[key] == current[key] for key in values),
             "Hyprland changed outside this panel. Refresh before applying.")
@@ -454,11 +710,30 @@ def apply_patch(root: Path, instance: str, document: dict) -> dict:
     return status(root, instance)
 
 
+def keep(root: Path, instance: str, document: dict) -> dict:
+    require(isinstance(document, dict) and isinstance(document.get("token"), str),
+            "Invalid preview confirmation")
+    kept = keep_preview(root, instance, document["token"])
+    result = status(root, instance)
+    result["preview_kept"] = kept
+    return result
+
+
+def revert(root: Path, instance: str, document: dict) -> dict:
+    require(isinstance(document, dict) and isinstance(document.get("token"), str),
+            "Invalid preview rollback request")
+    restored = restore_preview(root, instance, document["token"])
+    result = status(root, instance)
+    result["preview_reverted"] = restored
+    return result
+
+
 def reset(root: Path, instance: str) -> dict:
     prefs_path, journal_path, _ = refs(root)
     journal = read_journal(journal_path)
     require(isinstance(journal, dict) and journal.get("instance") == instance,
             "No matching After Hours compositor session is active")
+    require(read_preview(root, instance) is None, "Revert or keep the active preview before resetting preferences")
     saved = read_preferences(prefs_path)
     current, _ = effective(instance, saved)
     targets = {key: raw_config_value(key, journal["before_raw"][key])
@@ -473,9 +748,10 @@ def reset(root: Path, instance: str) -> dict:
 
 def restore(root: Path, instance: str) -> dict:
     _, journal_path, _ = refs(root)
+    preview_restored = restore_preview(root, instance)
     journal = read_journal(journal_path)
     if journal is None:
-        return {"restored": [], "preserved_external": []}
+        return {"restored": preview_restored, "preserved_external": []}
     require(journal.get("instance") == instance,
             "Refusing to restore another compositor instance")
     recover_transaction(root, instance, journal)
@@ -487,13 +763,19 @@ def restore(root: Path, instance: str) -> dict:
         apply_values(instance, targets)
     preserved = sorted(set(journal.get("last_applied", {})) - set(restore_keys))
     journal_path.unlink()
-    return {"restored": restore_keys, "preserved_external": preserved}
+    return {"restored": sorted(set(restore_keys) | set(preview_restored)),
+            "preserved_external": preserved}
 
 
 def main(argv: list[str]) -> int:
-    require(len(argv) in (1, 2) and argv[0] in {"status", "begin", "apply", "reset", "restore"}
-            and (argv[0] == "apply") == (len(argv) == 2),
-            "Usage: compositor-preferences.py {status|begin|apply JSON|reset|restore}")
+    if len(argv) == 2 and argv[0] == "watchdog":
+        require(PREVIEW_TOKEN.fullmatch(argv[1]) is not None, "Invalid preview watchdog token")
+        return watchdog(argv[1])
+    document_actions = {"apply", "preview", "keep", "revert"}
+    require(len(argv) in (1, 2) and argv[0] in {
+        "status", "begin", "apply", "preview", "keep", "revert", "reset", "restore"
+    } and (argv[0] in document_actions) == (len(argv) == 2),
+        "Usage: compositor-preferences.py {status|begin|apply JSON|preview JSON|keep JSON|revert JSON|reset|restore}")
     root = state_root()
     _, _, lock_path = refs(root)
     fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
@@ -505,9 +787,18 @@ def main(argv: list[str]) -> int:
         elif action == "begin": result = begin(root, instance)
         elif action == "reset": result = reset(root, instance)
         elif action == "restore": result = restore(root, instance)
-        else:
+        elif action == "apply":
             require(len(argv[1].encode()) <= 12000, "Apply request exceeds size limit")
             result = apply_patch(root, instance, json.loads(argv[1]))
+        elif action == "preview":
+            require(len(argv[1].encode()) <= 12000, "Preview request exceeds size limit")
+            result = preview(root, instance, json.loads(argv[1]))
+        elif action == "keep":
+            require(len(argv[1].encode()) <= 2000, "Preview confirmation exceeds size limit")
+            result = keep(root, instance, json.loads(argv[1]))
+        else:
+            require(len(argv[1].encode()) <= 2000, "Preview rollback exceeds size limit")
+            result = revert(root, instance, json.loads(argv[1]))
         print(json.dumps(result, sort_keys=True))
     return 0
 

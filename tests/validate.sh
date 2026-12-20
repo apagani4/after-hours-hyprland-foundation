@@ -65,6 +65,7 @@ if command -v lua >/dev/null; then
 fi
 python3 "$repo_dir/tests/beta-selection-guard.py"
 python3 "$repo_dir/tests/beta-recovery-message-test.py"
+python3 "$repo_dir/tests/compositor-preferences-unit.py"
 ! rg -q '"focuswindow"|"closewindow"' "$plugin_dir/spatial_overview.luau" "$plugin_dir/guide_panel.luau"
 rg -q 'guide\.' "$plugin_dir/guide_panel.luau"
 rg -q 'settings-open' "$plugin_dir/guide_panel.luau"
