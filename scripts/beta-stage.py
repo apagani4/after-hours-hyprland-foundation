@@ -222,9 +222,15 @@ def profile_root(args):
     return Path(args.profile).resolve()
 
 
-def idle(profile):
-    for name in RECOVERY_RECORDS:
-        need(not (profile / name).exists(), "Restore the running session before changing releases")
+def idle(profile, operation="changing releases"):
+    pending = [name for name in (*RECOVERY_RECORDS, "service-recovery.pending")
+               if (profile / name).exists()]
+    if pending:
+        if operation == "starting the session":
+            message = "After Hours recovery is pending; run `after-hours.py recover` before starting the session"
+        else:
+            message = f"After Hours recovery is pending; run `after-hours.py recover` before {operation}"
+        raise RuntimeError(message + ". Preserved records: " + ", ".join(pending))
 
 
 def choose(root, release):
@@ -731,7 +737,7 @@ def main():
             # stage the audited artifact, back up the profile, then move the
             # current pointer. It never mutates a running session and is
             # idempotent when the same release is already present.
-            idle(profile)
+            idle(profile, "installing or updating the release")
             candidate = root / "releases" / plan[0]
             if candidate.exists():
                 verify_release(candidate)
@@ -826,7 +832,7 @@ def main():
             migrate_profile(root, profile, args.from_profile, args.source_root)
             return
         if command_name == "activate":
-            idle(profile)
+            idle(profile, "activating a release")
             verify_release(release)
             if release != current:
                 require_selection_root(root, profile)
@@ -851,7 +857,7 @@ def main():
             return
         if command_name == "start":
             verify_release(current)
-            idle(profile)
+            idle(profile, "starting the session")
             # Keep a shared release lock in the foreground supervisor. The
             # runtime closes fd 7 along with its session-operation lock.
             if lock.fileno() != 7:

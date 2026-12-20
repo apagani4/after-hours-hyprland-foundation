@@ -44,7 +44,7 @@ def save(path, data):
 def load(path):
     data = json.loads(path.read_text())
     require(isinstance(data, dict) and data.get("session") == session(),
-            "Record belongs to a different compositor. No action taken.")
+            "Record belongs to a different compositor. No action taken; run after-hours.py recover for compositor-aware recovery.")
     return data
 
 

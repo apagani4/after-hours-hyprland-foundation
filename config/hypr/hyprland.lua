@@ -55,3 +55,20 @@ for i = 1, 10 do
     hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = i }))
     hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
+
+-- Disabled by default. Opt in only with exact `class` values confirmed from
+-- `hyprctl clients -j`; eligible true-fullscreen windows move to the first
+-- free numeric workspace on their current monitor, without minimizing.
+local config_source = debug.getinfo(1, "S").source
+local config_file = config_source:sub(1, 1) == "@" and config_source:sub(2) or config_source
+local config_dir = config_file:match("^(.*[/\\])") or ""
+local configure_game_workspace = dofile(config_dir .. "game-workspace.lua")
+configure_game_workspace({
+    enabled = false,
+    classes = {
+        -- Add verified exact classes here, e.g.:
+        -- ["gamescope"] = true,
+        -- ["steam_app_123456"] = true,
+        -- ["rocketleague.exe"] = true,
+    },
+})
