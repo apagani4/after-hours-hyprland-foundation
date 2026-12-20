@@ -516,6 +516,33 @@ def execute(op, args):
                     file.unlink()
                     raise
             apply(context_id, current, after, record["targets"])
+        elif op == "swap":
+            require(not record or record["kept"], "Confirm or revert the current preview first")
+            require(args[0] == layout_token(current), "Outputs changed. Reopen Displays and try again")
+            target, anchor = args[1:]
+            require(target in current and anchor in current and target != anchor,
+                    "Choose two different screens")
+            require(all(m["mirrorOf"] == "none" for m in current.values()),
+                    "Mirrored layouts must be changed in Hyprland")
+            after = {
+                **current,
+                target: {**current[target], "x": current[anchor]["x"], "y": current[anchor]["y"]},
+                anchor: {**current[anchor], "x": current[target]["x"], "y": current[target]["y"]},
+            }
+            non_overlapping(after)
+            require(after != current, "The screens are already in that arrangement")
+            record = {"token": secrets.token_hex(16), "deadline": clock() + SECONDS,
+                      "before": current, "after": after, "kept": False,
+                      "method": "position", "targets": [target, anchor]}
+            write(file, record)
+            with (directory / "recovery.log").open("ab") as log:
+                try:
+                    sp.Popen([sys.executable, __file__, "expire", record["token"]], start_new_session=True,
+                             stdin=sp.DEVNULL, stdout=log, stderr=log)
+                except OSError:
+                    file.unlink()
+                    raise
+            apply(context_id, current, after, record["targets"])
         elif op == "preview_settings":
             require(not record or record["kept"], "Confirm or revert the current preview first")
             require(args[0] == layout_token(current), "Outputs changed. Reopen Displays and try again")

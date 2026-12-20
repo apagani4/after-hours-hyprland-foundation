@@ -60,6 +60,7 @@ def prepare():
     shutil.copyfile(repo / "tests/fixtures/gtk3_theme_probe.py", work / "gtk3_theme_probe.py")
     shutil.copyfile(repo / "tests/fixtures/minimize_request_demo.py", work / "minimize_request_demo.py")
     shutil.copyfile(repo / "tests/fixtures/xwayland_demo.py", work / "xwayland_demo.py")
+    shutil.copyfile(repo / "integrations/noctalia/apps/paper-kitty.conf", work / "paper-kitty.conf")
     page = (repo / "tests/fixtures/review-editorial.html").read_text()
     (archive / "Crossing.html").write_text(page.replace("../../assets/backgrounds/noctalia-creative/viaduct.jpg",
                                                          "Proofs/Viaduct.jpg"))
@@ -88,6 +89,9 @@ def run(exe, *options):
             check(flag == ("--override" if exe == "kitty" else "--option")
                   and re.fullmatch(r'[\w.]+=(?:#[0-9a-fA-F]{6}|"#[0-9a-fA-F]{6}")', value), "Invalid terminal color")
         flags = list(options)
+    elif len(options) == 3 and options[1:] == ("--config", "/work/paper-kitty.conf"):
+        check(exe == "kitty", "The Paper Kitty reference is only for Kitty")
+        title, flags = options[0], list(options[1:])
     elif options:
         check(len(options) == 1 and exe in ("kitty", "alacritty", "gtkx11"), "Unexpected review options")
         title = options[0]
@@ -156,11 +160,11 @@ def run(exe, *options):
     os.execv(args[0], args)
 
 
-def launch(exe, title=None):
+def launch(exe, title=None, *options):
     root = verify()
     inspect()
     with (root / (exe + ".log")).open("ab") as out:
-        return sp.Popen([sys.executable, __file__, exe] + ([title] if title else []),
+        return sp.Popen([sys.executable, __file__, exe] + ([title] if title else []) + list(options),
                         stdout=out, stderr=sp.STDOUT)
 
 

@@ -191,6 +191,28 @@ class Input:
         check(geometry is not None, "Missing checked drag geometry")
         self.send("drag", button, *start_abs, geometry[2], geometry[3], *end_abs)
 
+    def drag_region(self, button, start_x, start_y, end_x, end_y, output="Review-A"):
+        """Drag within a nested surface without Super or a window dispatcher."""
+        check(button in ("left", "right"), "Only left or right surface drags are supported")
+        self.move(start_x, start_y, output)
+        state, target = self.point
+        geometry = self.pointer_geometry
+        self.point = None
+        self.pointer_geometry = None
+        monitors = inspect()[0]
+        check(signature() == state, "Surface state changed after drag hover")
+        check(self.region(read("cursorpos")) == target, "Surface drag pointer target changed after hover")
+        display = next(m for m in monitors if m["name"] == output)
+        width, height = dimensions(display)
+        check(0 <= end_x < width and 0 <= end_y < height, "Drag ended outside its output")
+        ox, oy = min(m["x"] for m in monitors), min(m["y"] for m in monitors)
+        tw = max(m["x"] + dimensions(m)[0] for m in monitors) - ox
+        th = max(m["y"] + dimensions(m)[1] for m in monitors) - oy
+        start_abs = (display["x"] + start_x - ox, display["y"] + start_y - oy)
+        end_abs = (display["x"] + end_x - ox, display["y"] + end_y - oy)
+        check(geometry is not None, "Missing checked surface drag geometry")
+        self.send("region-drag", button, *start_abs, tw, th, *end_abs)
+
     def scroll(self, x, y, delta=120, output="Review-A"):
         """Send one bounded wheel event after checking current child geometry."""
         self.move(x, y, output)

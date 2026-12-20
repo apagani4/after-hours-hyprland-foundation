@@ -2,6 +2,7 @@ local snapshot, notice, target, anchor, direction, offset
 local settingsMode, settingsScale, settingsTransform
 local open, busy, generation = false, false, 0
 local directions = { "left", "right", "above", "below" }
+local fineOpen = false
 
 local function tr(key) return noctalia.tr("displays." .. key) end
 
@@ -36,6 +37,50 @@ local function size(m)
   return math.round(w / m.scale), math.round(h / m.scale)
 end
 
+local function transformValue(label)
+  return string.match(tostring(label), "^(%d+)") or "0"
+end
+
+local function relativePlacement()
+  if not snapshot or not target or not anchor or target == anchor then return nil end
+  local moving, fixed = snapshot.monitors[target], snapshot.monitors[anchor]
+  local displacement = tonumber(offset)
+  if not moving or not fixed or not displacement or displacement % 1 ~= 0 then return nil end
+  local mw, mh = size(moving)
+  local fw, fh = size(fixed)
+  local x, y
+  if direction == "right" then x, y = fixed.x + fw, fixed.y + displacement
+  elseif direction == "left" then x, y = fixed.x - mw, fixed.y + displacement
+  elseif direction == "below" then x, y = fixed.x + displacement, fixed.y + fh
+  elseif direction == "above" then x, y = fixed.x + displacement, fixed.y - mh
+  else return nil end
+  local valid = true
+  for name, monitor in pairs(snapshot.monitors) do
+    if name ~= target then
+      local w, h = size(monitor)
+      if not (x + mw <= monitor.x or x >= monitor.x + w
+          or y + mh <= monitor.y or y >= monitor.y + h) then
+        valid = false
+        break
+      end
+    end
+  end
+  return { x = x, y = y, w = mw, h = mh, monitor = moving, valid = valid }
+end
+
+local function hasDraft(names, selected)
+  if not selected then return false end
+  if settingsMode ~= selected.mode or tonumber(settingsScale) ~= tonumber(selected.scale)
+      or tonumber(transformValue(settingsTransform)) ~= tonumber(selected.transform) then
+    return true
+  end
+  if #names <= 1 then return false end
+  local proposal = relativePlacement()
+  local current = snapshot.monitors[target or ""]
+  return not proposal or not proposal.valid or not current
+      or proposal.x ~= current.x or proposal.y ~= current.y
+end
+
 local function map(names)
   local entries, left, top, right, bottom = {}, math.huge, math.huge, -math.huge, -math.huge
   for _, name in ipairs(names) do
@@ -46,6 +91,13 @@ local function map(names)
     table.insert(entries, { name = name, monitor = m, x = m.x, y = m.y, w = w, h = h })
   end
   if #entries == 0 then return end
+  local proposal = relativePlacement()
+  local drawProposal = proposal and proposal.valid
+      and (proposal.x ~= proposal.monitor.x or proposal.y ~= proposal.monitor.y)
+  if drawProposal then
+    left, top = math.min(left, proposal.x), math.min(top, proposal.y)
+    right, bottom = math.max(right, proposal.x + proposal.w), math.max(bottom, proposal.y + proposal.h)
+  end
   local scale = math.min(458 / math.max(1, right - left), 128 / math.max(1, bottom - top))
   local tiles, columnOffset = {}, 0
   for _, m in ipairs(entries) do
@@ -72,12 +124,53 @@ local function map(names)
       end
       children = { ui.column({ gap = 2, align = "center" }, labels) }
     end
-    table.insert(tiles, ui.row({ key = m.name, width = w, height = h,
-      translateX = (m.x - left) * scale, translateY = (m.y - top) * scale - columnOffset,
+    local tile = ui.row({ key = "display-tile:" .. m.name, width = w, height = h,
       fill = picked and "primary_container" or "surface_container_high", clip = true, radius = 4,
       border = picked and "primary" or "outline_variant", borderWidth = 1, align = "center",
-      justify = "center" }, children))
+      justify = "center" }, children)
+    local frame = {
+      ui.dragSource({ key = "display-source:" .. m.name, dragType = "display",
+        payload = m.name, previewAncestor = 0, width = w, height = h,
+        enabled = #entries > 1 and not snapshot.pending and not busy,
+        tooltip = tr("drag_monitor"), onClick = function()
+          target = m.name
+          settingsMode, settingsScale, settingsTransform = nil, nil, nil
+          render()
+        end }, { tile }),
+    }
+    if #entries > 1 then
+      local edge = math.max(6, math.min(12, math.min(w, h) * 0.1))
+      local function zone(side, width, height, translateX, translateY)
+        table.insert(frame, ui.dropZone({ key = "display-drop:" .. m.name .. ":" .. side,
+          accepts = { "display" }, value = m.name .. "|" .. side, onDrop = "onDisplayDrop",
+          width = width, height = height, translateX = translateX, translateY = translateY,
+          fill = "primary/0.08", hitSlop = 14,
+          enabled = not snapshot.pending and not busy }))
+      end
+      zone("left", edge, h, 0, -h)
+      zone("right", edge, h, w - edge, -2 * h)
+      zone("above", w, edge, 0, -3 * h)
+      zone("below", w, edge, 0, -2 * h - 2 * edge)
+    end
+    table.insert(tiles, ui.column({ key = "display-frame:" .. m.name, width = w, height = h,
+      translateX = (m.x - left) * scale, translateY = (m.y - top) * scale - columnOffset,
+      align = "start", gap = 0, clip = true }, frame))
     columnOffset += h
+  end
+  if drawProposal then
+    local w, h = proposal.w * scale, proposal.h * scale
+    table.insert(tiles, ui.row({ key = "display-proposal", width = w, height = h,
+      translateX = (proposal.x - left) * scale,
+      translateY = (proposal.y - top) * scale - columnOffset,
+      fill = "secondary_container/0.55", border = "secondary", borderWidth = 1,
+      radius = 4, align = "center", justify = "center", clip = true }, {
+        ui.column({ gap = 2, align = "center" }, {
+          ui.label({ text = tr("planned_position"), fontSize = 9, maxLines = 1,
+            maxWidth = w - 8, color = "on_secondary_container" }),
+          ui.label({ text = target .. " · " .. tr(direction), fontSize = 9,
+            maxLines = 1, maxWidth = w - 8, color = "on_secondary_container" }),
+        }),
+      }))
   end
   return ui.column({ align = "center", paddingV = 4 }, {
     ui.column({ align = "start", clip = true, width = (right - left) * scale,
@@ -129,12 +222,18 @@ local function displayTransforms(monitor)
     "4 · Flip", "5 · Flip 90°", "6 · Flip 180°", "7 · Flip 270°" }
 end
 
-local function transformValue(label)
-  return string.match(tostring(label), "^(%d+)") or "0"
+function onDisplayDrop(payload, dropValue)
+  if not snapshot or busy or snapshot.pending or type(payload) ~= "string" then return end
+  local fixed, side = string.match(tostring(dropValue or ""), "^(.-)|([a-z]+)$")
+  if not snapshot.monitors[payload] or not fixed or not snapshot.monitors[fixed]
+      or payload == fixed or not table.find(directions, side) then return end
+  target, anchor, direction, offset = payload, fixed, side, "0"
+  render()
+  request("preview", snapshot.layout, target, anchor, direction, offset)
 end
 
 function render()
-  local body, actions = {}, {}
+  local body, actions, headerState = {}, {}, nil
   if not snapshot then
     table.insert(body, ui.label({ text = notice or tr("reading"), maxLines = 2 }))
   else
@@ -149,18 +248,20 @@ function render()
     local modes, scales, transforms = displayModes(selected), displayScales(selected), displayTransforms(selected)
     if not table.find(modes, settingsMode or "") then settingsMode = selected.mode end
     if not table.find(scales, settingsScale or "") then settingsScale = tostring(selected.scale) end
-    local transformFound = false
-    for _, value in ipairs(transforms) do
-      if transformValue(value) == tostring(selected.transform) then transformFound = true; break end
+    if not table.find(transforms, settingsTransform or "") then
+      settingsTransform = transforms[selected.transform + 1]
     end
-    if not transformFound then settingsTransform = transforms[selected.transform + 1] end
+    headerState = snapshot.pending and "preview_active"
+        or hasDraft(names, selected) and "draft" or "current"
     local diagram = map(names)
     if diagram then table.insert(body, diagram) end
+    if #names > 1 then
+      table.insert(body, ui.label({ text = tr("drag_hint"), fontSize = 10,
+        color = "on_surface_variant", maxLines = 2 }))
+    end
     if snapshot.pending then
       table.insert(body, ui.label({ text = tr("keep_prompt") .. " " .. tostring(snapshot.remaining) .. " s",
         fontSize = 13, fontWeight = "bold", maxLines = 2 }))
-      table.insert(actions, button("revert", "outline", function() request("revert") end, not busy))
-      table.insert(actions, button("keep", "primary", function() request("keep") end, not busy and snapshot.remaining > 0))
     elseif #names > 1 then
       table.insert(body, ui.separator({ color = "outline_variant" }))
       table.insert(body, ui.row({ gap = 12, align = "stretch" }, {
@@ -170,6 +271,11 @@ function render()
         end),
         picker("relative_to", names, anchor, function(name) if name ~= target then anchor = name end end),
       }))
+      table.insert(body, ui.row({ justify = "end", align = "center" }, {
+        button("swap", "outline", function()
+          request("swap", snapshot.layout, target, anchor)
+        end, not busy and anchor ~= nil),
+      }))
       local choices = {}
       for _, side in ipairs(directions) do
         table.insert(choices, button(side, side == direction and "secondary" or "ghost", function()
@@ -178,15 +284,20 @@ function render()
         end))
       end
       table.insert(body, ui.row({ gap = 3, align = "center" }, choices))
-      table.insert(body, ui.row({ gap = 8, align = "center" }, {
-        ui.label({ text = tr("offset"), fontSize = 12, flexGrow = 1 }),
-        ui.input({ key = "offset", value = offset, width = 90, controlSize = "sm",
-          onChange = function(value) offset = value end }),
+      table.insert(body, ui.row({ justify = "start", align = "center" }, {
+        ui.button({ key = "fine-toggle", text = tr(fineOpen and "fine_close" or "fine_open"),
+          variant = "ghost", controlSize = "sm", onClick = function()
+            fineOpen = not fineOpen
+            render()
+          end }),
       }))
-      if snapshot.undo then table.insert(actions, button("undo", "ghost", function() request("revert") end, not busy)) end
-      table.insert(actions, button("preview", "ghost", function()
-        request("preview", snapshot.layout, target, anchor, direction, offset)
-      end, not busy and anchor ~= nil))
+      if fineOpen then
+        table.insert(body, ui.row({ gap = 8, align = "center" }, {
+          ui.label({ text = tr("offset"), fontSize = 12, flexGrow = 1 }),
+          ui.input({ key = "offset", value = offset, width = 90, controlSize = "sm",
+            onChange = function(value) offset = value; render() end }),
+        }))
+      end
     else
       table.insert(body, ui.label({ text = tr("single"), fontSize = 12, maxLines = 2 }))
     end
@@ -211,22 +322,32 @@ function render()
     if snapshot.saved then
       table.insert(body, ui.label({ text = tr("saved") .. (snapshot.saved_active and " · " .. tr("current") or ""),
         fontSize = 12, color = "secondary", maxLines = 1 }))
+      if not snapshot.saved_active and not snapshot.pending then
+        table.insert(body, ui.row({ justify = "end", align = "center" }, {
+          button("restore_saved", "secondary", function() request("restore_saved") end, not busy),
+        }))
+      end
     end
     if notice then table.insert(body, ui.label({ text = notice, fontSize = 12, color = "error", maxLines = 3 })) end
   end
-  table.insert(actions, 1, button("refresh", "ghost", function() request("status") end, not busy))
-  if snapshot and not snapshot.pending then
+  if snapshot and snapshot.pending then
+    table.insert(actions, button("revert", "outline", function() request("revert") end, not busy))
+    table.insert(actions, button("keep", "primary", function() request("keep") end,
+      not busy and snapshot.remaining > 0))
+  elseif snapshot then
+    if snapshot.undo then table.insert(actions, button("undo", "ghost", function() request("revert") end, not busy)) end
+    table.insert(actions, button("preview", "ghost", function()
+      request("preview", snapshot.layout, target, anchor, direction, offset)
+    end, not busy and anchor ~= nil))
     table.insert(actions, button("save", "primary", function() request("save") end, not busy))
-    if snapshot.saved and not snapshot.saved_active then
-      table.insert(actions, button("restore_saved", "secondary", function() request("restore_saved") end,
-        not busy))
-    end
   end
   panel.render(ui.column({ gap = 9, padding = 16, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),
-      snapshot and ui.label({ text = tr(snapshot.pending and "preview_active" or "current"),
+      snapshot and ui.label({ text = tr(headerState),
         fontSize = 12, color = "on_surface_variant" }) or ui.box({ width = 1 }),
+      ui.button({ glyph = "refresh", tooltip = tr("refresh"), variant = "ghost", controlSize = "sm",
+        enabled = not busy, onClick = function() request("status") end }),
       ui.button({ glyph = "close", tooltip = tr("dismiss"), variant = "ghost", controlSize = "sm",
         onClick = function() panel.close() end }),
     }),
@@ -239,6 +360,7 @@ end
 function onOpen()
   generation += 1
   open, busy = true, false
+  fineOpen = false
   snapshot, notice, target, anchor, direction, offset = nil, nil, nil, nil, "right", "0"
   settingsMode, settingsScale, settingsTransform = nil, nil, nil
   render()
