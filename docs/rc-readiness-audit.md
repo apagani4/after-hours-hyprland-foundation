@@ -1,0 +1,114 @@
+# Auditoría de preparación para Beta pública / RC
+
+## Alcance y método
+
+Lectura de la rama `experiment/foundation-noctalia` después de la fase 6
+(`8c5fd10`). Se revisaron las cadenas y perfiles de Noctalia versionados,
+las traducciones de los tres plugins, las rutas absolutas rastreadas, la
+lógica de salidas, los registros de procedencia de fondos y la transacción
+de STUDIO. La referencia de Noctalia es el checkout upstream v5.6.0 en
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055`, fuera del repositorio.
+
+Esto es una lista de trabajo previa a Beta, no una revisión legal ni una
+declaración de compatibilidad general. No se modificaron assets, releases ni
+licencias durante esta fase.
+
+## Cadenas en inglés
+
+| Área | Evidencia actual | Estado y trabajo pendiente |
+| --- | --- | --- |
+| After Hours: `ambient-instrument` | `translations/en.json` y `translations/es.json` contienen 401 claves equivalentes. | `Functional`. No faltan claves españolas. Mantener el chequeo de paridad al añadir cadenas; revisar textos visibles mediante captura además de comparar claves. |
+| After Hours: `window-tools` | 12 claves equivalentes en inglés y español. | `Functional`. Sin claves ausentes en español. |
+| System Atlas | 37 claves equivalentes en inglés y español. | `Functional`. Sin claves ausentes en español. |
+| Accesos propios | `integrations/noctalia/applications/after-hours-settings.desktop` declara `Name[es]` y `Comment[es]`; `After Hours` se conserva como nombre propio. | `Functional`. Verificar instalación y locale en una instalación limpia, donde pueden influir las reglas de resolución de `.desktop`. |
+| Etiquetas y títulos de aplicaciones | Los nombres de productos y títulos proceden de cada `.desktop` o cliente; algunos pueden seguir en inglés aun con el shell en español. | Fuera del catálogo de traducciones de After Hours. No renombrar aplicaciones ajenas en esta auditoría. |
+| Interfaz nativa de Noctalia | La traducción upstream española de v5.6.0 contiene, entre otros, `providers` como «Proveedores» y `system-monitor` como «Monitor de sistema» (`assets/translations/es.json`, revisión upstream citada arriba). El título de Settings y textos nativos pueden depender de locale, del catálogo de escritorio y de la ruta que abra el panel. | Reproducir cada cadena residual en la candidata con locale español y atribuirla antes de cambiarla. El plugin no puede traducir ni sustituir de forma mantenible todos los textos internos del launcher, calendario y Settings. |
+
+La paridad de claves no prueba que cada etiqueta de cada pantalla esté traducida:
+los nombres de proveedores, la lista de aplicaciones y el contenido de clientes
+externos tienen fuentes distintas. Para Beta conviene conservar una lista de
+cadenas con captura, locale, ventana/proveedor y propietario del texto.
+
+## Rutas absolutas personales
+
+Una búsqueda de rutas absolutas con nombre de usuario no encontró coincidencias
+en los archivos rastreados en la revisión de `8c5fd10`. Las rutas de captura
+en los fixtures son relativas al entorno
+efímero o se reciben como argumentos. Los archivos externos de estado/build y
+los informes ignorados no forman parte de esta comprobación del código
+versionado. Repetirla antes de publicar un tarball y escanear también los
+artefactos exportados.
+
+## Suposiciones de GPU y monitores
+
+- No se encontró una dependencia NVIDIA en el código ejecutable versionado de
+  `scripts/`, `config/` o los plugins. Las menciones a NVIDIA están en
+  auditorías históricas del equipo y describen observaciones host-wide; no
+  atribuyen uso o VRAM a After Hours.
+- El arranque lee `hyprctl monitors -j`, transforma la geometría lógica y
+  recorre las salidas detectadas (`scripts/noctalia-session.sh:525-532,
+  824-852`). El modelo espacial agrupa y ordena monitores por geometría y nombre
+  (`workspace-model.luau:100-116`). Esas rutas no fijan DP-1/DP-3 como nombres
+  funcionales.
+- Los modos `1366x768` y `1920x1080` en `tests/fixtures/` son fixtures
+  reproducibles. Sirven para revisar layouts, escalas y etiquetas, pero no
+  prueban todas las resoluciones, escalas, transformaciones o drivers.
+- La asignación de fondos emparejados usa la primera salida como izquierda y
+  las demás como derecha (`noctalia-session.sh:836-849`). Con tres o más
+  salidas, el diseño visual de fondos no es una composición independiente por
+  salida. La disposición de `Overview` se calcula con salidas activas, pero la
+  composición de fondos requiere una decisión de producto para más de dos.
+- Se han usado uno, dos y tres monitores sintéticos en tests separados; falta
+  prueba física del propietario con un monitor y tres o más monitores. Ninguna
+  observación en la GPU NVIDIA del equipo certifica otras GPU o configuraciones.
+
+## Observatorio y Viaduct: procedencia y licencias
+
+| Asset | Registro presente | Pendiente para distribución pública |
+| --- | --- | --- |
+| Observatory | `assets/backgrounds/noctalia-creative/observatory.SOURCES.md` nombra NASA Earth Observatory / Black Marble 2016, registra URL, tres crops y una nota de dominio público sujeta a la guía de medios de NASA. | Revisar la guía de medios aplicable a redistribución, atribución, marcas y uso de NASA; conservar la fuente original y documentar el proceso/hash de cada crop. La nota local no sustituye una revisión de licencia para el paquete. |
+| Viaduct | `viaduct.SOURCES.md` dice que la ilustración es ficticia, generada con la herramienta de imagen incorporada de OpenAI, describe el prompt y declara que no se suministró referencia externa. | Registrar fecha/herramienta y hash del original/crop si están disponibles; revisar términos de uso pertinentes para redistribución y confirmar que no hay assets de terceros incorporados. El documento no concede ni afirma una licencia de terceros. |
+| Repositorio completo | No hay un archivo raíz `LICENSE`/`COPYING`/`NOTICE` en el checkout. | Elegir y revisar una licencia raíz y tratar separadamente código, wallpapers, fuentes, iconos y assets generados. No inferir que el permiso de una imagen cubre el resto del repositorio. |
+
+No se emite una conclusión legal en esta auditoría. No se cambiaron los archivos
+de procedencia ni se añadió una licencia raíz.
+
+## Transacciones interrumpidas de STUDIO
+
+La implementación actual ya usa un diario pequeño en el directorio de datos
+del plugin (`theme_picker_panel.luau:19-20, 320-340`). Persiste `{version,
+phase, steps, count}` y operaciones tipadas con valor anterior y posterior;
+valida claves permitidas y limita el registro a 80 pasos. Escribe un archivo
+temporal y lo renombra antes de mandar cambios (`:320-328`). En la reapertura,
+compara la configuración efectiva con el estado objetivo para distinguir una
+aplicación completa interrumpida por recarga del plugin (`:280-295, 967-999`).
+La reversión comprueba que el valor aún coincide con el que aplicó STUDIO antes
+de restaurar el valor anterior, de modo que no pisa un cambio externo
+posterior (`:343-373, 597-624`). La interfaz ofrece recuperación o conservar el
+estado actual si queda una transacción incompleta.
+
+Diseño mínimo recomendado para Beta: mantener esta transacción versionada,
+pequeña y con allowlist; registrar identidad de operación, fase, claves
+permitidas y pares before/after; escribir atómicamente antes de cada mutación;
+hacer reintento idempotente; revertir solo si el valor presente aún coincide
+con el escrito por la transacción; y exponer una elección explícita cuando una
+escritura externa diverja. Añadir tests de interrupción después de cada límite
+de persistencia/IPC, diario ausente o corrupto, claves de versión desconocida y
+recarga tras `config-set`. No convertir el diario en historial general ni
+guardar credenciales.
+
+La revisión anidada probó Draft/Apply/Undo y el caso de recarga durante el
+cambio del ajuste de Overview. Es evidencia funcional del flujo sintético,
+no una prueba de corte de energía o de todos los puntos de fallo.
+
+## Estado para la siguiente puerta
+
+| Tema | Estado |
+| --- | --- |
+| Traducciones propias en inglés/español | `Functional`; paridad de claves, falta revisión de toda la superficie de runtime. |
+| Caminos absolutos personales en archivos rastreados | No encontrados en esta búsqueda; repetir sobre el tarball final. |
+| GPU y topologías | `Experimental`; no hay bloqueo NVIDIA en código, pero falta prueba física en hardware diverso. |
+| Observatory / Viaduct | Pendiente de revisión de distribución y procedencia final. |
+| Recuperación STUDIO | `Functional` en flujo sintético; quedan pruebas de interrupción exhaustivas antes de RC. |
+
+Nada se clasifica como `Accepted`; hace falta uso físico del propietario.
