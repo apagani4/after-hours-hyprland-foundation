@@ -11,7 +11,7 @@ command -v jq >/dev/null && jq empty "$repo_dir/config/personal/preferences.exam
 plugin_dir="$repo_dir/integrations/noctalia/plugins/ambient-instrument"
 atlas_dir="$repo_dir/integrations/noctalia/plugins/system-atlas"
 rg -q '^plugin_api = 55$' "$plugin_dir/plugin.toml"
-rg -q '^version = "0\.10\.0"$' "$plugin_dir/plugin.toml"
+rg -q '^version = "0\.11\.0"$' "$plugin_dir/plugin.toml"
 rg -q 'key = "show_seconds"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "background"[[:space:]]*$' "$plugin_dir/plugin.toml"
@@ -45,6 +45,11 @@ rg -q '^id = "guide"$' "$plugin_dir/plugin.toml"
 rg -q '^entry = "guide\.luau"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "spatial_overview"$' "$plugin_dir/plugin.toml"
 rg -q '^entry = "spatial_overview\.luau"$' "$plugin_dir/plugin.toml"
+rg -q '^key = "overview_layout"$' "$plugin_dir/plugin.toml"
+rg -q '"9", "0"' "$plugin_dir/plugin.toml"
+rg -q 'ui\.dragSource' "$plugin_dir/spatial_overview.luau"
+rg -q 'ui\.dropZone' "$plugin_dir/spatial_overview.luau"
+rg -q 'journalApplied\(record\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q '^id = "guide_panel"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "desktop_tools_panel"$' "$plugin_dir/plugin.toml"
 test -s "$plugin_dir/guide.luau"
@@ -112,6 +117,7 @@ import ast
 import json, re, sys, tomllib
 root = Path(sys.argv[1])
 ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read_text())
+ast.parse((root / "tests/fixtures/overview_layout_review.py").read_text())
 ast.parse((root / "tests/fixtures/session_recovery_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]

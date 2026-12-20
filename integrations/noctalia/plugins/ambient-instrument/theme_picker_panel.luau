@@ -122,6 +122,14 @@ local selectedPalette = ""
 local selectedWallpaper = ""
 local selectedLayout = ""
 local selectedDockSize = nil
+local selectedOverviewLayout = ""
+local overviewSettingPath = 'plugin_settings."after-hours/ambient-instrument".overview_layout'
+local overviewLayoutValues = { lanes = true, focus_strip = true, storyboard = true }
+
+local function appliedOverviewLayout()
+  local value = noctalia.getConfig("overview_layout") or "lanes"
+  return overviewLayoutValues[value] and value or "lanes"
+end
 
 local function asset(name)
   if root == "" then return "" end
@@ -233,6 +241,9 @@ end
 local function validOperation(op)
   if type(op) ~= "table" or type(op.before) ~= type(op.after) then return false end
   if op.kind == "config" and type(op.key) == "string" then
+    if op.key == overviewSettingPath then
+      return overviewLayoutValues[op.before] == true and overviewLayoutValues[op.after] == true
+    end
     local field = op.key:match("^dock%.([%w_]+)$")
     if not field or not hasField(dockFields, field) then
       field = op.key:match("^bar%.[%w_-]+%.([%w_]+)$")
@@ -256,11 +267,32 @@ local function operation(kind, key, before, after)
 end
 
 local function valueOf(op)
-  if op.kind == "config" then return noctalia.getSetting(op.key) end
+  if op.kind == "config" then
+    if op.key == overviewSettingPath then return noctalia.getConfig("overview_layout") end
+    return noctalia.getSetting(op.key)
+  end
   if op.kind == "wallpaper" then return noctalia.wallpaperPath(op.key) end
   if op.kind == "mode" then return noctalia.getSetting("theme.mode") end
   if noctalia.getSetting("theme.source") == "custom" then return noctalia.getSetting("theme.custom_palette") end
   return nil
+end
+
+local function journalApplied(record)
+  if type(record) ~= "table" or record.phase ~= "applying"
+      or record.count ~= #record.steps or record.count < 1 then return false end
+  for _, op in ipairs(record.steps) do
+    if not sameValue(valueOf(op), op.after) then return false end
+  end
+  return true
+end
+
+local function journalRestored(record)
+  if type(record) ~= "table" or record.phase ~= "undoing"
+      or record.count ~= #record.steps or record.count < 1 then return false end
+  for _, op in ipairs(record.steps) do
+    if not sameValue(valueOf(op), op.before) then return false end
+  end
+  return true
 end
 
 local function invoke(op, value, done)
@@ -425,6 +457,7 @@ local function beginApply(operations)
       lastRollback = operations
       applying = false
       selectedPalette, selectedWallpaper, selectedLayout, selectedDockSize = "", "", "", nil
+      selectedOverviewLayout = ""
       statusText = tr("applied_ok")
       render()
     end)
@@ -492,6 +525,12 @@ local function applySelected()
     if not op then statusText = tr("layout_unreadable"); render(); return end
     if not sameValue(prior, selectedDockSize) then table.insert(operations, op) end
   end
+  if selectedOverviewLayout ~= "" then
+    local prior = appliedOverviewLayout()
+    local op = operation("config", overviewSettingPath, prior, selectedOverviewLayout)
+    if not op then statusText = tr("overview_layout_unreadable"); render(); return end
+    if not sameValue(prior, selectedOverviewLayout) then table.insert(operations, op) end
+  end
   beginApply(operations)
 end
 
@@ -552,6 +591,7 @@ end
 local function resetDraft()
   selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
   selectedDockSize = nil
+  selectedOverviewLayout = ""
 end
 
 function undoLast()
@@ -654,7 +694,7 @@ end
 
 local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
-    or selectedDockSize ~= nil
+    or selectedDockSize ~= nil or selectedOverviewLayout ~= ""
 end
 
 local function stateChip(item, current, picked)
@@ -814,6 +854,27 @@ function render()
               end }),
           }),
         }))
+        local overviewValue = selectedOverviewLayout ~= "" and selectedOverviewLayout or appliedOverviewLayout()
+        local overviewOptions = { tr("overview_layout_lanes"), tr("overview_layout_focus_strip"),
+          tr("overview_layout_storyboard") }
+        local overviewIndex = overviewValue == "focus_strip" and 1 or overviewValue == "storyboard" and 2 or 0
+        table.insert(options, ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
+          border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
+          ui.label({ text = tr("overview_layout") .. " · " ..
+            (selectedOverviewLayout ~= "" and tr("draft") or tr("applied")), fontSize = 12,
+            color = "on_surface_variant", maxLines = 1 }),
+          ui.select({ key = "studio-overview-layout", options = overviewOptions,
+            selectedIndex = overviewIndex, controlSize = "sm", enabled = not applying,
+            onChange = function(position)
+              local values = { "lanes", "focus_strip", "storyboard" }
+              local nextValue = values[tonumber(position or 0) + 1]
+              if nextValue then
+                selectedOverviewLayout = nextValue ~= appliedOverviewLayout() and nextValue or ""
+                statusText = ""
+                render()
+              end
+            end }),
+        }))
       end
       for _, choice in ipairs(item.items) do
         table.insert(options, choiceTile(item, choice, current, picked))
@@ -908,6 +969,29 @@ function onOpen(_context)
   resetDraft()
   statusText = ""
   local record = loadJournal()
+  if journalApplied(record) or journalRestored(record) then
+    local wasRestored = journalRestored(record)
+    -- Updating a plugin-level Noctalia setting reloads this plugin, which can
+    -- interrupt the last config-set callback after its value is already
+    -- durable. Finalize only when the complete apply or undo is observable.
+    applying = true
+    saveJournal("applied", wasRestored and {} or record.steps,
+      wasRestored and 0 or record.count, function(saved)
+      applying = false
+      if saved then
+        interrupted = nil
+        if wasRestored then lastRollback = nil else lastRollback = record.steps end
+        statusText = tr(wasRestored and "restore_ok" or "applied_ok")
+      else
+        interrupted = record
+        statusText = tr("recovery_record")
+      end
+      refreshState()
+      render()
+    end)
+    render()
+    return
+  end
   interrupted = record and record.phase ~= "applied" and record or nil
   lastRollback = record and record.phase == "applied" and #record.steps > 0 and record.steps or nil
   if interrupted then statusText = tr("interrupted") end

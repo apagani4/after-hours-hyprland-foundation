@@ -116,6 +116,32 @@ function model.snapshot(monitors, workspaces, clients, active, origins)
   return view
 end
 
+-- Overview layouts keep only workspaces with mapped clients and the active
+-- workspace on each output. Historical empty workspaces remain in the full
+-- snapshot for exact actions, but they do not consume the visual surface.
+function model.activeWorkspaces(view)
+  local result = {}
+  for _, workspace in ipairs(view and view.workspaces or {}) do
+    if not workspace.special and (workspace.active or #workspace.windows > 0) then
+      table.insert(result, workspace)
+    end
+  end
+  return result
+end
+
+function model.firstFreeWorkspaceId(view)
+  local used, highest = {}, 0
+  for _, workspace in ipairs(view and view.workspaces or {}) do
+    local id = tonumber(workspace.id)
+    if id and id > 0 and id % 1 == 0 then
+      used[id] = true
+      highest = math.max(highest, id)
+    end
+  end
+  for id = 1, 10 do if not used[id] then return id end end
+  return highest + 1
+end
+
 -- Quote bytes as decimal escapes so even class strings containing Lua syntax,
 -- controls, or non-ASCII text remain data in a fixed compositor expression.
 local function quote(value)
@@ -123,12 +149,25 @@ local function quote(value)
 end
 
 function model.action(verb, window, workspace)
+  if verb == "new_workspace" then
+    local monitor = workspace and workspace.monitor
+    local id = tonumber(workspace and workspace.newId)
+    if type(monitor and monitor.name) ~= "string" or monitor.name == ""
+        or not id or id < 1 or id % 1 ~= 0 or id > 1000000 then return nil end
+    return "hl.dispatch(hl.dsp.focus({monitor=" .. quote(monitor.name)
+      .. "})); hl.dispatch(hl.dsp.focus({workspace=" .. tostring(id) .. "}))"
+  end
   local dest
   if verb == "workspace" or verb == "move" then
     local key = model.workspaceKey(workspace)
     if not key or workspace.special then return nil end
     dest = "local ws=hl.get_workspace(" .. key .. "); assert(ws and ws.id==" .. key
       .. " and ws.name==" .. quote(workspace.name or key) .. ',"Workspace changed"); '
+    local targetMonitorId = tonumber(workspace.monitor and workspace.monitor.id)
+    if targetMonitorId and targetMonitorId >= 0 then
+      dest = dest .. "assert(ws.monitor and ws.monitor.id==" .. tostring(targetMonitorId)
+        .. ',"Output changed"); '
+    end
     if verb == "workspace" then
       return dest .. "hl.dispatch(hl.dsp.focus({workspace=ws.id}))"
     end
@@ -137,9 +176,11 @@ function model.action(verb, window, workspace)
   local selector = '"address:' .. window.address .. '"'
   local class = clientClass(window)
   if not class then return nil end
+  local sourceWorkspaceId = model.workspaceKey(window.workspace)
+  local workspaceGuard = sourceWorkspaceId and (" and w.workspace and w.workspace.id==" .. sourceWorkspaceId) or ""
   local identity = "local w=hl.get_window(" .. selector .. "); assert(w and w.mapped and w.pid=="
     .. tostring(window.pid) .. " and (w.initial_class==" .. quote(class) .. " or w.class==" .. quote(class) .. ")"
-    .. ',"Window changed"); '
+    .. workspaceGuard .. ',"Window changed"); '
   if verb == "focus" then return identity .. "hl.dispatch(hl.dsp.focus({window=" .. selector .. "}))" end
   if verb == "close" then return identity .. "hl.dispatch(hl.dsp.window.close({window=" .. selector .. "}))" end
   if verb == "maximize" or verb == "restore" then

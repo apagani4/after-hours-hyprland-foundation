@@ -1,12 +1,24 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.10.0"
+version = "0.11.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
 icon = "vinyl"
 description = "A quiet desktop composition with the After Hours STUDIO personalisation layer."
 tags = ["desktop", "media", "ambient"]
+
+[[setting]]
+key = "overview_layout"
+type = "select"
+label_key = "settings.overview_layout.label"
+description_key = "settings.overview_layout.description"
+default = "lanes"
+options = [
+  { value = "lanes", label_key = "settings.overview_layout.lanes" },
+  { value = "focus_strip", label_key = "settings.overview_layout.focus_strip" },
+  { value = "storyboard", label_key = "settings.overview_layout.storyboard" },
+]
 
 [[desktop_widget]]
 id = "scene"
@@ -73,7 +85,8 @@ position = "center"
 open_near_click = false
 dismiss_on_outside_click = true
 keyboard_focus = "exclusive"
-capture_keys = ["up", "down", "left", "right", "Return"]
+capture_keys = ["up", "down", "left", "right", "Return", "Escape",
+  "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
 [[panel]]
 id = "theme_picker_panel"

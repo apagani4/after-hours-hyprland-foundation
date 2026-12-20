@@ -24,6 +24,9 @@ assert(#snapshot.workspaces[1].windows == 1)
 assert(snapshot.workspaces[2].key == "2" and snapshot.workspaces[2].active)
 assert(#snapshot.workspaces[2].windows == 0)
 assert(snapshot.workspaces[3].name == "Notes" and not snapshot.workspaces[3].active)
+local visible = model.activeWorkspaces(snapshot)
+assert(#visible == 2 and visible[1].key == "4" and visible[2].key == "2")
+assert(model.firstFreeWorkspaceId(snapshot) == 1)
 
 -- A fullscreen XWayland client with an empty initialClass still has a useful
 -- compositor class and remains eligible for the regular workspace overview.
@@ -81,11 +84,18 @@ assert(#withoutOrigin.minimized == 1 and withoutOrigin.minimized[1].originWorksp
 client.initialClass = '";os.exit(95);--\nárbol'
 local action = model.action("close", client)
 local sent
-local window = { mapped = true, pid = client.pid, initial_class = client.initialClass }
+local workspaceMonitorId = right.id
+local window = { mapped = true, pid = client.pid, initial_class = client.initialClass,
+  workspace = { id = client.workspace.id } }
 local hl = {
   get_window = function(selector) assert(selector == "address:0xaaaa"); return window end,
+  get_workspace = function(id)
+    if id == 2 then return { id = id, name = "2", monitor = { id = workspaceMonitorId } } end
+    return nil
+  end,
   dsp = { window = {
     close = function(args) return args.window end,
+    move = function(args) return args end,
     fullscreen = function(args)
       assert(args.window == "address:0xaaaa" and args.mode == "maximized" and not args.layout_aware)
       return args.action
@@ -112,6 +122,27 @@ window.fullscreen = 2
 assert(not pcall(restore))
 client.fullscreen = 2
 assert(model.action("restore", client) == nil and model.action("maximize", client) == nil)
+assert(model.action("workspace", nil, { id = 5, name = "5", monitor = { id = 0 } })
+  :find("ws.monitor.id==0", 1, true))
+local moveAcrossOutputs = assert(model.action("move", client, snapshot.workspaces[2]))
+local move = assert(load(moveAcrossOutputs, "move workspace", "t", { hl = hl, assert = assert }))
+move()
+assert(sent.workspace == right.activeWorkspace.id and sent.follow == false)
+workspaceMonitorId = left.id
+sent = nil
+assert(not pcall(move) and not sent)
+workspaceMonitorId = right.id
+window.workspace.id = 7
+sent = nil
+assert(not pcall(move) and not sent)
+local newWorkspace = assert(model.action("new_workspace", nil, { monitor = left, newId = 7 }))
+local dispatched = {}
+local create = assert(load(newWorkspace, "new workspace", "t", {
+  hl = { dsp = { focus = function(args) return args end },
+    dispatch = function(args) table.insert(dispatched, args) end },
+}))
+create()
+assert(#dispatched == 2 and dispatched[1].monitor == "Left" and dispatched[2].workspace == 7)
 client.address = '0x1";x("'
 assert(model.action("close", client) == nil)
 assert(model.action("workspace", nil, { id = -8, special = true }) == nil)
