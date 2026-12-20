@@ -17,7 +17,7 @@ from spatial_review import until
 def main():
     release, input_tool, evidence, *options = sys.argv[1:]
     theme = options[0] if options else "viaduct"
-    if theme not in ("viaduct", "paper"):
+    if theme not in ("viaduct", "paper", "dusk"):
         raise RuntimeError("Unexpected theme")
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)

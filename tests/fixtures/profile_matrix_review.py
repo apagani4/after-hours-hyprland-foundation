@@ -1,4 +1,4 @@
-"""Capture the five distributable appearances in identical isolated conditions."""
+"""Capture all six distributable appearances in identical isolated conditions."""
 from pathlib import Path
 import sys
 import time
@@ -8,7 +8,7 @@ from review import capture, inspect, outputs
 from review_session import Session
 
 
-THEMES = ("viaduct", "observatory", "paper", "atelier", "tidal")
+THEMES = ("viaduct", "observatory", "paper", "atelier", "tidal", "dusk")
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
             capture(evidence / (theme + ".png"))
         finally:
             session.stop()
-    print("PASS five appearances captured at 1366×768 with isolated profiles")
+    print("PASS six appearances captured at 1366×768 with isolated profiles")
 
 
 if __name__ == "__main__":

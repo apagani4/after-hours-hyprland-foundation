@@ -61,6 +61,7 @@ def prepare():
     shutil.copyfile(repo / "tests/fixtures/minimize_request_demo.py", work / "minimize_request_demo.py")
     shutil.copyfile(repo / "tests/fixtures/xwayland_demo.py", work / "xwayland_demo.py")
     shutil.copyfile(repo / "integrations/noctalia/apps/paper-kitty.conf", work / "paper-kitty.conf")
+    shutil.copyfile(repo / "integrations/noctalia/apps/dusk-kitty.conf", work / "dusk-kitty.conf")
     page = (repo / "tests/fixtures/review-editorial.html").read_text()
     (archive / "Crossing.html").write_text(page.replace("../../assets/backgrounds/noctalia-creative/viaduct.jpg",
                                                          "Proofs/Viaduct.jpg"))
@@ -89,8 +90,9 @@ def run(exe, *options):
             check(flag == ("--override" if exe == "kitty" else "--option")
                   and re.fullmatch(r'[\w.]+=(?:#[0-9a-fA-F]{6}|"#[0-9a-fA-F]{6}")', value), "Invalid terminal color")
         flags = list(options)
-    elif len(options) == 3 and options[1:] == ("--config", "/work/paper-kitty.conf"):
-        check(exe == "kitty", "The Paper Kitty reference is only for Kitty")
+    elif len(options) == 3 and options[1] == "--config" and options[2] in (
+            "/work/paper-kitty.conf", "/work/dusk-kitty.conf"):
+        check(exe == "kitty", "Isolated Kitty references are only for Kitty")
         title, flags = options[0], list(options[1:])
     elif options:
         check(len(options) == 1 and exe in ("kitty", "alacritty", "gtkx11"), "Unexpected review options")

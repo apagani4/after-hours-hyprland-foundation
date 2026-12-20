@@ -6,6 +6,7 @@
 __pycache__/
 *.py[cod]
 !assets/backgrounds/*.png
+!assets/backgrounds/noctalia-creative/dusk.png
 !assets/backgrounds/noctalia-creative/*.jpg
 .env
 config/personal/local*

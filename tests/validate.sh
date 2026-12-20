@@ -40,6 +40,7 @@ rg -q 'tooltip = tr\("close_controls"\)' "$plugin_dir/media_ribbon.luau"
 rg -q 'statusLabel' "$plugin_dir/media-model.luau"
 python3 -m json.tool "$plugin_dir/translations/en.json" >/dev/null
 python3 -m json.tool "$plugin_dir/translations/es.json" >/dev/null
+python3 -m json.tool "$repo_dir/integrations/noctalia/palettes/Dusk.json" >/dev/null
 rg -q '^id = "guide"$' "$plugin_dir/plugin.toml"
 rg -q '^entry = "guide\.luau"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "spatial_overview"$' "$plugin_dir/plugin.toml"
@@ -92,7 +93,8 @@ for profile in \
   "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml" \
   "$repo_dir/integrations/noctalia/profiles/after-hours-paper.toml" \
   "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml" \
-  "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"; do
+  "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml" \
+  "$repo_dir/integrations/noctalia/profiles/after-hours-dusk.toml"; do
   rg -q 'after-hours/ambient-instrument:theme_picker' "$profile"
   rg -q 'after-hours/ambient-instrument:guide' "$profile"
   rg -q '^type = "audio"$' "$profile"
@@ -113,7 +115,7 @@ ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read
 ast.parse((root / "tests/fixtures/session_recovery_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]
-for name in ("atelier", "observatory", "paper", "tidal", "viaduct"):
+for name in ("atelier", "observatory", "paper", "tidal", "viaduct", "dusk"):
     path = root / "integrations/noctalia/profiles" / f"after-hours-{name}.toml"
     with path.open("rb") as stream:
         profile = tomllib.load(stream)
@@ -281,7 +283,11 @@ rg -q 'sessionMode ~= "everyday"' "$plugin_dir/scene.luau"
 rg -q '^reserve_space = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-tidal.toml"
+rg -q '^custom_palette = "Dusk"$' "$repo_dir/integrations/noctalia/profiles/after-hours-dusk.toml"
+rg -q '^layer = "top"$' "$repo_dir/integrations/noctalia/profiles/after-hours-dusk.toml"
 test -s "$repo_dir/assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
+test -s "$repo_dir/assets/backgrounds/noctalia-creative/dusk.png"
+test -s "$repo_dir/assets/backgrounds/noctalia-creative/dusk.SOURCES.md"
 for preview in observatory paper atelier tidal; do
   test -s "$repo_dir/assets/backgrounds/noctalia-creative/previews/${preview}-composition.svg"
 done

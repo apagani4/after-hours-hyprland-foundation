@@ -1,0 +1,210 @@
+[plugins]
+auto_update = "none"
+enabled = []
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Dusk"
+sync_color_scheme = false
+
+[shell]
+setup_wizard_enabled = false
+telemetry_enabled = false
+settings_show_advanced = false
+
+[shell.shadow]
+alpha = 0.24
+direction = "down"
+
+[shell.panel]
+transparency_mode = "solid"
+borders = false
+border_color = "outline_variant"
+border_width = 1.0
+shadow = true
+
+[theme.templates]
+enable_builtin_templates = false
+enable_community_templates = false
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+transition = ["fade"]
+transition_duration = 360
+transition_on_startup = false
+sync_transitions = true
+directory = ""
+directory_light = ""
+directory_dark = ""
+per_monitor_directories = false
+
+[notification]
+enable_daemon = false
+
+[bar]
+order = ["dusk"]
+
+[bar.dusk]
+layer = "auto"
+position = "top"
+thickness = 46
+background_opacity = 0.14
+compositor_blur = true
+radius = 0
+margin_ends = 18
+margin_edge = 8
+padding = 9
+widget_spacing = 12
+font_scale = 1.10
+font_family = "Fira Sans"
+shadow = true
+reserve_space = true
+capsule = true
+capsule_fill = "surface_container"
+capsule_opacity = 0.90
+capsule_radius = 14
+capsule_padding = 7
+hover_highlight = true
+show_tooltip = true
+start = ["group:navigation"]
+center = ["group:date", "group:media"]
+end = ["group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+
+[[bar.dusk.capsule_group]]
+id = "navigation"
+members = ["launcher", "workspaces", "after-hours/ambient-instrument:overview"]
+fill = "surface_container"
+foreground = "on_surface"
+capsule_thickness = 0.75
+padding = 8
+radius = 5
+widget_spacing = 8
+
+[[bar.dusk.capsule_group]]
+id = "media"
+members = ["media"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "after-hours/ambient-instrument:media_ribbon"
+capsule_thickness = 0.70
+padding = 11
+radius = 7
+
+[[bar.dusk.capsule_group]]
+id = "system"
+members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
+fill = "surface_container"
+foreground = "on_surface"
+capsule_thickness = 0.68
+padding = 8
+radius = 5
+widget_spacing = 6
+accordion = false
+
+[[bar.dusk.capsule_group]]
+id = "date"
+members = ["clock"]
+fill = "surface_container"
+foreground = "on_surface"
+panel = "control-center"
+panel_context = "calendar"
+capsule_thickness = 0.85
+padding = 12
+radius = 7
+
+[widget.clock]
+format = "%H:%M"
+tooltip_format = "%A, %d %B"
+
+[widget.workspaces]
+style = "focus_hint"
+show_labels = true
+show_icons = true
+focused_output_only = true
+change_color_on_hover = true
+
+[dock]
+enabled = true
+position = "bottom"
+icon_size = 53
+icon_shadow = false
+main_axis_padding = 14
+cross_axis_padding = 8
+item_spacing = 8
+background_opacity = 1.0
+compositor_blur = false
+border = "outline_variant"
+border_width = 0
+radius = 13
+margin_edge = 10
+shadow = true
+show_running = true
+auto_hide = false
+smart_auto_hide = false
+auto_hide_reveal_delay_ms = 220
+reserve_space = true
+layer = "top"
+active_scale = 1.12
+inactive_scale = 0.94
+magnification = true
+magnification_scale = 1.16
+active_opacity = 1.0
+inactive_opacity = 0.94
+show_dots = false
+show_instance_count = true
+launcher_position = "start"
+active_monitor_only = false
+
+[shell.launcher]
+default_view = "recent"
+show_settings_button = true
+show_session_button = true
+show_icons = true
+show_app_actions = true
+show_navigation_labels = true
+track_usage = true
+sort_by_usage = true
+
+[control_center]
+width = 720
+sidebar = "compact"
+sidebar_section = "compact"
+show_shortcut_labels = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+[[control_center.shortcuts]]
+type = "bluetooth"
+[[control_center.shortcuts]]
+type = "notification"
+[[control_center.shortcuts]]
+type = "audio"
+[[control_center.shortcuts]]
+type = "media"
+[[control_center.shortcuts]]
+type = "after-hours/ambient-instrument:desktop_tools"
+
+[control_center.media]
+show_visualizer = false
+
+[widget.media]
+artist_first = true
+peek = true
+peek_delay_ms = 120
+art_size = 22
+hide_when_no_media = true
+hide_when_idle = true

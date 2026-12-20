@@ -27,7 +27,7 @@ Commands:
   export [--output PATH]   export merged Noctalia settings without credentials
 
 Options:
-  --theme NAME             atelier, tidal, paper, observatory or viaduct (start defaults to paper)
+  --theme NAME             atelier, tidal, paper, observatory, viaduct or dusk (start defaults to paper)
   --window-treatment       apply the reversible flagship window appearance during start
   --app-colors             use the current palette for new Guide terminal launches
   --mode MODE              ambient, everyday or gaming (default: everyday)
@@ -144,7 +144,7 @@ while [[ $# -gt 0 ]]; do
             export_path=$2
             shift 2
             ;;
-        atelier|tidal|paper|observatory|viaduct)
+        atelier|tidal|paper|observatory|viaduct|dusk)
             [[ "$command_name" == theme ]] || { usage >&2; exit 2; }
             theme=$1
             theme_explicit=1
@@ -156,8 +156,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$theme" in
-    atelier|tidal|paper|observatory|viaduct) ;;
-    *) echo "Unknown theme: $theme (use atelier, tidal, paper, observatory or viaduct)." >&2; exit 2 ;;
+    atelier|tidal|paper|observatory|viaduct|dusk) ;;
+    *) echo "Unknown theme: $theme (use atelier, tidal, paper, observatory, viaduct or dusk)." >&2; exit 2 ;;
 esac
 
 case "$behavior_mode" in
@@ -434,7 +434,7 @@ ensure_seed() {
         printf '%s\n' "$theme" > "$state_root/apply-background"
     else
         local known
-        for known in atelier tidal paper observatory viaduct; do
+        for known in atelier tidal paper observatory viaduct dusk; do
             if grep -Fxq "[bar.$known]" "$profile_file"; then theme=$known; break; fi
         done
         printf 'Preserving existing native profile and Settings state. Use %s theme NAME to switch it.\n' "$0"
@@ -513,9 +513,10 @@ generate_overlay() {
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local widget_default_width=280 widget_default_height=320
     local seed_widgets=0 seed_system_atlas=0 seed_system_atlas_modules=0
-    local viaduct=0
+    local viaduct=0 dusk=0
     local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
     grep -Fxq "[bar.viaduct]" "$profile_file" && viaduct=1
+    grep -Fxq "[bar.dusk]" "$profile_file" && dusk=1
     [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS:-0}" == 1 ]] && seed_system_atlas=1
     [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS_MODULES:-0}" == 1 ]] && seed_system_atlas_modules=1
     [[ -d "$plugin_root/ambient-instrument" ]] || { echo "Original plugin is missing: $plugin_root/ambient-instrument" >&2; exit 1; }
@@ -562,6 +563,7 @@ generate_overlay() {
         case "$theme" in
             viaduct) wallpaper=viaduct.jpg ;;
             observatory) wallpaper=observatory-single.jpg ;;
+            dusk) wallpaper=dusk.png ;;
             *) wallpaper="$theme-left.svg" ;;
         esac
         if [[ -r "$background_dir/$wallpaper" ]]; then
@@ -647,6 +649,18 @@ generate_overlay() {
                 printf '[desktop_widgets.widget.after_hours_scene_0.settings]\n'
                 printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\ncompact_mode = false\nbackground = false\n\n'
             fi
+        elif [[ "$seed_widgets" -eq 1 && "$dusk" -eq 1 ]]; then
+            calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
+            calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
+            calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
+            x=$((calendar_width * 26 / 100))
+            y=$((calendar_height * 36 / 100))
+            printf 'schema_version = 2\nwidget_order = ["dusk_calendar"]\n\n'
+            printf '[desktop_widgets.widget.dusk_calendar]\n'
+            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' \
+                "$(toml_quote "$calendar_output")" "$x" "$y" "$widget_default_width" "$widget_default_height"
+            printf '[desktop_widgets.widget.dusk_calendar.settings]\n'
+            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.88\nbackground_radius = 14.0\nbackground_padding = 12.0\nfont_family = "Fira Sans"\n\n'
         elif [[ "$seed_widgets" -eq 1 ]]; then
             printf 'schema_version = 2\n'
             printf 'widget_order = ['
@@ -738,7 +752,7 @@ generate_overlay() {
         write_default_launcher_pins
         # Native config merges an overlay table as a new bar if absent from the seed.
         local bar_name
-        for bar_name in atelier tidal paper observatory viaduct; do
+        for bar_name in atelier tidal paper observatory viaduct dusk; do
             grep -Fxq "[bar.$bar_name]" "$profile_file" || continue
             printf '[bar.%s]\n' "$bar_name"
             if [[ "$behavior_mode" == gaming ]]; then
@@ -826,6 +840,8 @@ apply_theme_wallpapers() {
             else
                 path="$background_dir/observatory-right.jpg"
             fi
+        elif [[ "$theme" == dusk ]]; then
+            path="$background_dir/dusk.png"
         elif [[ "$monitor_count" -eq 1 || "$index" -eq 0 ]]; then
             path="$background_dir/${theme}-left.svg"
         else

@@ -13,8 +13,8 @@ Usage: noctalia-preview.sh [--start|--config-only] [--profile PATH]
   --config-only    prepare and validate the profile, then exit (default)
   --profile PATH   use a different TOML overlay instead of the study profile
   --creative-set NAME
-                   use the real After Hours Atelier, Tidal, Paper or
-                   Observatory or Viaduct study
+                   use the real After Hours Atelier, Tidal, Paper,
+                   Observatory, Viaduct or Dusk study
   --help           show this help
 
 Set NOCTALIA_BIN to an approved Noctalia binary or extracted package path.
@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { usage >&2; exit 2; }
             creative_set=$2
             case "$creative_set" in
-                atelier|tidal|paper|observatory|viaduct) profile="$repo_dir/integrations/noctalia/profiles/after-hours-$creative_set.toml" ;;
+                atelier|tidal|paper|observatory|viaduct|dusk) profile="$repo_dir/integrations/noctalia/profiles/after-hours-$creative_set.toml" ;;
                 *) echo "Unknown creative set: $creative_set" >&2; exit 2 ;;
             esac
             shift 2
@@ -167,6 +167,10 @@ if [[ "$mode" == start ]]; then
                 single_path="$creative_dir/observatory-single.jpg"
             elif [[ "$creative_set" == viaduct ]]; then
                 left_path="$creative_dir/viaduct.jpg"
+                right_path="$left_path"
+                single_path="$left_path"
+            elif [[ "$creative_set" == dusk ]]; then
+                left_path="$creative_dir/dusk.png"
                 right_path="$left_path"
                 single_path="$left_path"
             else

@@ -40,6 +40,10 @@ local palettes = {
     id = "tidal", label = "Tidal", name = "Tidal",
     mode = "dark", swatches = { "#101A27", "#3C7A8F", "#B6D7D1" },
   },
+  {
+    id = "dusk", label = tr("dusk"), name = "Dusk",
+    mode = "dark", swatches = { "#1F152A", "#F4B860", "#D95B96" },
+  },
 }
 
 local wallpapers = {
@@ -62,6 +66,10 @@ local wallpapers = {
   {
     id = "tidal", label = "Tidal", left = "tidal-left.svg",
     right = "tidal-right.svg", single = "tidal-left.svg",
+  },
+  {
+    id = "dusk", label = tr("dusk"), left = "dusk.png",
+    right = "dusk.png", single = "dusk.png",
   },
 }
 

@@ -686,7 +686,7 @@ def main():
                          help="source release prefix for migrate")
     parser.add_argument("--build", type=Path)
     parser.add_argument("--revision", default="HEAD")
-    parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal"), default="viaduct")
+    parser.add_argument("--appearance", choices=("viaduct", "observatory", "paper", "atelier", "tidal", "dusk"), default="viaduct")
     parser.add_argument("--mode", choices=sorted(BEHAVIOR_MODES))
     parser.add_argument("--app-colors", action="store_true")
     parser.add_argument("--foreground", action="store_true", help="keep start attached for diagnostics")
