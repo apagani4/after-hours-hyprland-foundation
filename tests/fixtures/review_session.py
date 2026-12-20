@@ -62,10 +62,12 @@ class Session:
             self.run("runtime" if official else "runtime-experimental", self.runtime)
         inspect()
         log = self.root / "launcher.log"
+        child_env = {**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(self.state)}
+        if os.environ.get("AH_REVIEW_WAYLAND_DEBUG") == "1":
+            child_env["WAYLAND_DEBUG"] = "client"
         with log.open("ab") as out:
             self.process = sp.Popen([self.launcher, "start" if official else "private-alpha", *options],
-                                    env={**os.environ, "AFTER_HOURS_NOCTALIA_HOME": str(self.state)},
-                                    stdout=out, stderr=sp.STDOUT)
+                                    env=child_env, stdout=out, stderr=sp.STDOUT)
         until = time.monotonic() + 18
         while self.process.poll() is None and time.monotonic() < until:
             if ((self.state / "noctalia.pid").is_file() and not (self.state / "apply-background").exists()

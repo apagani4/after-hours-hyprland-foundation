@@ -23,7 +23,7 @@ runtime.
 - Patch 0016: per-output dock/bar Overlay promotion during the native fullscreen launcher lifecycle
 - Patch 0017: click-through input regions for dock/bar while true fullscreen is active and the launcher is closed
 - Patch 0018: fullscreen and Gaming restrictions for LockKeys OSD
-- Patch 0019 was removed after its A/B nested review showed no change to the dock-click regression; see ADR 0082.
+- Patch 0019 commits input-region changes immediately and closes the launcher after a successful same-output dock action. The original trace had a pending dock region; the final nested route reaches the dock surface on both negative- and positive-origin outputs. See ADR 0084.
 - Official recovery runtime: the registered CachyOS `5.6.0-2.1` extraction
 
 Build trees and source checkouts belong outside this repository. The current

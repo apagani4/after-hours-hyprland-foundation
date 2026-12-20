@@ -1,0 +1,53 @@
+diff --git a/lib/wayland/surface.cpp b/lib/wayland/surface.cpp
+index 4cfc4d6..7717012 100644
+--- a/lib/wayland/surface.cpp
++++ b/lib/wayland/surface.cpp
+@@ -653,6 +653,11 @@ void Surface::setInputRegion(const std::vector<InputRect>& rects) {
+ 
+   wl_surface_set_input_region(m_surface, region);
+   wl_region_destroy(region);
++  // Input regions are double-buffered wl_surface state.  A surface may be
++  // idle when its hit-test shape changes (for example, an auto-hidden dock
++  // revealed above fullscreen), so do not rely on a later buffer frame to
++  // commit the region.
++  wl_surface_commit(m_surface);
+ }
+ 
+ void Surface::setOpaque(bool opaque) {
+diff --git a/src/shell/dock/dock.cpp b/src/shell/dock/dock.cpp
+index b3aa62f..cfcf46c 100644
+--- a/src/shell/dock/dock.cpp
++++ b/src/shell/dock/dock.cpp
+@@ -1201,6 +1201,14 @@ void Dock::tryFulfillPendingLaunchFocus() {
+ void Dock::activateOrLaunchItem(shell::dock::DockInstance& instance, const shell::dock::DockItemAction& action) {
+   assertDockInitialized(m_platform, m_config, m_renderContext);
+ 
++  const bool launcherOpenOnOutput = m_launcherOutput == instance.output
++      && PanelManager::instance().isOpenPanel("launcher");
++  const auto closeLauncher = [launcherOpenOnOutput] {
++    if (launcherOpenOnOutput) {
++      PanelManager::instance().closePanel();
++    }
++  };
++
+   pruneCachedToplevelHandles();
+ 
+   auto windows = shell::dock::windowsForDockItem(
+@@ -1217,13 +1225,16 @@ void Dock::activateOrLaunchItem(shell::dock::DockInstance& instance, const shell
+         .deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8),
+     };
+     m_platform->prepareAppLaunchOnOutput(instance.output);
+-    (void)desktop_entry_launch::launchEntry(action.entry, dockLaunchOptions(*m_platform, *m_config, action.entry));
++    if (desktop_entry_launch::launchEntry(action.entry, dockLaunchOptions(*m_platform, *m_config, action.entry))) {
++      closeLauncher();
++    }
+     return;
+   }
+ 
+   if (windows.size() == 1) {
+     m_platform->activateOrMinimizeToplevelInfo(windows[0]);
++    closeLauncher();
+     return;
+   }
+ 
+   if (m_platform->hasXdgShell()) {

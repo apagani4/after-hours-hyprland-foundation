@@ -6,17 +6,19 @@ set -euo pipefail
 enable_xwayland=0
 negative_super_tab=0
 owner_super_tab_bridge=0
+wayland_debug=0
 while [[ "${1:-}" == --xwayland || "${1:-}" == --negative-super-tab ||
-        "${1:-}" == --owner-super-tab-bridge ]]; do
+        "${1:-}" == --owner-super-tab-bridge || "${1:-}" == --wayland-debug ]]; do
     case "$1" in
         --xwayland) enable_xwayland=1 ;;
         --negative-super-tab) negative_super_tab=1 ;;
         --owner-super-tab-bridge) owner_super_tab_bridge=1 ;;
+        --wayland-debug) wayland_debug=1 ;;
     esac
     shift
 done
 if [[ "$#" -lt 2 || "$1" != -- ]]; then
-    echo 'Usage: nested-review.sh [--xwayland] [--negative-super-tab] [--owner-super-tab-bridge] -- COMMAND [ARG...]' >&2
+    echo 'Usage: nested-review.sh [--xwayland] [--negative-super-tab] [--owner-super-tab-bridge] [--wayland-debug] -- COMMAND [ARG...]' >&2
     exit 2
 fi
 shift
@@ -42,6 +44,7 @@ exec env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
     AH_REVIEW_REPO="$repo" AH_REVIEW_RUNTIME="$review" AH_REVIEW_XWAYLAND="$enable_xwayland" \
     AH_REVIEW_NEGATIVE_SUPER_TAB="$negative_super_tab" \
     AH_REVIEW_OWNER_SUPER_TAB_BRIDGE="$owner_super_tab_bridge" \
+    AH_REVIEW_WAYLAND_DEBUG="$wayland_debug" \
     PYTHONDONTWRITEBYTECODE=1 \
     dbus-run-session --config-file="$repo/tests/fixtures/review-bus.conf" -- \
     python3 "$repo/tests/fixtures/nested_session.py" "$parent" "$@"

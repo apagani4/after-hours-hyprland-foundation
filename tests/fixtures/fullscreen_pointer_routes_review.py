@@ -107,6 +107,18 @@ def hover_bar_launcher(pointer, output):
     time.sleep(.25)
 
 
+def click_bar_overview(pointer, session, output):
+    # In the seeded Viaduct group the Overview icon follows the workspace pill
+    # at x≈118. Verify the panel identity, not merely focus-grab dismissal.
+    pointer.move(400, 140, output)
+    pointer.move(118, 30, output)
+    time.sleep(.25)
+    pointer.click(allow_hover_redraw=True)
+    until(lambda: session.status().get("activePanelId") ==
+          "after-hours/ambient-instrument:spatial_overview",
+          f"Overview bar button on {output} only dismissed launcher")
+
+
 def click_bar_launcher(pointer, session, output, should_open):
     hover_bar_launcher(pointer, output)
     pointer.click(allow_hover_redraw=True)
@@ -207,10 +219,16 @@ def main():
         check(shell_layers("Review-B") == layers_b, "Opening launcher on Review-A changed Review-B layers")
         if evidence:
             stable_capture(evidence / "a1-tiled-fullscreen-launcher.png", output="Review-A")
-        click_bar_launcher(pointer, session, "Review-A", should_open=False)
+        click_bar_overview(pointer, session, "Review-A")
+        check(next(c for c in inspect()[1] if c["address"] == first["address"])["fullscreen"] == 2,
+              "Opening Overview from the fullscreen bar changed true fullscreen")
+        if evidence:
+            stable_capture(evidence / "a1-overview-bar-action.png", output="Review-A")
+        pointer.key(1)
+        until(lambda: not session.status().get("panelOpen"), "Escape did not close Overview from A1.2")
         check(shell_layers("Review-A") == layers_a,
-              f"Closing launcher from its bar button did not restore layers: {open_layers_a}")
-        print("PASS A1.2 tiled fullscreen + launcher open: bar hover and click close")
+              f"Closing Overview did not restore layers: {open_layers_a}")
+        print("PASS A1.2 tiled fullscreen + launcher open: real Overview bar action")
 
         # Repeat on the other output using a floating XWayland fullscreen
         # client; a dock item must receive hover before its app click.
