@@ -79,6 +79,37 @@ local withoutOrigin = model.snapshot({ right }, { { id = 2, name = "2", monitor 
 assert(#withoutOrigin.minimized == 1 and withoutOrigin.minimized[1].originWorkspace == ""
   and withoutOrigin.minimized[1].originMonitor == "")
 
+-- Hyprland special workspaces such as special:magic may expose id=null. Keep
+-- their clients visible and focusable without making the special workspace a
+-- normal destination or mixing it with the minimization tray.
+local magic = { address = "0xdddd", pid = 129, mapped = true, initialClass = "SpecialFixture",
+  class = "SpecialFixture", at = {30, 40}, size = {420, 280},
+  workspace = { id = nil, name = "special:magic" }, title = "Synthetic special window" }
+local specialView = model.snapshot({ right }, {
+  { id = 2, name = "2", monitor = right.name },
+  { id = nil, name = "special:magic", monitor = right.name, type = "special" },
+}, { magic }, nil)
+local specialWorkspace
+for _, item in ipairs(specialView.workspaces) do
+  if item.key == "special:magic" then specialWorkspace = item end
+end
+assert(specialWorkspace and specialWorkspace.special and #specialWorkspace.windows == 1)
+assert(#model.activeWorkspaces(specialView) == 1 and #specialView.minimized == 0)
+local specialFocus = model.action("focus", magic)
+assert(specialFocus and specialFocus:find('w.workspace and w.workspace.name==', 1, true))
+local specialWindow = { mapped = true, pid = magic.pid, initial_class = magic.initialClass,
+  workspace = { id = nil, name = "special:magic" } }
+local specialSent
+local specialRun = assert(load(specialFocus, "focus special window", "t", { hl = {
+  get_window = function() return specialWindow end,
+  dsp = { focus = function(args) return args.window end },
+  dispatch = function(args) specialSent = args end,
+}, assert = assert }))
+specialRun()
+assert(specialSent == "address:0xdddd")
+assert(model.action("workspace", nil, specialWorkspace) == nil)
+assert(model.action("move", magic, snapshot.workspaces[1]) == nil)
+
 -- Execute emitted Lua using test stubs. The same guard and dispatch must
 -- share one evaluation, including when a class contains executable syntax.
 client.initialClass = '";os.exit(95);--\nárbol'

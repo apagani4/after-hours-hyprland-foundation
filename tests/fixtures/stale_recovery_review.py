@@ -13,7 +13,10 @@ def main():
     state.mkdir(parents=True)
     old_signature = "deadbeef-stale-review"
     old_session = [os.environ["XDG_RUNTIME_DIR"], "wayland-old", old_signature]
-    (state / "session-state.json").write_text(json.dumps({"session": old_session, "services": {}}))
+    dead_identity = {"pid": 2147483000, "start": "not-running", "device": 1, "inode": 1}
+    (state / "session-state.json").write_text(json.dumps({
+        "session": old_session, "services": {}, "compositor": dead_identity,
+    }))
     (state / "window-treatment.active").write_text(old_signature + "\n")
     (state / "super-launcher.active").write_text(old_signature + "\n")
     (state / "compositor-preferences.active").write_text(json.dumps({
@@ -29,7 +32,9 @@ def main():
            ("session-state.json", "window-treatment.active", "super-launcher.active",
             "compositor-preferences.active", "noctalia.pid")):
         raise RuntimeError("Stale recovery left a marker behind")
-    (state / "session-state.json").write_text(json.dumps({"session": old_session, "services": {}}))
+    (state / "session-state.json").write_text(json.dumps({
+        "session": old_session, "services": {}, "compositor": dead_identity,
+    }))
     (state / "window-treatment.active").write_text("unexpected-signature\n")
     (state / "compositor-preferences.active").write_text(json.dumps({
         "version": 1, "instance": "unexpected-signature", "before": {}, "before_raw": {},

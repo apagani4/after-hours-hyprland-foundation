@@ -293,6 +293,8 @@
   "overview.open_window": "Abrir ventana",
   "overview.minimize": "Minimizar",
   "overview.minimized": "Minimizadas",
+  "overview.special_workspaces": "Otros espacios especiales",
+  "overview.special_open": "Abrir",
   "overview.restore_minimized": "Restaurar",
   "overview.origin_unknown": "Espacio de origen desconocido",
   "overview.select_window": "Selecciona una ventana",

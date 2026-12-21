@@ -222,15 +222,174 @@ def profile_root(args):
     return Path(args.profile).resolve()
 
 
+def xdg_profile_warnings(profile, environment=None):
+    """Detect XDG roots that point into the private session profile."""
+    environment = os.environ if environment is None else environment
+    candidates = {Path(profile).expanduser().resolve()}
+    candidates.add((Path.home() / ".local/state/after-hours/private-beta-session").resolve())
+    warnings = []
+    for key in (*CALLER_XDG[:-1], "XDG_DATA_DIRS"):
+        value = environment.get(key)
+        if not value:
+            continue
+        values = value.split(":") if key == "XDG_DATA_DIRS" else [value]
+        for item in values:
+            if not item:
+                continue
+            path = Path(item).expanduser()
+            if not path.is_absolute():
+                continue
+            path = path.resolve()
+            in_profile = any(path == candidate or path.is_relative_to(candidate) for candidate in candidates)
+            parts = path.parts
+            named_profile = path.name == "private-beta-session" or any(
+                parts[index:index + 2] == ("after-hours", "private-beta-session")
+                for index in range(max(0, len(parts) - 1)))
+            if in_profile or named_profile:
+                warnings.append(key)
+                break
+    return sorted(set(warnings))
+
+
+def _lock_state(path):
+    if not path.exists():
+        return "no hay archivo"
+    try:
+        info = path.stat()
+        device = f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}:"
+        entries = Path("/proc/locks").read_text().splitlines()
+        for line in entries:
+            fields = line.split()
+            for value in fields:
+                if value.startswith(device):
+                    try:
+                        if int(value.rsplit(":", 1)[1]) == info.st_ino:
+                            return "ocupado"
+                    except ValueError:
+                        pass
+        return "libre"
+    except OSError:
+        return "indeterminado (no se pudo leer /proc/locks)"
+
+
+def doctor(root, profile):
+    """Print a bounded diagnostic without acquiring locks or mutating state."""
+    print("Doctor de After Hours · solo lectura")
+    print("No adquiere locks ni inicia, restaura o recupera la sesión.")
+    warnings = xdg_profile_warnings(profile)
+    if warnings:
+        print("AVISO: " + ", ".join(warnings)
+              + " apunta dentro del perfil privado de After Hours. Es probable que el CLI esté usando una raíz XDG duplicada.")
+        print("Vuelve a ejecutar el comando desde el entorno original; no uses la carpeta del perfil como XDG_*_HOME.")
+    else:
+        print("XDG: sin rutas que apunten dentro del perfil beta detectadas.")
+    roots = [os.environ.get(name) for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME")]
+    normalized = [Path(value).expanduser().resolve() for value in roots if value and Path(value).expanduser().is_absolute()]
+    if len(normalized) != len(set(normalized)):
+        print("AVISO: hay dos raíces XDG_HOME iguales.")
+    for label, path in (("perfil", profile), ("stage", root)):
+        print(f"Lock {label}: {_lock_state(path / ('session.lock' if label == 'perfil' else 'stage.lock'))}.")
+    present = [name for name in (*RECOVERY_RECORDS, "service-recovery.pending") if (profile / name).exists()]
+    if present:
+        print("Registros de sesión presentes: " + ", ".join(present) + ". Conserva los archivos; revisa status y recover.")
+    else:
+        print("Registros de recuperación: ninguno en el perfil consultado.")
+    ownership = profile / "session-state.json"
+    if ownership.is_file() and not ownership.is_symlink():
+        try:
+            data = json.loads(ownership.read_text())
+            caller = data.get("caller_environment")
+            valid = isinstance(caller, dict) and not (set(caller) - set(CALLER_XDG)) and all(
+                isinstance(value, str) and Path(value).is_absolute() and "\0" not in value
+                for value in caller.values())
+            print("Snapshot XDG del llamante: " + ("válido." if valid else "ausente o incompleto; restore conservador requerido."))
+        except (OSError, ValueError, TypeError):
+            print("Snapshot de sesión: JSON inválido; no se ha modificado.")
+
+    config_root = Path(os.environ.get("AFTER_HOURS_CALLER_CONFIG") or
+                       os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config").expanduser()
+    config = config_root / "hypr/hyprland.lua"
+    if config.is_file() and not config.is_symlink():
+        try:
+            content = config.read_text(errors="replace")
+            findings = []
+            checks = (("SUPER + B", r"SUPER\s*\+\s*B"), ("Super+Tab", r"SUPER\s*\+\s*TAB"),
+                      ("after-hours-action", r"after-hours-action"), ("DP-1/DP-3", r"DP-[13]"),
+                      ("Super+Shift+S", r"SUPER\s*\+\s*SHIFT\s*\+\s*S"))
+            for name, pattern in checks:
+                if re.search(pattern, content, re.IGNORECASE):
+                    findings.append(name)
+            print("hyprland.lua (lectura): " + (", ".join(findings) if findings else "sin patrones obsoletos conocidos") + ".")
+        except OSError:
+            print("hyprland.lua: no se pudo leer.")
+    else:
+        print("hyprland.lua: no disponible en la raíz XDG consultada.")
+
+    if shutil.which("hyprctl"):
+        try:
+            bind_result = sp.run(["hyprctl", "-j", "binds"], text=True, capture_output=True, timeout=3, check=False)
+            if bind_result.returncode == 0:
+                binds = json.loads(bind_result.stdout)
+                groups = {}
+                for item in binds if isinstance(binds, list) else []:
+                    if item.get("submap"):
+                        continue
+                    chord = (item.get("modmask"), item.get("key"), item.get("keycode"), item.get("mouse"))
+                    groups[chord] = groups.get(chord, 0) + 1
+                duplicate_count = sum(count > 1 for count in groups.values())
+                print(f"Atajos efectivos: {len(binds)}; grupos duplicados: {duplicate_count} (sin mostrar comandos).")
+            else:
+                print("Atajos efectivos: Hyprland no respondió a la consulta de solo lectura.")
+        except (OSError, ValueError, sp.TimeoutExpired):
+            print("Atajos efectivos: no se pudo completar la consulta de solo lectura.")
+        try:
+            monitor_result = sp.run(["hyprctl", "-j", "monitors"], text=True, capture_output=True, timeout=3, check=False)
+            monitors = json.loads(monitor_result.stdout) if monitor_result.returncode == 0 else None
+            if isinstance(monitors, list):
+                print(f"Pantallas detectadas: {len(monitors)}.")
+                rects = []
+                for item in monitors:
+                    scale = float(item.get("scale") or 1)
+                    width, height = float(item.get("width") or 0) / scale, float(item.get("height") or 0) / scale
+                    if int(item.get("transform") or 0) % 2:
+                        width, height = height, width
+                    rects.append((float(item.get("x") or 0), float(item.get("y") or 0), width, height))
+                overlaps = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and
+                               a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+                               for index, a in enumerate(rects) for b in rects[index + 1:])
+                if overlaps:
+                    print("AVISO: hay rectángulos lógicos de pantalla solapados; comprueba el espejo o la disposición.")
+        except (OSError, ValueError, TypeError, sp.TimeoutExpired):
+            print("Pantallas: no se pudo completar la consulta de solo lectura.")
+    else:
+        print("Hyprland: hyprctl no está disponible en PATH.")
+
+    for unit in ("swaync.service", "pipewire.service", "xdg-desktop-portal.service",
+                 "xdg-desktop-portal-hyprland.service"):
+        if not shutil.which("systemctl"):
+            break
+        try:
+            result = sp.run(["systemctl", "--user", "is-active", unit], text=True,
+                            capture_output=True, timeout=3, check=False)
+            state = result.stdout.strip() or "desconocido"
+            print(f"{unit}: {state}.")
+        except (OSError, sp.TimeoutExpired):
+            print(f"{unit}: no se pudo consultar.")
+    optional = ("grim", "slurp", "tesseract", "cliphist", "playerctl")
+    print("Utilidades opcionales: " + ", ".join(f"{name}={'sí' if shutil.which(name) else 'no'}" for name in optional) + ".")
+
+
 def idle(profile, operation="changing releases"):
     pending = [name for name in (*RECOVERY_RECORDS, "service-recovery.pending")
                if (profile / name).exists()]
     if pending:
-        if operation == "starting the session":
-            message = "After Hours recovery is pending; run `after-hours.py recover` before starting the session"
-        else:
-            message = f"After Hours recovery is pending; run `after-hours.py recover` before {operation}"
-        raise RuntimeError(message + ". Preserved records: " + ", ".join(pending))
+        labels = {"starting the session": "iniciar la sesión",
+                  "installing or updating the release": "instalar o actualizar la release",
+                  "activating a release": "activar una release", "changing releases": "cambiar releases"}
+        action = labels.get(operation, operation)
+        message = ("La recuperación de After Hours está pendiente; ejecuta `after-hours.py recover` "
+                   f"antes de {action}")
+        raise RuntimeError(message + ". Se conservan estos registros: " + ", ".join(pending))
 
 
 def choose(root, release):
@@ -677,7 +836,7 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover", "recover-stale", "migrate", "rollback", "remove", "status"))
+    parser.add_argument("command", choices=("plan", "stage", "install", "update", "activate", "start", "restart-mode", "restore", "recover", "recover-stale", "migrate", "rollback", "remove", "status", "doctor"))
     parser.add_argument("release", nargs="?")
     parser.add_argument("--root", type=Path, default=XDG / "after-hours/private-beta")
     parser.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
@@ -700,6 +859,15 @@ def main():
     need(not root.resolve().is_relative_to(REPO) and not profile.is_relative_to(REPO)
          and not profile.is_relative_to(root.resolve()),
          "Keep release and profile outside the checkout")
+    xdg_warnings = xdg_profile_warnings(profile)
+    for name in xdg_warnings:
+        print(f"Aviso: {name} apunta dentro del perfil privado; status podría parecer detenido en una raíz duplicada.",
+              file=sys.stderr)
+    if xdg_warnings and command_name not in ("doctor", "status"):
+        raise RuntimeError("Corrige el entorno XDG del llamante y consulta `after-hours.py doctor` antes de continuar")
+    if command_name == "doctor":
+        doctor(root, profile)
+        return
     if "AH_REVIEW_RUNTIME" in os.environ:
         review = Path(os.environ["AH_REVIEW_RUNTIME"]).resolve()
         need(root.resolve().is_relative_to(review) and profile.is_relative_to(review), "Review staging paths must be private")
@@ -723,7 +891,7 @@ def main():
         try:
             fcntl.flock(lock.fileno(), (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise RuntimeError("Restore the running session before changing releases") from error
+            raise RuntimeError("Restaura la sesión activa antes de cambiar la release") from error
         current = ref(root, "current")
         previous = ref(root, "previous")
         if args.release:

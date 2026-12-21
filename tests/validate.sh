@@ -52,6 +52,9 @@ rg -q 'ui\.dropZone' "$plugin_dir/spatial_overview.luau"
 rg -q 'journalApplied\(record\)' "$plugin_dir/theme_picker_panel.luau"
 rg -q '^id = "guide_panel"$' "$plugin_dir/plugin.toml"
 rg -q '^id = "desktop_tools_panel"$' "$plugin_dir/plugin.toml"
+! rg -q 'after-hours-action|atlas unavaliable|quickshell shell' "$repo_dir/config/hypr/hyprland.lua"
+! rg -q 'DP-1|DP-3' "$repo_dir/config/hypr/hyprland.lua" "$repo_dir/config/hypr/game-workspace.lua"
+rg -q 'hl.bind\("SUPER \+ SPACE", hl.dsp.exec_cmd\("hyprlauncher"\)\)' "$repo_dir/config/hypr/hyprland.lua"
 test -s "$plugin_dir/guide.luau"
 test -s "$plugin_dir/guide_panel.luau"
 test -s "$plugin_dir/desktop_compositions.luau"
@@ -71,6 +74,7 @@ if command -v lua >/dev/null; then
 fi
 python3 "$repo_dir/tests/beta-selection-guard.py"
 python3 "$repo_dir/tests/beta-recovery-message-test.py"
+python3 "$repo_dir/tests/beta-xdg-doctor-test.py"
 python3 "$repo_dir/tests/compositor-preferences-unit.py"
 ! rg -q '"focuswindow"|"closewindow"' "$plugin_dir/spatial_overview.luau" "$plugin_dir/guide_panel.luau"
 rg -q 'guide\.' "$plugin_dir/guide_panel.luau"
@@ -164,7 +168,8 @@ for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_
                 "display_large_review.py", "display_medium_es_review.py",
                 "workspace_output_review.py", "screenshot_freeze_review.py",
                 "launcher_pins_review.py", "studio_dock_size_review.py",
-                "display_compact_review.py", "super_tab_conflict_review.py"):
+                "display_compact_review.py", "super_tab_conflict_review.py",
+                "xdg_launch_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
 ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()

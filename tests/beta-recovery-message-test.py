@@ -30,22 +30,22 @@ with tempfile.TemporaryDirectory(prefix="after-hours-recovery-message-") as temp
     except RuntimeError as error:
         message = str(error)
         assert "after-hours.py recover" in message
-        assert "before starting the session" in message
-        assert "changing releases" not in message
+        assert "antes de iniciar la sesión" in message
+        assert "cambiar releases" not in message
     else:
         raise AssertionError("Start unexpectedly ignored pending recovery")
 
     try:
         manager.idle(profile, "installing or updating the release")
     except RuntimeError as error:
-        assert "before installing or updating the release" in str(error)
+        assert "antes de instalar o actualizar la release" in str(error)
     else:
         raise AssertionError("Release update unexpectedly ignored pending recovery")
 
     try:
         manager.idle(profile, "activating a release")
     except RuntimeError as error:
-        assert "before activating a release" in str(error)
+        assert "antes de activar una release" in str(error)
     else:
         raise AssertionError("Activation unexpectedly ignored pending recovery")
 

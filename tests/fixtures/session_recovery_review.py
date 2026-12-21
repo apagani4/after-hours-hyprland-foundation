@@ -137,8 +137,8 @@ def main():
     check(guard.compositor_liveness(values, {**actual, "start": "reused-pid"}) == "ambiguous",
           "A live socket with a mismatched PID fingerprint was not treated as ambiguous")
     other = {**values, "HYPRLAND_INSTANCE_SIGNATURE": values["HYPRLAND_INSTANCE_SIGNATURE"] + "-other"}
-    check(guard.compositor_liveness(other) == "dead",
-          "A separate current compositor was confused with the recorded instance")
+    check(guard.compositor_liveness(other) == "ambiguous",
+          "A socketless compositor identity without a saved process fingerprint was treated as proven dead")
     second_compositor(guard, values, actual)
 
     with tempfile.TemporaryDirectory(prefix="ah-recovery-review-") as temp:
@@ -148,10 +148,12 @@ def main():
         with patch.object(guard, "PROC_ROOT", proc_root), \
              patch.object(guard, "compositor_socket", return_value=scratch / "missing.sock"):
             # An unrelated process carrying all three inherited values is not
-            # evidence that Hyprland still owns the old session.
+            # evidence that Hyprland still owns the old session. Without a
+            # persisted compositor PID fingerprint, however, no listener is
+            # not enough to prove the recorded instance dead.
             fake_process(proc_root, 41201, "/usr/bin/bash", values)
-            check(guard.compositor_liveness(values) == "dead",
-                  "A residual shell with inherited session variables blocked recovery")
+            check(guard.compositor_liveness(values) == "ambiguous",
+                  "A legacy identity without a saved compositor fingerprint was called dead")
 
         stale = scratch / "stale.sock"
         listener = socket.socket(socket.AF_UNIX)
@@ -173,8 +175,13 @@ def main():
         guard.ownership.write_text(json.dumps({"session": old_session, "services": {}, "review": False}))
         with patch.object(guard, "PROC_ROOT", proc_root), \
              patch.object(guard, "compositor_socket", return_value=scratch / "missing-old.sock"):
-            guard.recover_stale()
-        check(not guard.ownership.exists(), "A legacy stale record without caller_environment was not recovered")
+            try:
+                guard.recover_stale()
+            except SystemExit as error:
+                check("ambiguous" in str(error), "Legacy recovery did not explain its ambiguity")
+            else:
+                raise RuntimeError("An unverifiable legacy record was removed")
+        check(guard.ownership.exists(), "An unverifiable legacy stale record was not retained")
 
         dead_profile = scratch / "dead-current-profile"
         dead_profile.mkdir()
@@ -185,7 +192,7 @@ def main():
             "session": guard.session(), "services": {"swaync": {"managed": True}}, "review": False,
         }))
         with patch.object(guard, "PROC_ROOT", proc_root), \
-             patch.object(guard, "compositor_socket", return_value=scratch / "missing-current.sock"):
+             patch.object(guard, "compositor_liveness", return_value="dead"):
             guard.recover_current_dead()
         check(not guard.ownership.exists() and (dead_profile / "service-recovery.pending").is_file(),
               "A dead compositor left active-session markers that block the next start")
@@ -252,9 +259,14 @@ def main():
               "The pending record lost the caller's custom XDG environment")
 
         manager = load("beta_stage_recovery_review", RELEASE / "scripts/beta-stage.py")
-        manager.idle(live_profile)
-        check("service-recovery.pending" not in manager.RECOVERY_RECORDS,
-              "Auxiliary service retry incorrectly blocks a new staged start")
+        try:
+            manager.idle(live_profile)
+        except RuntimeError as error:
+            check("service-recovery.pending" in str(error),
+                  "A pending auxiliary-service recovery did not produce an explicit start guard")
+        else:
+            raise RuntimeError("A staged mutation proceeded while service recovery was pending")
+        check(pending.exists(), "The start guard removed pending auxiliary-service recovery state")
         captured = {}
         calls = 0
 

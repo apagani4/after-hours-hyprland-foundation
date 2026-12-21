@@ -1,0 +1,147 @@
+diff --git a/src/system/desktop_entry_launch.cpp b/src/system/desktop_entry_launch.cpp
+index a16b2c0..4b36042 100644
+--- a/src/system/desktop_entry_launch.cpp
++++ b/src/system/desktop_entry_launch.cpp
+@@ -7,8 +7,10 @@
+ #include "util/file_utils.h"
+ 
+ #include <algorithm>
++#include <array>
+ #include <cctype>
+ #include <chrono>
++#include <cstdlib>
+ #include <gio/gio.h>
+ #include <map>
+ #include <mutex>
+@@ -275,12 +277,45 @@ namespace {
+       const std::vector<std::string>& args, std::string_view appName, std::string_view workingDir,
+       const desktop_entry_launch::LaunchOptions& options, bool runAsSystemdService
+   ) {
++    // The After Hours session gives Noctalia private XDG roots for its own
++    // Settings, cache and state. Applications launched from the dock,
++    // launcher or taskbar must keep the caller's roots instead of inheriting
++    // that shell profile. The fixed environment-variable names make this
++    // opt-in to a session wrapper; ordinary Noctalia sessions keep their
++    // existing launch behavior.
++    static constexpr std::array<std::pair<const char*, const char*>, 5> kCallerXdg = {{
++        {"XDG_CONFIG_HOME", "AFTER_HOURS_APP_XDG_CONFIG_HOME"},
++        {"XDG_STATE_HOME", "AFTER_HOURS_APP_XDG_STATE_HOME"},
++        {"XDG_DATA_HOME", "AFTER_HOURS_APP_XDG_DATA_HOME"},
++        {"XDG_CACHE_HOME", "AFTER_HOURS_APP_XDG_CACHE_HOME"},
++        {"XDG_DATA_DIRS", "AFTER_HOURS_APP_XDG_DATA_DIRS"},
++    }};
++    std::vector<std::string> appArgs;
++    bool hasCallerXdg = false;
++    for (const auto& mapping : kCallerXdg) {
++      hasCallerXdg = hasCallerXdg || std::getenv(mapping.second) != nullptr;
++    }
++    if (hasCallerXdg) {
++      appArgs.emplace_back("/usr/bin/env");
++      for (const auto& mapping : kCallerXdg) {
++        appArgs.emplace_back("-u");
++        appArgs.emplace_back(mapping.second);
++      }
++      for (const auto& mapping : kCallerXdg) {
++        if (const char* value = std::getenv(mapping.second); value != nullptr) {
++          appArgs.push_back(std::string(mapping.first) + "=" + value);
++        }
++      }
++      appArgs.insert(appArgs.end(), args.begin(), args.end());
++    } else {
++      appArgs = args;
++    }
+     if (runAsSystemdService) {
+       return process::runAsyncAsSystemdService(
+-          args, appNameOrDefault(appName), options.activationToken, std::string(workingDir)
++          appArgs, appNameOrDefault(appName), options.activationToken, std::string(workingDir)
+       );
+     }
+-    return process::runAsync(args, options.activationToken, std::string(workingDir));
++    return process::runAsync(appArgs, options.activationToken, std::string(workingDir));
+   }
+ 
+ } // namespace
+diff --git a/tests/desktop_entry_launch_test.cpp b/tests/desktop_entry_launch_test.cpp
+index 5c95ca0..ac5f01e 100644
+--- a/tests/desktop_entry_launch_test.cpp
++++ b/tests/desktop_entry_launch_test.cpp
+@@ -1,10 +1,15 @@
+ #include "system/desktop_entry_launch.h"
++#include "system/desktop_entry.h"
+ #include "tests/test_check.h"
+ 
++#include <chrono>
+ #include <cstdio>
+ #include <cstdlib>
++#include <fstream>
++#include <iterator>
+ #include <string>
+ #include <sys/stat.h>
++#include <thread>
+ #include <unistd.h>
+ #include <vector>
+ 
+@@ -114,5 +119,63 @@ int main() {
+ 
+   TEST_CHECK(!desktop_entry_launch::prepareCommand(" %f %U ", false).has_value());
+ 
++  // Exercise the same DesktopEntry launch path used by the native launcher
++  // with private Noctalia roots and distinct caller roots. The detached dummy
++  // process must see the latter, and the internal bridge variables must not
++  // escape into the launched application.
++  char xdgDir[] = "/tmp/noctalia-xdg-launch-XXXXXX";
++  TEST_CHECK(mkdtemp(xdgDir) != nullptr);
++  const std::string marker = std::string(xdgDir) + "/child-environment.txt";
++  const std::string probe = std::string(xdgDir) + "/probe.py";
++  {
++    std::ofstream script(probe);
++    script << "import os, sys\n"
++              "keys = ('XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_DIRS', 'AFTER_HOURS_APP_XDG_CONFIG_HOME')\n"
++              "open(sys.argv[1], 'w').write('\\n'.join(k + '=' + os.environ.get(k, '<unset>') for k in keys) + '\\n')\n";
++  }
++  setenv("XDG_CONFIG_HOME", "/private/noctalia/config", 1);
++  setenv("XDG_STATE_HOME", "/private/noctalia/state", 1);
++  setenv("XDG_DATA_HOME", "/private/noctalia/data", 1);
++  setenv("XDG_CACHE_HOME", "/private/noctalia/cache", 1);
++  setenv("XDG_DATA_DIRS", "/private/noctalia/data:/usr/share", 1);
++  setenv("AFTER_HOURS_APP_XDG_CONFIG_HOME", "/caller/config", 1);
++  setenv("AFTER_HOURS_APP_XDG_STATE_HOME", "/caller/state", 1);
++  setenv("AFTER_HOURS_APP_XDG_DATA_HOME", "/caller/data", 1);
++  setenv("AFTER_HOURS_APP_XDG_CACHE_HOME", "/caller/cache", 1);
++  setenv("AFTER_HOURS_APP_XDG_DATA_DIRS", "/caller/apps:/usr/share", 1);
++  DesktopEntry fixture;
++  fixture.id = "after-hours-xdg-environment-fixture";
++  fixture.exec = "/usr/bin/python3 " + probe + " " + marker;
++  TEST_CHECK(desktop_entry_launch::launchEntry(fixture));
++  const std::string expectedEnvironment =
++      "XDG_CONFIG_HOME=/caller/config\n"
++      "XDG_STATE_HOME=/caller/state\n"
++      "XDG_DATA_HOME=/caller/data\n"
++      "XDG_CACHE_HOME=/caller/cache\n"
++      "XDG_DATA_DIRS=/caller/apps:/usr/share\n"
++      "AFTER_HOURS_APP_XDG_CONFIG_HOME=<unset>\n";
++  for (int attempt = 0; attempt < 100; ++attempt) {
++    std::ifstream result(marker);
++    const std::string contents{std::istreambuf_iterator<char>(result), std::istreambuf_iterator<char>()};
++    if (contents == expectedEnvironment) break;
++    std::this_thread::sleep_for(std::chrono::milliseconds(20));
++  }
++  std::ifstream result(marker);
++  const std::string contents{std::istreambuf_iterator<char>(result), std::istreambuf_iterator<char>()};
++  TEST_CHECK(contents == expectedEnvironment);
++  unsetenv("AFTER_HOURS_APP_XDG_CONFIG_HOME");
++  unsetenv("AFTER_HOURS_APP_XDG_STATE_HOME");
++  unsetenv("AFTER_HOURS_APP_XDG_DATA_HOME");
++  unsetenv("AFTER_HOURS_APP_XDG_CACHE_HOME");
++  unsetenv("AFTER_HOURS_APP_XDG_DATA_DIRS");
++  unsetenv("XDG_CONFIG_HOME");
++  unsetenv("XDG_STATE_HOME");
++  unsetenv("XDG_DATA_HOME");
++  unsetenv("XDG_CACHE_HOME");
++  unsetenv("XDG_DATA_DIRS");
++  std::remove(marker.c_str());
++  std::remove(probe.c_str());
++  rmdir(xdgDir);
++
+   return 0;
+ }

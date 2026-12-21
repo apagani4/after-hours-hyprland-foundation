@@ -81,7 +81,9 @@ def run(exe, *options):
     check(exe in ENTRIES, "Unexpected test client")
     if exe == "kitty":
         marker = Path(os.environ["AH_REVIEW_RUNTIME"]) / "synthetic-kitty-launch-requested"
-        marker.write_text("verified nested dock fixture requested Kitty\n")
+        names = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+                 "XDG_DATA_DIRS", "AFTER_HOURS_APP_XDG_CONFIG_HOME")
+        marker.write_text("\n".join(f"{name}={os.environ.get(name, '<unset>')}" for name in names) + "\n")
     title = None
     flags = []
     if options and options[0] in ("--option", "--override"):

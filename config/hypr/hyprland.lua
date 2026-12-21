@@ -27,8 +27,7 @@ hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
 hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprlauncher"))
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action launcher || hyprlauncher"))
-hl.bind("SUPER + F1", hl.dsp.exec_cmd("command -v after-hours-action >/dev/null 2>&1 && after-hours-action help || true"))
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("hyprlauncher"))
 -- Keep the baseline action available as a callback so the staged session can
 -- temporarily replace this one binding and restore it without reloading the
 -- user's full compositor configuration.

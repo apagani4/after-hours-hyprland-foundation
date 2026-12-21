@@ -242,6 +242,16 @@ with_xdg() {
     export NOCTALIA_STATE_HOME="$state_home"
     export NOCTALIA_DATA_HOME="$data_home"
     export NOCTALIA_CACHE_HOME="$cache_home"
+    # Keep the caller's application environment available to the patched
+    # Noctalia DesktopEntry launch path. session-guard replaces XDG_*_HOME
+    # only in the Noctalia child; these values let an app launched by its dock
+    # or launcher return to the original profile instead of inheriting the
+    # temporary shell profile.
+    export AFTER_HOURS_APP_XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+    export AFTER_HOURS_APP_XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+    export AFTER_HOURS_APP_XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+    export AFTER_HOURS_APP_XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+    export AFTER_HOURS_APP_XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     # Search desktop entries from the original application environment.
     local data_dirs=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
     if [[ -d "$runtime_data_dir" ]]; then data_dirs="$runtime_data_dir:$data_dirs"; fi
@@ -784,11 +794,11 @@ recover_record() {
             return
             ;;
         ambiguous)
-            echo 'Recovery incomplete: the compositor identity is ambiguous. Session records and locks were kept.' >&2
+            echo 'La recuperación no terminó: la identidad del compositor es ambigua. Se conservaron los registros y locks.' >&2
             return 1
             ;;
         alive) ;;
-        *) echo 'Recovery incomplete: unexpected compositor status.' >&2; return 1 ;;
+        *) echo 'La recuperación no terminó: el estado del compositor no es válido. No se modificaron los registros.' >&2; return 1 ;;
     esac
     local result=0
     restore_compositor_preferences || result=1
@@ -803,7 +813,7 @@ cleanup_session() {
     local result=$?
     trap - EXIT INT TERM HUP
     if ! recover_record; then
-        echo 'Recovery incomplete. Preserve the session records and retry restore.' >&2
+        echo 'La recuperación no terminó. Conserva los registros y vuelve a intentar restore.' >&2
         exit 1
     fi
     exit "$result"
@@ -854,13 +864,13 @@ apply_theme_wallpapers() {
 
 restore_all() {
     if [[ -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
-        echo 'A legacy recovery record exists. Run restore from the launcher version that created it.' >&2
+        echo 'Hay un registro de recuperación antiguo. Ejecuta restore con la versión del lanzador que lo creó.' >&2
         return 4
     fi
     [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
        -e "$overview_binding_record_file" ||
        -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
-        printf 'No active experimental session record.\n'
+        printf 'No hay un registro activo de sesión experimental.\n'
         return
     }
     # The foreground supervisor normally restores everything itself. Wait
@@ -875,11 +885,11 @@ restore_all() {
     [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
        -e "$overview_binding_record_file" ||
        -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
-        printf 'Previous ownership restored.\n'
+        printf 'Se restauró el estado anterior de la sesión.\n'
         return 0
     }
     recover_record
-    printf 'Previous ownership restored.\n'
+    printf 'Se restauró el estado anterior de la sesión.\n'
 }
 
 status_cmd() {
@@ -927,7 +937,7 @@ start_cmd() {
           -e "$overview_binding_record_file" ||
           -e "$compositor_preferences_record_file" ||
           -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
-        echo "A previous session record exists. Restore it with the matching launcher first." >&2
+        echo 'Existe un registro de una sesión anterior. Usa primero el lanzador correspondiente para restore.' >&2
         exit 4
     fi
     ensure_seed
@@ -937,17 +947,17 @@ start_cmd() {
     trap 'exit 130' INT TERM HUP
     session_guard begin
     if ! begin_compositor_preferences; then
-        echo 'Could not begin the isolated compositor-preferences session; restoring.' >&2
+        echo 'No se pudo iniciar el registro aislado de preferencias del compositor; se restaurará la sesión.' >&2
         exit 1
     fi
     apply_overview_binding || {
-        echo 'The temporary Super+Tab Overview binding could not be applied; restoring.' >&2
+            echo 'No se pudo aplicar el atajo temporal Super+Tab; se restaurará la sesión.' >&2
         exit 1
     }
     report_capture_binding_conflict
     if [[ "$window_treatment" == 1 ]]; then
         apply_window_treatment || {
-            echo 'The flagship window treatment could not be applied; aborting the visual session.' >&2
+            echo 'No se pudo aplicar el tratamiento de ventanas de esta sesión; se aborta el inicio.' >&2
             exit 1
         }
     fi

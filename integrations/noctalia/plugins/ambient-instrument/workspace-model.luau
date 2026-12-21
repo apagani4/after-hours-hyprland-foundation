@@ -43,7 +43,11 @@ end
 
 function model.workspaceKey(workspace)
   local id = workspace and workspace.id
-  if type(id) ~= "number" or id % 1 ~= 0 or id == 0 then return nil end
+  if type(id) ~= "number" or id % 1 ~= 0 or id == 0 then
+    local name = workspace and workspace.name
+    if type(name) == "string" and name:match("^special:[%w_.%-]+$") then return name end
+    return nil
+  end
   return tostring(id)
 end
 
@@ -60,10 +64,11 @@ function model.snapshot(monitors, workspaces, clients, active, origins)
   local function add(workspace, monitor, special)
     local key = model.workspaceKey(workspace)
     if not key then return end
+    local isSpecial = special == true or key:match("^special:") ~= nil
     local entry = byId[key]
     if not entry then
       entry = { id = workspace.id, key = key, name = workspace.name, monitor = monitor,
-        special = special, fullscreen = workspace.hasfullscreen == true, windows = {} }
+        special = isSpecial, fullscreen = workspace.hasfullscreen == true, windows = {} }
       byId[key] = entry
       table.insert(view.workspaces, entry)
     end
@@ -111,7 +116,10 @@ function model.snapshot(monitors, workspaces, clients, active, origins)
       if a.monitor.y ~= b.monitor.y then return a.monitor.y < b.monitor.y end
       return a.monitor.name < b.monitor.name
     end
-    return a.id < b.id
+    if type(a.id) == "number" and type(b.id) == "number" then return a.id < b.id end
+    if type(a.id) == "number" then return true end
+    if type(b.id) == "number" then return false end
+    return tostring(a.key) < tostring(b.key)
   end)
   return view
 end
@@ -177,7 +185,14 @@ function model.action(verb, window, workspace)
   local class = clientClass(window)
   if not class then return nil end
   local sourceWorkspaceId = model.workspaceKey(window.workspace)
-  local workspaceGuard = sourceWorkspaceId and (" and w.workspace and w.workspace.id==" .. sourceWorkspaceId) or ""
+  local workspaceGuard = ""
+  if sourceWorkspaceId then
+    if type(window.workspace.id) == "number" then
+      workspaceGuard = " and w.workspace and w.workspace.id==" .. sourceWorkspaceId
+    else
+      workspaceGuard = " and w.workspace and w.workspace.name==" .. quote(sourceWorkspaceId)
+    end
+  end
   local identity = "local w=hl.get_window(" .. selector .. "); assert(w and w.mapped and w.pid=="
     .. tostring(window.pid) .. " and (w.initial_class==" .. quote(class) .. " or w.class==" .. quote(class) .. ")"
     .. workspaceGuard .. ',"Window changed"); '
@@ -191,6 +206,8 @@ function model.action(verb, window, workspace)
       .. (expected == 0 and "set" or "unset") .. '",layout_aware=false}))'
   end
   if verb == "move" then
+    if type(window.workspace and window.workspace.name) == "string"
+        and window.workspace.name:match("^special:") then return nil end
     return dest .. identity .. "hl.dispatch(hl.dsp.window.move({window=" .. selector .. ",workspace=ws.id,follow=false}))"
   end
   return nil

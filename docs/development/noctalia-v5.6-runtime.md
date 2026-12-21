@@ -1,5 +1,15 @@
 # Noctalia v5.6 runtime development
 
+## Current patch series · 2026-12-22
+
+The current working series adds patch 0020,
+`0020-restore-caller-xdg-for-launched-apps.patch`, after 0001–0019. It restores
+the caller's XDG environment only for applications launched through
+Noctalia's common DesktopEntry path; the Noctalia process keeps the isolated
+session profile. See [ADR 0090](../decisions/0090-caller-xdg-for-launched-apps.md)
+for the decision and limits. A fresh replay and complete Meson suite are
+required before staging a release that includes this patch.
+
 This procedure builds a fixed upstream reference and a small After Hours
 patch without installing system packages or replacing the authorized CachyOS
 runtime.

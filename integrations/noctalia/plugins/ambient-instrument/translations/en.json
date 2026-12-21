@@ -293,6 +293,8 @@
   "overview.open_window": "Open window",
   "overview.minimize": "Minimize",
   "overview.minimized": "Minimized",
+  "overview.special_workspaces": "Other special workspaces",
+  "overview.special_open": "Open",
   "overview.restore_minimized": "Restore",
   "overview.origin_unknown": "Original workspace unknown",
   "overview.select_window": "Select a window",

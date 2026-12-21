@@ -46,6 +46,12 @@ def main():
                 "clients": [{key: c.get(key) for key in ("class", "title", "address", "pid")} for c in clients],
             })
             check(marker.exists(), f"Normal dock click did not launch Kitty on {output}")
+            expected_xdg = [f"XDG_{key}={os.environ[f'XDG_{key}']}" for key in (
+                "CONFIG_HOME", "STATE_HOME", "DATA_HOME", "CACHE_HOME", "DATA_DIRS")]
+            expected_xdg.append("AFTER_HOURS_APP_XDG_CONFIG_HOME=<unset>")
+            observed_xdg = marker.read_text().splitlines()
+            check(observed_xdg == expected_xdg,
+                  f"Dock-launched Kitty inherited private XDG roots on {output}: {observed_xdg}")
             check(not session.status().get("panelOpen"), f"Normal dock click did not close launcher on {output}")
             for client in clients:
                 if (client.get("class") or "").lower() == "kitty":

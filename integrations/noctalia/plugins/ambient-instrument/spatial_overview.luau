@@ -231,6 +231,36 @@ local function minimizedSection()
   })
 end
 
+local function specialSection()
+  local rows = {}
+  for _, workspace in ipairs(state.view and state.view.workspaces or {}) do
+    if workspace.special and #workspace.windows > 0 then
+      for _, window in ipairs(workspace.windows) do
+        local target = window
+        table.insert(rows, ui.button({ key = "special-window:" .. model.token(target),
+          variant = "ghost", enabled = not state.actionPending,
+          onClick = function() act("focus", target) end,
+        }, { ui.row({ gap = 8, align = "center", paddingH = 8, paddingV = 5,
+            fill = "surface_container_high", radius = 6 }, {
+            iconFor(target, 20),
+            ui.column({ flexGrow = 1, gap = 1, align = "start" }, {
+              ui.label({ text = title(target), fontSize = 12, maxLines = 1 }),
+              ui.label({ text = workspaceName(workspace), fontSize = 10,
+                color = "on_surface_variant", maxLines = 1 }),
+            }),
+            ui.label({ text = tr("special_open"), fontSize = 10, color = "on_surface_variant" }),
+          }) }))
+      end
+    end
+  end
+  if #rows == 0 then return nil end
+  return ui.column({ gap = 4, padding = 8, fill = "surface_container_low",
+    border = "outline_variant", borderWidth = 1, radius = 7 }, {
+    ui.label({ text = tr("special_workspaces"), fontSize = 13, fontWeight = "bold" }),
+    ui.column({ gap = 3, align = "stretch" }, rows),
+  })
+end
+
 local layoutLabels = {
   lanes = "layout_lanes",
   focus_strip = "layout_focus_strip",
@@ -551,6 +581,8 @@ function render()
   if err then table.insert(children, label(err, 13, { color = "error", maxLines = 2 })) end
   local minimized = minimizedSection()
   if minimized then table.insert(children, minimized) end
+  local special = specialSection()
+  if special then table.insert(children, special) end
   if not state.view then
     table.insert(children, label(state.pending and tr("loading") or tr("none_available"), 14))
     table.insert(children, ui.button({ text = tr("try_again"), onClick = refreshOverview,
