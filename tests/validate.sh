@@ -126,6 +126,7 @@ root = Path(sys.argv[1])
 ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read_text())
 ast.parse((root / "tests/fixtures/overview_layout_review.py").read_text())
 ast.parse((root / "tests/fixtures/session_recovery_review.py").read_text())
+ast.parse((root / "tests/fixtures/studio_grid_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]
 for name in ("atelier", "observatory", "paper", "tidal", "viaduct", "dusk"):
@@ -141,6 +142,28 @@ if entries.get("desktop_compositions", {}).get("entry") != "desktop_compositions
     raise SystemExit("Desktop composition panel is not registered")
 if not any(item.get("id") == "desktop_tools" for item in plugin.get("shortcut", [])):
     raise SystemExit("After Hours Control Center shortcut is not registered")
+for name in ("dusk", "paper", "viaduct"):
+    profile = tomllib.loads((root / "integrations/noctalia/profiles" / f"after-hours-{name}.toml").read_text())
+    bar = profile["bar"][name]
+    groups = {item["id"]: item for item in bar["capsule_group"]}
+    if bar.get("capsule") is not False or bar.get("center") != ["group:time_media"]:
+        raise SystemExit(f"{name} bar still has implicit capsules or separate clock/media groups")
+    if groups.get("time_media", {}).get("members") != ["clock", "media"]:
+        raise SystemExit(f"{name} bar does not group clock and media as one information lane")
+    if set(groups) != {"navigation", "system", "time_media"}:
+        raise SystemExit(f"Unexpected {name} functional capsule groups: {sorted(groups)}")
+    if any("capsule_thickness" in group for group in groups.values()):
+        raise SystemExit(f"{name} uses capsule_thickness inside groups instead of the native bar-level key")
+paper_bar = tomllib.loads((root / "integrations/noctalia/profiles/after-hours-paper.toml").read_text())["bar"]["paper"]
+if paper_bar.get("background_opacity") != 0.0 or paper_bar.get("compositor_blur") is not False \
+        or paper_bar.get("shadow") is not False:
+    raise SystemExit("Paper bar background still duplicates the three functional capsule surfaces")
+overview_source = (root / "integrations/noctalia/plugins/ambient-instrument/spatial_overview.luau").read_text()
+if 'fill = workspace.key == state.selection and "primary_container"' not in overview_source \
+        or 'borderWidth = workspace.key == state.selection' in overview_source:
+    raise SystemExit("Overview workspace focus is not shown with a single tonal selection signal")
+if overview_source.count('fill = "surface", radius = 8') != 2:
+    raise SystemExit("Overview does not provide a readable root surface in both layouts")
 stage_source = (root / "scripts/beta-stage.py").read_text()
 if '"scripts/after-hours.py", "scripts/beta-stage.py"' not in stage_source:
     raise SystemExit("The staged beta manager wrapper and implementation must ship together")
@@ -269,7 +292,7 @@ PY
 
 rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-observatory.toml"
 rg -q '^members = \["launcher", "workspaces", "after-hours/ambient-instrument:overview"\]$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
-rg -q '^capsule = true$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
+rg -q '^capsule = false$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
 rg -q '^background_opacity = 0\.14$' "$repo_dir/integrations/noctalia/profiles/after-hours-viaduct.toml"
 rg -q 'grid_order=\(grid_clock "\$calendar_id"\)' "$repo_dir/scripts/noctalia-session.sh"
 rg -q 'behavior_mode" == everyday \|\| "\$behavior_mode" == ambient' "$repo_dir/scripts/noctalia-session.sh"

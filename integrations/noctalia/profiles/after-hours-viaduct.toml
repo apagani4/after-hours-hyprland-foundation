@@ -73,7 +73,8 @@ font_scale = 1.10
 font_family = "Fira Sans"
 shadow = true
 reserve_space = true
-capsule = true
+capsule = false
+capsule_thickness = 0.76
 capsule_fill = "surface_container"
 capsule_opacity = 0.90
 capsule_radius = 14
@@ -81,7 +82,7 @@ capsule_padding = 7
 hover_highlight = true
 show_tooltip = true
 start = ["group:navigation"]
-center = ["group:date", "group:media"]
+center = ["group:time_media"]
 end = ["group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 
 [[bar.viaduct.capsule_group]]
@@ -89,41 +90,29 @@ id = "navigation"
 members = ["launcher", "workspaces", "after-hours/ambient-instrument:overview"]
 fill = "surface_container"
 foreground = "on_surface"
-capsule_thickness = 0.75
+opacity = 0.90
 padding = 8
 radius = 5
 widget_spacing = 8
-
-[[bar.viaduct.capsule_group]]
-id = "media"
-members = ["media"]
-fill = "surface_container"
-foreground = "on_surface"
-panel = "after-hours/ambient-instrument:media_ribbon"
-capsule_thickness = 0.70
-padding = 11
-radius = 7
 
 [[bar.viaduct.capsule_group]]
 id = "system"
 members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
 fill = "surface_container"
 foreground = "on_surface"
-capsule_thickness = 0.68
+opacity = 0.90
 padding = 8
 radius = 5
 widget_spacing = 6
 accordion = false
 
 [[bar.viaduct.capsule_group]]
-id = "date"
-members = ["clock"]
-fill = "surface_container"
+id = "time_media"
+members = ["clock", "media"]
+fill = "surface_container_low"
 foreground = "on_surface"
-panel = "control-center"
-panel_context = "calendar"
-capsule_thickness = 0.85
-padding = 12
+opacity = 0.70
+padding = 10
 radius = 7
 
 [widget.clock]

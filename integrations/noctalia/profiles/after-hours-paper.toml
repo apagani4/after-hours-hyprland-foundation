@@ -62,8 +62,8 @@ order = ["paper"]
 layer = "top"
 position = "top"
 thickness = 38
-background_opacity = 0.78
-compositor_blur = true
+background_opacity = 0.0
+compositor_blur = false
 radius = 10
 margin_ends = 20
 margin_edge = 16
@@ -71,51 +71,44 @@ padding = 12
 widget_spacing = 9
 font_scale = 1.04
 font_family = "Fira Sans"
-shadow = true
+shadow = false
 reserve_space = true
 capsule = false
+capsule_thickness = 0.76
 capsule_fill = "surface_container"
 capsule_opacity = 0.60
 capsule_radius = 10
 hover_highlight = true
 show_tooltip = true
-start = ["launcher", "group:navigation"]
-center = ["group:date", "group:media"]
+start = ["group:navigation"]
+center = ["group:time_media"]
 end = ["group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 
 [[bar.paper.capsule_group]]
 id = "navigation"
-members = ["workspaces", "after-hours/ambient-instrument:overview"]
-fill = "surface_container"
+members = ["launcher", "workspaces", "after-hours/ambient-instrument:overview"]
+fill = "surface_container_high"
 foreground = "on_surface"
+opacity = 0.90
 padding = 8
 radius = 7
 widget_spacing = 7
 
 [[bar.paper.capsule_group]]
-id = "date"
-members = ["clock"]
+id = "time_media"
+members = ["clock", "media"]
 fill = "surface_container"
 foreground = "on_surface"
-panel = "control-center"
-panel_context = "calendar"
+opacity = 0.66
 padding = 10
-radius = 7
-
-[[bar.paper.capsule_group]]
-id = "media"
-members = ["media"]
-fill = "surface_container"
-foreground = "on_surface"
-panel = "after-hours/ambient-instrument:media_ribbon"
-padding = 9
 radius = 7
 
 [[bar.paper.capsule_group]]
 id = "system"
 members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
-fill = "surface_container"
+fill = "surface_container_high"
 foreground = "on_surface"
+opacity = 0.90
 padding = 8
 radius = 7
 widget_spacing = 6

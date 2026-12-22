@@ -458,9 +458,9 @@ local function desktopWorkspace(workspace, width, height)
   end
   local card = ui.column({ key = "workspace-card:" .. workspace.key, width = width, height = height,
     padding = 7, gap = 4, align = "stretch", clip = true,
-    fill = workspace.active and "surface_container_high" or "surface_container_low",
-    border = workspace.key == state.selection and "primary" or "outline_variant",
-    borderWidth = workspace.key == state.selection and 2 or 1, radius = 7,
+    fill = workspace.key == state.selection and "primary_container"
+      or (workspace.active and "surface_container_high" or "surface_container_low"),
+    radius = 7,
     tooltip = workspaceName(workspace),
     onClick = function() act("workspace", nil, workspace) end,
   }, {
@@ -504,7 +504,7 @@ local function desktopStrip(groups, width)
       table.insert(cards, desktopWorkspace(workspace, math.min(contentWidth, 172), 36))
     end
     table.insert(columns, ui.column({ width = groupWidth, gap = 8, padding = 10,
-      fill = "surface_container_low", radius = 8, align = "stretch" }, {
+      fill = "surface_container_lowest", radius = 8, align = "stretch" }, {
       ui.row({ gap = 5, align = "center" }, {
         ui.label({ text = group.monitor and group.monitor.name or tr("other_workspaces"),
           flexGrow = 1, fontSize = 15, fontWeight = "bold", maxLines = 1 }),
@@ -559,7 +559,8 @@ function render()
       table.insert(children, label(state.error or state.fetchError, 13, { color = "error", maxLines = 2 }))
     end
     table.insert(children, state.view and quickSwitcherView(math.min(744, width) - 56) or label(tr("loading"), 14))
-    panel.render(ui.column({ gap = 4, padding = 3, align = "center" }, children))
+    panel.render(ui.column({ gap = 4, padding = 3, align = "center",
+      fill = "surface", radius = 8 }, children))
     return
   end
   local groups = outputGroups()
@@ -594,7 +595,8 @@ function render()
       color = "on_surface", maxLines = 2, paddingH = 8, paddingV = 5,
       fill = "surface_container_high", radius = 5 }))
   end
-  panel.render(ui.column({ gap = 9, padding = 14, align = "stretch", flexGrow = 1 }, children))
+  panel.render(ui.column({ gap = 9, padding = 14, align = "stretch", flexGrow = 1,
+    fill = "surface", radius = 8 }, children))
 end
 
 function onKey(chord, pressed)

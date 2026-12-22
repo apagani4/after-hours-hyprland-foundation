@@ -131,14 +131,28 @@ def main():
         until(lambda: len(inspect()[1]) == 1, "Synthetic terminal missing")
         launch("firefox")
         until(lambda: len(inspect()[1]) == 2, "Synthetic browser missing")
-        shot("desktop-tiled")
+        shot("desktop-tiled-no-effects")
+        mutate("eval", "hl.config({animations={enabled=true},decoration={blur={enabled=true}}})")
+        session.msg("config-set", "shell.animation.enabled", "true")
+        shot("desktop-tiled-material")
+        mutate("eval", "hl.config({animations={enabled=false},decoration={blur={enabled=false}}})")
+        session.msg("config-set", "shell.animation.enabled", "false")
+        session.msg("config-set", 'plugin_settings."after-hours/ambient-instrument".overview_layout', '"desktop_strip"')
+        session.panel("spatial_overview")
+        until(lambda: str(session.status().get("activePanelId", "")).endswith(":spatial_overview"),
+              "Desktop Overview did not open")
+        shot("overview-desktop-strip")
+        pointer.key(1)
+        until(lambda: not session.status()["panelOpen"], "Desktop Overview did not close")
+        mutate("eval", "hl.config({animations={enabled=true},decoration={blur={enabled=true}}})")
+        session.msg("config-set", "shell.animation.enabled", "true")
         client = next(item for item in inspect()[1] if item["class"] == "firefox")
         mutate("dispatch", f'hl.dsp.window.fullscreen({{window="address:{client["address"]}",action="set"}})',
                client=client)
         until(lambda: any(item["address"] == client["address"] and item["fullscreen"] == 2
                           for item in inspect()[1]), "Synthetic client is not in true fullscreen")
         shot("desktop-fullscreen")
-        print(f"PASS native grid, draft, left/smart Apply, Undo, tiled and fullscreen {theme}/{width}x{height}")
+        print(f"PASS native grid, draft, left/smart Apply, Undo, matched material, tiled Overview and fullscreen {theme}/{width}x{height}")
     finally:
         if player is not None:
             player.terminate()
