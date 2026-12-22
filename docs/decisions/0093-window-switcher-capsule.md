@@ -1,0 +1,27 @@
+# Window switcher capsule and native preview route
+
+Status: Functional in nested review, physical review pending.
+
+The quick_switcher setting keeps its existing identity. The desktop strip
+and STUDIO transaction format remain compatible. The switcher model supplies
+recent windows, grouping information and page indices. The icon renderer
+can be replaced independently. The current view uses one horizontal page,
+a single focused title and search on demand. A visible search action and /
+reveal the input. The public Noctalia panel manifest sets width numerically
+or to fill. Only height supports content measurement. The icon strip adapts
+to its contents inside the same 920-wide native surface used by the desktop
+strip. There is no thumbnail option in settings.
+
+| Native path in the pinned 5.6.0 checkout | Finding |
+| --- | --- |
+| src/shell/switcher/window_switcher.cpp and styles | WindowSwitcher accepts noctalia msg window-switcher, with hold, reverse, scope and close/hide. Its carousel, compact, icons and grid styles already exist. |
+| window_switcher_shortcut_state.h and WindowSwitcher::onKeyboardModifiers | Native shortcut sessions track Ctrl/Alt/Super and can commit on release. The compositor must deliver the shortcut and modifier state. |
+| WindowSwitcher::ensureSurface and onPointerEvent | The native exclusive overlay covers the selected output and has a dim plane, keyboard and pointer navigation. The source does not expose a matching text search field. |
+| capture/toplevel_thumbnail_capture.h, enqueueMissingThumbnailCaptures and captureNextThumbnail | The native switcher and patch 0006 use the same capture class but maintain separate queues. 0006 requests 512×320. Native targets are style/output dependent. Icons mode skips capture. Missing handles, minimized entries and failed frames fall back to app identity. These paths make no guarantee about individual XWayland/fullscreen frames or gaming policy. |
+| Switcher styles and native theme configuration | They inherit the active palette. Comparing the native compact and icons styles on hardware is a separate review. Wiring the existing native switcher takes configuration. Exposing its frames safely to the Luau renderer and making both presentations share search/selection would be a medium native change. |
+
+Keep the current Super + Tab bridge during physical review of the desktop
+strip. Portable Alt + Tab and Alt + Shift + Tab continue their compositor
+cycle. Separate the window and workspace bindings after the desktop strip
+has been reviewed, with one active selector for the window chord. The
+session bridge removes only owned handles and declines external duplicates.
