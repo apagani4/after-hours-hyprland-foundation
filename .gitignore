@@ -22,3 +22,7 @@ config/hardware/*.lua
 /informe.txt
 .qmlls.ini
 direccion-artistica.md
+# Curated synthetic previews for the README.
+!/docs/media/dusk-switcher.webp
+!/docs/media/paper-switcher.webp
+!/docs/media/viaduct-switcher.webp
