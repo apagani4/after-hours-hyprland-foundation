@@ -516,10 +516,20 @@ write_default_launcher_pins() {
     printf '[shell.launcher]\npinned = %s\n\n' "$(toml_string_array "${pin_ids[@]}")"
 }
 
+# First-run defaults in the native widget schema. The editor can override
+# position, size and material independently for every named widget.
+seed_grid_widget() {
+    local id=$1 kind=$2 output=$3 x=$4 y=$5 width=$6 height=$7
+    printf '[desktop_widgets.widget.%s]\n' "$id"
+    printf 'type = %s\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' \
+        "$(toml_quote "$kind")" "$(toml_quote "$output")" "$x" "$y" "$width" "$height"
+    printf '[desktop_widgets.widget.%s.settings]\n' "$id"
+    printf 'background = true\nbackground_color = "surface_container"\nbackground_opacity = 0.96\nbackground_radius = 12.0\nbackground_padding = 10.0\n'
+}
+
 generate_overlay() {
     local plugin_root="$repo_dir/integrations/noctalia/plugins"
     local monitors_json monitor_count index name x y calendar_output calendar_width calendar_height
-    local scene_x scene_y scene_width
     local responsive_widget_defaults=0 primary_width primary_height widget_x widget_y
     local widget_default_width=280 widget_default_height=320
     local seed_widgets=0 seed_system_atlas=0 seed_system_atlas_modules=0
@@ -619,54 +629,38 @@ generate_overlay() {
                 "$((calendar_width < 900 ? 360 : 430))"
             printf '[desktop_widgets.widget.after_hours_system_atlas.settings]\n'
             printf 'density = "compact"\nshow_gpu = false\nshow_storage = false\nshow_network = false\n\n'
-        elif [[ "$seed_widgets" -eq 1 && "$viaduct" -eq 1 ]]; then
+        elif [[ "$seed_widgets" -eq 1 && ( "$viaduct" -eq 1 || "$dusk" -eq 1 || "$theme" == paper ) ]]; then
             calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
             calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
-            # The first-run field is deliberately compact: it gives the
-            # artwork room to breathe and leaves the dock/bar as the primary
-            # navigation instruments. Native Settings remains authoritative
-            # once the user has edited the widget list.
-            if [[ "$behavior_mode" == ambient && "$calendar_width" -ge 1200 ]]; then
-                printf 'schema_version = 2\nwidget_order = ["viaduct_calendar", "after_hours_scene_0"]\n\n'
+            local grid_width=304 grid_gap=16 grid_top grid_left grid_right grid_row_height=112
+            local calendar_id="${theme}_calendar"
+            local -a grid_order=(grid_clock "$calendar_id")
+            grid_top=$((calendar_height < 620 ? 64 : calendar_height / 5))
+            grid_left=$((calendar_width / 8 + grid_width / 2))
+            grid_right=$((grid_left + grid_width + grid_gap))
+            if (( calendar_width >= 800 )); then
+                grid_order+=(grid_volume)
+                if [[ "$behavior_mode" == ambient ]]; then grid_order+=(after_hours_scene_0); fi
             else
-                printf 'schema_version = 2\nwidget_order = ["viaduct_calendar"]\n\n'
+                grid_left=$((calendar_width / 2))
+                grid_width=$((calendar_width < 336 ? calendar_width - 32 : 304))
             fi
-            printf '[desktop_widgets.widget.viaduct_calendar]\n'
-            x=$((calendar_width / 5 + 36))
-            y=$((calendar_height * 42 / 100))
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' "$(toml_quote "$calendar_output")" "$((x < 180 ? 180 : x))" "$y" "$widget_default_width" "$widget_default_height"
-            printf '[desktop_widgets.widget.viaduct_calendar.settings]\n'
-            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.74\nbackground_radius = 18.0\nbackground_padding = 13.0\nfont_family = "Fira Sans"\n\n'
-            if [[ "$behavior_mode" == ambient && "$calendar_width" -ge 1200 ]]; then
-                # On a sufficiently wide output the calendar anchors the left
-                # field and the real media composition occupies the open plane
-                # beside it. Narrow outputs keep the safe calendar-only seed;
-                # existing native Settings state is never rewritten.
-                scene_width=680
-                scene_x=$((x + widget_default_width / 2 + 40 + scene_width / 2))
-                # Share the calendar's vertical axis: the media plane is
-                # shorter than the calendar, so its centre uses the same y
-                # coordinate instead of floating above the composition.
-                scene_y=$y
-                printf '[desktop_widgets.widget.after_hours_scene_0]\n'
-                printf 'type = "after-hours/ambient-instrument:scene"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = 250\nrotation = 0\n\n' \
-                    "$(toml_quote "$calendar_output")" "$scene_x" "$scene_y" "$scene_width"
-                printf '[desktop_widgets.widget.after_hours_scene_0.settings]\n'
-                printf 'show_seconds = false\nshow_media = true\nhide_when_idle = true\ncompact_mode = false\nbackground = false\n\n'
+            printf 'schema_version = 2\nwidget_order = %s\n\n' "$(toml_string_array "${grid_order[@]}")"
+            printf '[desktop_widgets.grid]\nvisible = false\ncell_size = 16\nmajor_interval = 4\n\n'
+            seed_grid_widget grid_clock clock "$calendar_output" "$grid_left" "$((grid_top + grid_row_height / 2))" "$grid_width" "$grid_row_height"
+            printf 'format = "{:%%H:%%M}"\ncenter_text = true\ncolor = "on_surface"\n\n'
+            local calendar_h=$((calendar_height < 620 ? 256 : 298))
+            seed_grid_widget "$calendar_id" calendar "$calendar_output" "$grid_left" "$((grid_top + grid_row_height + grid_gap + calendar_h / 2))" "$grid_width" "$calendar_h"
+            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\n\n'
+            if (( calendar_width >= 800 )); then
+                seed_grid_widget grid_volume volume "$calendar_output" "$grid_right" "$((grid_top + grid_row_height / 2))" "$grid_width" "$grid_row_height"
+                printf 'show_device = false\n\n'
+                if [[ "$behavior_mode" == ambient ]]; then
+                    seed_grid_widget after_hours_scene_0 after-hours/ambient-instrument:scene "$calendar_output" "$grid_right" "$((grid_top + grid_row_height + grid_gap + 65))" "$grid_width" 130
+                    printf 'show_media = true\nhide_when_idle = true\ngrid_card = true\n\n'
+                fi
             fi
-        elif [[ "$seed_widgets" -eq 1 && "$dusk" -eq 1 ]]; then
-            calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
-            calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
-            calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
-            x=$((calendar_width * 26 / 100))
-            y=$((calendar_height * 36 / 100))
-            printf 'schema_version = 2\nwidget_order = ["dusk_calendar"]\n\n'
-            printf '[desktop_widgets.widget.dusk_calendar]\n'
-            printf 'type = "calendar"\noutput = %s\ncx = %s\ncy = %s\nbox_width = %s\nbox_height = %s\nrotation = 0\n\n' \
-                "$(toml_quote "$calendar_output")" "$x" "$y" "$widget_default_width" "$widget_default_height"
-            printf '[desktop_widgets.widget.dusk_calendar.settings]\n'
-            printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\nbackground = true\nbackground_color = "surface_container"\nbackground_opacity = 0.88\nbackground_radius = 14.0\nbackground_padding = 12.0\nfont_family = "Fira Sans"\n\n'
         elif [[ "$seed_widgets" -eq 1 ]]; then
             printf 'schema_version = 2\n'
             printf 'widget_order = ['
@@ -701,23 +695,6 @@ generate_overlay() {
             primary_width=$(jq -r '.[0].width' <<<"$monitors_json")
             primary_height=$(jq -r '.[0].height' <<<"$monitors_json")
             case "$theme" in
-                paper)
-                    # The ambient and everyday seeds are compact. On a short
-                    # output, fit them further into the space between the bar
-                    # and reserved dock rather than clipping or overlapping
-                    # either.
-                    calendar_width=$widget_default_width
-                    calendar_height=$widget_default_height
-                    if (( primary_height < 620 )); then
-                        calendar_width=260
-                        calendar_height=298
-                    fi
-                    widget_y=$((primary_height - 120 - calendar_height / 2))
-                    if (( widget_y < 220 )); then widget_y=220; fi
-                    if (( widget_y > 285 )); then widget_y=285; fi
-                    printf '[desktop_widgets.widget.paper_calendar]\ncy = %s\nbox_width = %s\nbox_height = %s\n\n' \
-                        "$widget_y" "$calendar_width" "$calendar_height"
-                    ;;
                 atelier)
                     calendar_width=$widget_default_width
                     calendar_height=$widget_default_height

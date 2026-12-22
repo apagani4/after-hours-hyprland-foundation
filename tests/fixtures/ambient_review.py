@@ -4,7 +4,6 @@ from pathlib import Path
 import subprocess as sp
 import sys
 import time
-import tomllib
 
 from PIL import Image, ImageChops
 
@@ -23,18 +22,13 @@ def main():
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     session = Session(release)
-    # Viaduct's wide ambient seed is the composition under review: the
-    # calendar anchors the left field and Ambient Instrument occupies the
-    # adjacent plane only while a real MPRIS player is active.
+    # The default uses the compact grid. Opt this isolated instance into
+    # the original wide media renderer before testing its variants.
     session.start("--theme", "viaduct", "--mode", "ambient")
-    settings = tomllib.loads(session.settings.read_text())
-    calendar = settings["desktop_widgets"]["widget"]["viaduct_calendar"]
-    check(calendar["box_width"] == 260.0 and calendar["box_height"] == 298.0,
-          "Ambient seed did not use the compact calendar geometry")
 
     def scene():
         inspect()
-        png = sp.check_output(["grim", "-g", "190,115 650x246", "-"], timeout=5)
+        png = sp.check_output(["grim", "-g", "490,250 550x275", "-"], timeout=5)
         return Image.open(BytesIO(png)).convert("RGB")
 
     def changed(before):
@@ -43,6 +37,11 @@ def main():
 
     player = None
     try:
+        prefix = "desktop_widgets.widget.after_hours_scene_0."
+        for field, value in (("cx", "730"), ("cy", "390"), ("box_width", "680"),
+                             ("box_height", "250"), ("settings.grid_card", "false"),
+                             ("settings.background", "false")):
+            session.msg("config-set", prefix + field, value)
         if paper:
             session.msg("theme-mode-set", "light")
             session.msg("color-scheme-set", "custom", "Paper")

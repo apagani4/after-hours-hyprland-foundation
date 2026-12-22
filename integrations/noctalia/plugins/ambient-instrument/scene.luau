@@ -76,6 +76,27 @@ function update()
   local subtitle = media.artist(player)
   local progress, timeLabel = media.progress(player)
   local state = media.statusLabel(player)
+  if noctalia.getConfig("grid_card") == true then
+    local text = "on_surface"
+    desktopWidget.render(ui.column({ gap = 6, align = "stretch" }, {
+      ui.row({ gap = 10, align = "center" }, {
+        media.artwork(player, 42),
+        ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
+          ui.label({ text = title ~= "" and title or tr("untitled_track"),
+            fontSize = 14, fontWeight = "medium", color = text, maxLines = 1, maxWidth = 210 }),
+          ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant",
+            maxLines = 1, maxWidth = 210 }),
+        }),
+      }),
+      progress and ui.progress({ progress = progress, fill = "primary", track = "outline_variant",
+        radius = 2, height = 4 }) or ui.box({ height = 4 }),
+      ui.row({ gap = 8, align = "center", justify = "space_between" }, {
+        ui.label({ text = timeLabel, fontSize = 11, color = "on_surface_variant" }),
+        media.controls(player, "sm", "ghost", "outline") or ui.box({ width = 1 }),
+      }),
+    }))
+    return
+  end
   local artSize = compact and 74 or 156
   local artwork = media.artwork(player, artSize)
   local controls = media.controls(player, compact and "sm" or "md",

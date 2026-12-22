@@ -249,6 +249,7 @@ _sp.run = _review_run
         s.msg("config-set", "dock.icon_size", "49")
         launch("kitty", "A first launch from the clean profile")
         until(lambda: any(c["class"] == "kitty" for c in inspect()[1]), "Client missing from staged session")
+        previous_widget_order = tomllib.loads(s.settings.read_text())["desktop_widgets"]["widget_order"]
         capture(evidence / "01-staged-previous.png")
     finally:
         stop(s)
@@ -259,7 +260,7 @@ _sp.run = _review_run
         settings = tomllib.loads(s.settings.read_text())
         check(settings["dock"]["icon_size"] == 49, "Update lost dock size")
         check(settings["dock"]["pinned"] == ["kitty", "org.kde.dolphin"], "Update lost favorites")
-        check(settings["desktop_widgets"]["widget_order"] == ["viaduct_calendar"], "Update lost the widget list")
+        check(settings["desktop_widgets"]["widget_order"] == previous_widget_order, "Update lost the widget list")
         check_caller_environment()
         same_mode = bundled_manager(candidate, "restart-mode", "--mode", "everyday", fail=True)
         check("already active" in same_mode, "An unchanged mode was not rejected")

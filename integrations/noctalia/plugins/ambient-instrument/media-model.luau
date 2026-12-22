@@ -64,7 +64,7 @@ function media.command(player, action)
   if enabled then noctalia.runAsync({ "noctalia", "msg", "media", action }) end
 end
 
-function media.controls(player, size, transportVariant)
+function media.controls(player, size, transportVariant, playVariant)
   local playing = player.status == "Playing"
   local canPlay = playing and player.canPause == true or (not playing and player.canPlay == true)
   local function button(action, glyph, tooltip, canAct, variant)
@@ -75,7 +75,7 @@ function media.controls(player, size, transportVariant)
   return ui.row({ gap = 2, align = "center" }, {
     button("previous", "player-skip-back", noctalia.tr("media.previous"), player.canGoPrevious, transportVariant),
     button(playing and "pause" or "play", playing and "player-pause" or "player-play",
-      playing and noctalia.tr("media.pause") or noctalia.tr("media.play"), canPlay, "secondary"),
+      playing and noctalia.tr("media.pause") or noctalia.tr("media.play"), canPlay, playVariant or "secondary"),
     button("next", "player-skip-forward", noctalia.tr("media.next"), player.canGoNext, transportVariant),
   })
 end

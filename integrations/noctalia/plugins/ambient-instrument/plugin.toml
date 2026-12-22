@@ -58,6 +58,13 @@ entry = "scene.luau"
   description_key = "settings.background.description"
   default = true
 
+  [[desktop_widget.setting]]
+  key = "grid_card"
+  type = "bool"
+  label_key = "settings.grid_card.label"
+  description_key = "settings.grid_card.description"
+  default = false
+
 [[widget]]
 id = "theme_picker"
 entry = "theme_picker.luau"

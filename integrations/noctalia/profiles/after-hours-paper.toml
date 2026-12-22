@@ -156,35 +156,6 @@ show_instance_count = false
 launcher_position = "start"
 active_monitor_only = false
 
-[desktop_widgets]
-enabled = true
-schema_version = 2
-widget_order = ["paper_calendar"]
-
-[desktop_widgets.grid]
-visible = false
-cell_size = 16
-major_interval = 4
-
-[desktop_widgets.widget.paper_calendar]
-type = "calendar"
-cx = 300
-cy = 285
-box_width = 280
-box_height = 320
-rotation = 0
-
-[desktop_widgets.widget.paper_calendar.settings]
-show_events = false
-show_week_numbers = false
-show_events_location = false
-background = true
-background_color = "surface"
-background_opacity = 0.74
-background_radius = 14.0
-background_padding = 13.0
-font_family = "Fira Sans"
-
 [control_center]
 width = 680
 sidebar = "compact"

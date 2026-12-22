@@ -1,4 +1,6 @@
 {
+  "settings.grid_card.label": "Formato de rejilla",
+  "settings.grid_card.description": "Ajusta el reproductor a una columna compacta.",
   "settings.show_seconds.label": "Mostrar segundos",
   "settings.show_seconds.description": "Mantiene el reloj legible sin añadir movimiento de segundos de forma predeterminada.",
   "settings.show_media.label": "Mostrar multimedia activa",
