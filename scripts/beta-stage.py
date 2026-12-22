@@ -424,9 +424,24 @@ def backup(profile):
     home.mkdir(exist_ok=True)
     owned(home)
     dest = Path(tempfile.mkdtemp(prefix="release-", dir=home))
+    skipped = []
+
+    def ignore_special(directory, names):
+        ignored = []
+        for name in names:
+            path = Path(directory) / name
+            mode = path.lstat().st_mode
+            if stat.S_ISSOCK(mode) or stat.S_ISFIFO(mode) or stat.S_ISBLK(mode) or stat.S_ISCHR(mode):
+                ignored.append(name)
+                skipped.append(path.relative_to(profile).as_posix())
+        return ignored
+
     for folder in ("config", "state"):
         if (profile / folder).is_dir():
-            shutil.copytree(profile / folder, dest / folder, symlinks=True)
+            shutil.copytree(profile / folder, dest / folder, symlinks=True, ignore=ignore_special)
+    if skipped:
+        print(f"Backup skipped {len(skipped)} special entries:",
+              json.dumps(sorted(skipped)[:12]), "(first 12)" if len(skipped) > 12 else "")
     print("Saved profile copy in", dest)
 
 
