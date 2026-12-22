@@ -126,6 +126,14 @@ class Input:
         check(isinstance(keycode, int) and 0 < keycode < 256, "Expected evdev keycode")
         self.send(keycode)
 
+    def keys(self, *actions):
+        """Send a bounded virtual keyboard sequence to the verified child compositor."""
+        self.point = None
+        check(1 <= len(actions) <= 22 and all(
+            isinstance(action, str) and len(action) > 1 and action[0] in "duw"
+            and action[1:].isdigit() for action in actions), "Invalid nested key sequence")
+        self.send("keys", *actions)
+
     def move(self, x, y, output="Review-A"):
         self.point = None
         self.pointer_geometry = None

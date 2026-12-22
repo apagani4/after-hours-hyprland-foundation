@@ -137,6 +137,26 @@ function model.activeWorkspaces(view)
   return result
 end
 
+-- Hyprland uses focusHistoryID 0 for the most recently focused client. Keep
+-- the quick switcher deterministic if multiple clients share or omit a rank.
+function model.recentWindows(view)
+  local result = {}
+  for _, workspace in ipairs(view and view.workspaces or {}) do
+    if not workspace.special then
+      for _, window in ipairs(workspace.windows) do
+        table.insert(result, { window = window, workspace = workspace })
+      end
+    end
+  end
+  table.sort(result, function(a, b)
+    local aRank = tonumber(a.window.focusHistoryID) or math.huge
+    local bRank = tonumber(b.window.focusHistoryID) or math.huge
+    if aRank ~= bRank then return aRank < bRank end
+    return tostring(a.window.address) < tostring(b.window.address)
+  end)
+  return result
+end
+
 function model.firstFreeWorkspaceId(view)
   local used, highest = {}, 0
   for _, workspace in ipairs(view and view.workspaces or {}) do

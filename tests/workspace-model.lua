@@ -28,6 +28,22 @@ local visible = model.activeWorkspaces(snapshot)
 assert(#visible == 2 and visible[1].key == "4" and visible[2].key == "2")
 assert(model.firstFreeWorkspaceId(snapshot) == 1)
 
+-- Hyprland's focusHistoryID 0 is newest. Ties and missing ranks stay stable
+-- by address so the quick switcher never depends on Lua table iteration order.
+local recentA = { address = "0x0010", pid = 131, mapped = true, initialClass = "RecentA",
+  class = "RecentA", focusHistoryID = 1, workspace = { id = 2 }, title = "Recently focused A" }
+local recentB = { address = "0x0020", pid = 132, mapped = true, initialClass = "RecentB",
+  class = "RecentB", focusHistoryID = 0, workspace = { id = 4 }, title = "Newest window" }
+local recentC = { address = "0x0005", pid = 133, mapped = true, initialClass = "RecentC",
+  class = "RecentC", focusHistoryID = 1, workspace = { id = 4 }, title = "Recently focused C" }
+local recentView = model.snapshot({ right, left }, {
+  { id = 2, name = "2", monitor = right.name }, { id = 4, name = "4", monitor = left.name },
+}, { recentA, recentB, recentC }, recentB)
+local recent = model.recentWindows(recentView)
+assert(#recent == 3 and recent[1].window.address == "0x0020"
+  and recent[2].window.address == "0x0005" and recent[3].window.address == "0x0010")
+assert(recent[1].workspace.key == "4" and recent[2].workspace.key == "4")
+
 -- A fullscreen XWayland client with an empty initialClass still has a useful
 -- compositor class and remains eligible for the regular workspace overview.
 local xclient = { address = "0xbbbb", pid = 125, mapped = true, initialClass = "", class = "SyntheticX11",

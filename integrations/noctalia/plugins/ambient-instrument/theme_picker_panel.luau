@@ -124,11 +124,12 @@ local selectedLayout = ""
 local selectedDockSize = nil
 local selectedOverviewLayout = ""
 local overviewSettingPath = 'plugin_settings."after-hours/ambient-instrument".overview_layout'
-local overviewLayoutValues = { lanes = true, focus_strip = true, storyboard = true }
+local overviewLayoutValues = { quick_switcher = true, desktop_strip = true,
+  lanes = true, focus_strip = true, storyboard = true }
 
 local function appliedOverviewLayout()
-  local value = noctalia.getConfig("overview_layout") or "lanes"
-  return overviewLayoutValues[value] and value or "lanes"
+  local value = noctalia.getConfig("overview_layout") or "quick_switcher"
+  return overviewLayoutValues[value] and value or "quick_switcher"
 end
 
 local function asset(name)
@@ -855,18 +856,19 @@ function render()
           }),
         }))
         local overviewValue = selectedOverviewLayout ~= "" and selectedOverviewLayout or appliedOverviewLayout()
-        local overviewOptions = { tr("overview_layout_lanes"), tr("overview_layout_focus_strip"),
-          tr("overview_layout_storyboard") }
-        local overviewIndex = overviewValue == "focus_strip" and 1 or overviewValue == "storyboard" and 2 or 0
+        local overviewDisplayValue = (overviewValue == "lanes" or overviewValue == "focus_strip"
+          or overviewValue == "storyboard") and "desktop_strip" or overviewValue
+        local overviewOptions = { tr("overview_layout_quick"), tr("overview_layout_desktops") }
+        local overviewIndex = overviewDisplayValue == "desktop_strip" and 1 or 0
         table.insert(options, ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
           border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
-          ui.label({ text = tr("overview_layout") .. " · " ..
+          ui.label({ text = tr("overview_layout_short") .. " · " ..
             (selectedOverviewLayout ~= "" and tr("draft") or tr("applied")), fontSize = 12,
             color = "on_surface_variant", maxLines = 1 }),
           ui.select({ key = "studio-overview-layout", options = overviewOptions,
             selectedIndex = overviewIndex, controlSize = "sm", enabled = not applying,
             onChange = function(position)
-              local values = { "lanes", "focus_strip", "storyboard" }
+              local values = { "quick_switcher", "desktop_strip" }
               local nextValue = values[tonumber(position or 0) + 1]
               if nextValue then
                 selectedOverviewLayout = nextValue ~= appliedOverviewLayout() and nextValue or ""

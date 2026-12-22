@@ -7,6 +7,12 @@ enable_xwayland=0
 negative_super_tab=0
 owner_super_tab_bridge=0
 wayland_debug=0
+review_lang=C.UTF-8
+case "${AH_REVIEW_LANG:-}" in
+    ""|C.UTF-8) ;;
+    es_ES.UTF-8|es_ES.utf8) review_lang="$AH_REVIEW_LANG" ;;
+    *) echo 'AH_REVIEW_LANG must be C.UTF-8 or an installed es_ES UTF-8 locale.' >&2; exit 2 ;;
+esac
 while [[ "${1:-}" == --xwayland || "${1:-}" == --negative-super-tab ||
         "${1:-}" == --owner-super-tab-bridge || "${1:-}" == --wayland-debug ]]; do
     case "$1" in
@@ -32,7 +38,7 @@ mkdir "$review"/{config,state,data,cache}
 printf 'Nested review logs: %s\n' "$review"
 # D-Bus activation also inherits the isolated environment. In particular do
 # not inherit a session bus, DISPLAY, WAYLAND_SOCKET, PipeWire, or a HIS.
-exec env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+exec env -i PATH="$PATH" HOME="$HOME" LANG="$review_lang" \
     XDG_RUNTIME_DIR="$review" XDG_CONFIG_HOME="$review/config" \
     XDG_STATE_HOME="$review/state" XDG_DATA_HOME="$review/data" \
     XDG_CACHE_HOME="$review/cache" XDG_DATA_DIRS=/usr/local/share:/usr/share \

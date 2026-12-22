@@ -1,6 +1,6 @@
 id = "after-hours/ambient-instrument"
 name = "After Hours Ambient Instrument"
-version = "0.11.0"
+version = "0.12.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -13,11 +13,10 @@ key = "overview_layout"
 type = "select"
 label_key = "settings.overview_layout.label"
 description_key = "settings.overview_layout.description"
-default = "lanes"
+default = "quick_switcher"
 options = [
-  { value = "lanes", label_key = "settings.overview_layout.lanes" },
-  { value = "focus_strip", label_key = "settings.overview_layout.focus_strip" },
-  { value = "storyboard", label_key = "settings.overview_layout.storyboard" },
+  { value = "quick_switcher", label_key = "settings.overview_layout.quick_switcher" },
+  { value = "desktop_strip", label_key = "settings.overview_layout.desktop_strip" },
 ]
 
 [[desktop_widget]]
@@ -79,13 +78,14 @@ entry = "overview.luau"
 id = "spatial_overview"
 entry = "spatial_overview.luau"
 width = 920
-height = 580
+height = "content"
+max_height = 580
 placement = "floating"
 position = "center"
 open_near_click = false
 dismiss_on_outside_click = true
 keyboard_focus = "exclusive"
-capture_keys = ["up", "down", "left", "right", "Return", "Escape",
+capture_keys = ["up", "down", "left", "right", "Tab", "Shift+ISO_Left_Tab", "Return", "Escape",
   "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
 [[panel]]
