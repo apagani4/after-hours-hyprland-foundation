@@ -36,7 +36,7 @@ local function render(player, progress, duration)
   }
   local transport = media.controls(player, "md")
   local details = {
-    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 620, "bold", 2),
+    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 525, "bold", 2),
       ui.spacer({ flexGrow = 1 }), close() }),
     label(subtitle, 14, "on_surface_variant", 620),
   }

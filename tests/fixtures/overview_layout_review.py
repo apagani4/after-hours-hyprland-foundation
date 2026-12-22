@@ -257,8 +257,8 @@ def main():
             workspace_targets = [client for client in inspect()[1]
                                  if client["workspace"]["id"] == base]
             check(workspace_targets, "No window remained in the first desktop-strip workspace")
-            desktop_target = workspace_targets[0]
-            x, y = panel_point("Review-A", 55, 220)
+            desktop_target = next(c for c in workspace_targets if c["title"].endswith("ventana 01"))
+            x, y = 290, 345  # First row in the verified 1366×768 capture.
             pointer.move(x, y)
             pointer.click(client=desktop_target)
             until(lambda: not session.status().get("panelOpen")
@@ -291,13 +291,12 @@ def main():
             # The first window card on Review-A drops onto the first workspace
             # card on Review-B; the nested helper rechecks peer and pixels.
             left_client = next(client for client in inspect()[1]
-                               if client["monitor"] == displays[0]["id"])
-            before_workspace = left_client["workspace"]["id"]
-            start = panel_point("Review-A", 55, 220)
-            end = panel_point("Review-A", 535, 220)
+                               if client["monitor"] == left["id"] and client["workspace"]["id"] == left_base)
+            start = (570, 550)
+            end = (1050, 550)
             pointer.drag_region("left", start[0], start[1], end[0], end[1], output="Review-A")
             until(lambda: next(client for client in inspect()[1]
-                               if client["address"] == left_client["address"])["workspace"]["id"] != before_workspace,
+                               if client["address"] == left_client["address"])["workspace"]["id"] == right_base,
                   "Desktop strip did not move the synthetic window across outputs")
             pointer.keys("d1", "u1")
             until(lambda: not session.status().get("panelOpen"), "Escape did not close desktop view")

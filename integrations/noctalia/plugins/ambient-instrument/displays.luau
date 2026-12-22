@@ -108,8 +108,8 @@ local function map(names)
     local children = {}
     if w >= 60 and h >= 30 then
       local monitor = m.monitor
-      local details = string.format("%d×%d · %gHz · %g×", monitor.width, monitor.height,
-        monitor.refreshRate, monitor.scale)
+      local details = string.format("%d×%d", monitor.width, monitor.height)
+      local frequency = string.format("%g Hz", monitor.refreshRate)
       local orientation = tonumber(monitor.transform) or 0
       local angle = ({ [0] = "0°", [1] = "90°", [2] = "180°", [3] = "270°",
         [4] = "0°", [5] = "90°", [6] = "180°", [7] = "270°" })[orientation] or "0°"
@@ -119,7 +119,9 @@ local function map(names)
         ui.label({ text = details, fontSize = 9, maxLines = 1, maxWidth = w - 10,
           color = picked and "on_primary_container" or "on_surface_variant" }),
       }
-      if orientation ~= 0 then
+      table.insert(labels, ui.label({ text = frequency, fontSize = 9, maxLines = 1,
+        maxWidth = w - 10, color = picked and "on_primary_container" or "on_surface_variant" }))
+      if orientation ~= 0 and h >= 58 then
         local orientationText = orientation >= 4 and tr("reflected") or tr("rotation")
         table.insert(labels, ui.label({ text = orientationText .. " " .. angle, fontSize = 9,
           maxLines = 1, maxWidth = w - 10, color = picked and "on_primary_container" or "on_surface_variant" }))

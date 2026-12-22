@@ -308,23 +308,28 @@ local function outputGroups()
   return groups
 end
 
-local function windowTile(window, workspace, width, height, selected)
+local function windowTile(window, workspace, width, height, selected, shortcut)
   local windowIdentity = model.token(window)
+  local contents = {
+    iconFor(window, math.min(24, math.max(16, height - 8))),
+    ui.column({ flexGrow = 1, gap = 2, align = "start" }, {
+      label(title(window), shortcut and 11 or 13, {
+        maxWidth = math.max(32, width - (shortcut and 62 or 38)), maxLines = 2 }),
+      label(workspace.key .. (workspace.monitor and (" · " .. workspace.monitor.name) or ""), 10, {
+        color = "on_surface", maxWidth = math.max(32, width - (shortcut and 62 or 38)), maxLines = 1 }),
+    }),
+  }
+  if shortcut then
+    table.insert(contents, 1, label(shortcut, 11, { width = 17, fontWeight = "bold",
+      color = "on_surface" }))
+  end
   return ui.dragSource({ key = "overview-window:" .. windowIdentity, dragType = "overview-window",
     payload = windowIdentity, previewAncestor = 0, width = width, height = height,
     enabled = not state.actionPending, tooltip = title(window),
     onClick = function() act("focus", window) end,
   }, { ui.row({ gap = 5, width = width, height = height, paddingH = 5, align = "center",
       fill = selected and "secondary_container" or "surface_container_high",
-      radius = 5, clip = true }, {
-      iconFor(window, math.min(24, math.max(16, height - 8))),
-      ui.column({ flexGrow = 1, gap = 1, align = "start" }, {
-        ui.label({ text = title(window), fontSize = width < 150 and 9 or 10,
-          maxWidth = math.max(40, width - 38), maxLines = 2 }),
-        ui.label({ text = workspace.key .. (workspace.monitor and (" · " .. workspace.monitor.name) or ""),
-          fontSize = 8, color = "on_surface_variant", maxWidth = math.max(35, width - 38), maxLines = 1 }),
-      }),
-    }) })
+      radius = 5, clip = true }, contents) })
 end
 
 local function recentWindows()
@@ -386,7 +391,7 @@ local function quickSwitcherView(width)
     for index = first, math.min(visible, first + columns - 1) do
       local item = recent[index]
       table.insert(cells, windowTile(item.window, item.workspace, tileWidth, tileHeight,
-        index == state.quickIndex))
+        index == state.quickIndex, index <= 10 and tostring(index % 10) or nil))
     end
     table.insert(rows, ui.row({ gap = 6, align = "center" }, cells))
   end
@@ -403,10 +408,7 @@ local function desktopWorkspace(workspace, width, height)
   local rowsVisible = math.max(1, math.min(2, math.floor((height - 37) / 28)))
   local limit = math.min(#windows, columns * rowsVisible)
   local rows = {}
-  if #windows == 0 then
-    table.insert(rows, ui.label({ text = tr("empty_workspace"), fontSize = 10,
-      color = "on_surface_variant", maxLines = 1 }))
-  else
+  if #windows > 0 then
     local rowCount = math.ceil(limit / columns)
     local tileHeight = math.max(24, math.floor((height - 37) / rowCount))
     local tileWidth = math.floor((width - 18 - (columns - 1) * 4) / columns)
@@ -433,9 +435,9 @@ local function desktopWorkspace(workspace, width, height)
     onClick = function() act("workspace", nil, workspace) end,
   }, {
     ui.row({ gap = 5, align = "center" }, {
-      ui.label({ text = workspaceName(workspace), fontSize = 11, fontWeight = "bold",
+      ui.label({ text = workspaceName(workspace), fontSize = 13, fontWeight = "bold",
         flexGrow = 1, maxWidth = width - 47, maxLines = 1 }),
-      ui.label({ text = tostring(#windows), fontSize = 9, color = "on_surface_variant" }),
+      ui.label({ text = tostring(#windows), fontSize = 12, color = "on_surface_variant" }),
     }),
     ui.column({ gap = 3, align = "stretch" }, rows),
   })
@@ -447,27 +449,35 @@ end
 
 local function desktopStrip(groups, width)
   local columns = {}
-  local groupGap = 9
+  local groupGap = 18
   local groupWidth = math.floor((width - groupGap * math.max(0, #groups - 1)) / math.max(1, #groups))
   for _, group in ipairs(groups) do
-    local workspaces = group.workspaces
-    local workspaceColumns = math.min(4, math.max(1, math.floor((groupWidth + 8) / 176)))
+    local workspaces, empty = {}, {}
+    for _, workspace in ipairs(group.workspaces) do
+      table.insert(#workspace.windows == 0 and empty or workspaces, workspace)
+    end
+    local contentWidth = groupWidth - 20
+    local workspaceColumns = math.min(4, math.max(1, math.floor((contentWidth + 8) / 176)))
     local rowCount = math.max(1, math.ceil(#workspaces / workspaceColumns))
-    local cardHeight = rowCount <= 2 and 142 or 104
+    local cardHeight = rowCount <= 2 and 112 or 88
     local cards = {}
     for first = 1, #workspaces, workspaceColumns do
       local row = {}
       for index = first, math.min(#workspaces, first + workspaceColumns - 1) do
-        local cardWidth = math.floor((groupWidth - (workspaceColumns - 1) * 6) / workspaceColumns)
+        local cardWidth = math.floor((contentWidth - (workspaceColumns - 1) * 6) / workspaceColumns)
         table.insert(row, desktopWorkspace(workspaces[index], cardWidth, cardHeight))
       end
       table.insert(cards, ui.row({ gap = 6, align = "start" }, row))
     end
-    table.insert(columns, ui.column({ width = groupWidth, gap = 5, align = "stretch" }, {
+    for _, workspace in ipairs(empty) do
+      table.insert(cards, desktopWorkspace(workspace, math.min(contentWidth, 172), 36))
+    end
+    table.insert(columns, ui.column({ width = groupWidth, gap = 8, padding = 10,
+      fill = "surface_container_low", radius = 8, align = "stretch" }, {
       ui.row({ gap = 5, align = "center" }, {
         ui.label({ text = group.monitor and group.monitor.name or tr("other_workspaces"),
-          flexGrow = 1, fontSize = 11, fontWeight = "bold", maxLines = 1 }),
-        ui.button({ text = "+", width = 30, controlSize = "sm", variant = "ghost",
+          flexGrow = 1, fontSize = 15, fontWeight = "bold", maxLines = 1 }),
+        ui.button({ text = "+", width = 34, fontSize = 17, controlSize = "sm", variant = "outline",
           tooltip = tr("new_workspace"), enabled = group.monitor ~= nil and not state.actionPending,
           onClick = function() act("new_workspace", nil, { monitor = group.monitor,
             newId = model.firstFreeWorkspaceId(state.view) }) end }),
@@ -536,8 +546,8 @@ function render()
     table.insert(children, label(state.pending and tr("loading") or tr("none_available"), 14))
   else
     if layout == "quick_switcher" then table.insert(children, quickSearch()) end
-    local view = layout == "quick_switcher" and quickSwitcherView(width - 32)
-      or desktopStrip(groups, width - 32)
+    local view = layout == "quick_switcher" and quickSwitcherView(width - 56)
+      or desktopStrip(groups, width - 56)
     table.insert(children, view)
     local selected, selectedWorkspace
     if layout == "quick_switcher" then
@@ -551,8 +561,8 @@ function render()
     local actions = selectedActions(selected, selectedWorkspace)
     if actions then table.insert(children, actions) end
     table.insert(children, ui.label({ text = tr(layout == "quick_switcher"
-        and "keyboard_hint_quick" or "keyboard_hint_desktop"), fontSize = 11,
-      color = "on_surface", maxLines = 1, paddingH = 8, paddingV = 5,
+        and "keyboard_hint_quick" or "keyboard_hint_desktop"), fontSize = 13,
+      color = "on_surface", maxLines = 2, paddingH = 8, paddingV = 5,
       fill = "surface_container_high", radius = 5 }))
   end
   panel.render(ui.column({ gap = 9, padding = 14, align = "stretch", flexGrow = 1 }, children))

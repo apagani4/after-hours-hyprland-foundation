@@ -78,12 +78,22 @@ function update()
   local state = media.statusLabel(player)
   local artSize = compact and 74 or 156
   local artwork = media.artwork(player, artSize)
-  local controls = media.controls(player, compact and "sm" or "md")
+  local controls = media.controls(player, compact and "sm" or "md",
+    not compact and not background and "secondary" or nil)
   local function line(width)
     if not progress then return ui.box({ height = 4 }) end
     return ui.progress({ progress = progress, fill = "primary", track = "outline_variant/0.55",
       radius = 3, width = width, height = 4 })
   end
+
+  local function metadata(width, gap)
+    return { gap = gap, align = "start", minWidth = width, flexGrow = 1,
+      padding = background and 0 or 10, radius = 10,
+      fill = not background and "#14151bbd" or nil }
+  end
+  local ink = background and "on_surface" or "#ffffff"
+  local secondaryInk = background and "on_surface_variant" or "#f2edf1"
+  local accentInk = background and "primary" or "#f8dfbf"
 
   if compact then
     -- Compact is a single horizontal instrument: the cover is the only
@@ -97,14 +107,14 @@ function update()
     end
     desktopWidget.render(ui.row(props, {
       artwork,
-      ui.column({ gap = 4, align = "start", flexGrow = 1, minWidth = 300 }, {
+      ui.column(metadata(300, 4), {
         ui.row({ gap = 7, align = "center", justify = "space_between" }, {
-          ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
-          ui.label({ text = timeLabel, fontSize = 10, color = "on_surface_variant" }),
+          ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = accentInk }),
+          ui.label({ text = timeLabel, fontSize = 10, color = secondaryInk }),
         }),
         ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 15,
-          fontWeight = "bold", color = "on_surface", maxWidth = 300, maxLines = 2 }),
-        ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 300, maxLines = 1 }),
+          fontWeight = "bold", color = ink, maxWidth = 300, maxLines = 2 }),
+        ui.label({ text = subtitle, fontSize = 12, color = secondaryInk, maxWidth = 300, maxLines = 1 }),
         line(300),
       }),
       controls or ui.box({ width = 1 }),
@@ -122,25 +132,18 @@ function update()
     props.border = "primary/0.34"
     props.borderWidth = 1
   end
-  local detailsProps = { gap = 9, align = "start", flexGrow = 1, minWidth = 500 }
-  if not background then
-    -- Keep the cover open to the desktop, but give editorial text a quiet
-    -- reading plane instead of placing it directly over busy artwork.
-    detailsProps.padding = 12
-    detailsProps.fill = "surface/0.28"
-    detailsProps.radius = 18
-  end
+  local detailsProps = metadata(500, 9)
   desktopWidget.render(ui.row(props, {
     artwork,
     ui.column(detailsProps, {
-      ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),
+      ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = accentInk }),
       ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 24,
-        fontWeight = "bold", color = "on_surface", maxWidth = 500, maxLines = 2 }),
-      ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 500, maxLines = 1 }),
-      ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 500, maxLines = 1, visible = album ~= "" }),
+        fontWeight = "bold", color = ink, maxWidth = 500, maxLines = 2 }),
+      ui.label({ text = subtitle, fontSize = 14, color = secondaryInk, maxWidth = 500, maxLines = 1 }),
+      ui.label({ text = album, fontSize = 12, color = accentInk, maxWidth = 500, maxLines = 1, visible = album ~= "" }),
       line(500),
       ui.row({ gap = 10, align = "center", justify = "space_between", width = 500 }, {
-        ui.label({ text = timeLabel, fontSize = 12, color = "on_surface_variant" }),
+        ui.label({ text = timeLabel, fontSize = 12, color = secondaryInk }),
         controls or ui.box({ width = 1 }),
       }),
     }),

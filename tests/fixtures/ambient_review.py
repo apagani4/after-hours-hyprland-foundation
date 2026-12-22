@@ -15,7 +15,9 @@ from spatial_review import until
 
 
 def main():
-    release, evidence = sys.argv[1:]
+    release, evidence, *options = sys.argv[1:]
+    paper = options == ["paper"]
+    check(not options or paper, "Unexpected appearance")
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((1366, 768, 1, 0, 0, 0))
@@ -41,6 +43,11 @@ def main():
 
     player = None
     try:
+        if paper:
+            session.msg("theme-mode-set", "light")
+            session.msg("color-scheme-set", "custom", "Paper")
+            session.msg("wallpaper-set", "Review-A", str(session.repo /
+                        "assets/backgrounds/noctalia-creative/paper-left.svg"))
         # A transparent layer can stay mapped even when the widget is hidden.
         # Compare the output, not the mere existence of that layer.
         time.sleep(1.0)
