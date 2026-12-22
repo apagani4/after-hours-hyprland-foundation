@@ -311,7 +311,7 @@ def main():
             pointer.move(740, 278)
             pointer.click()
             time.sleep(.3)
-            pointer.move(541, 447)
+            pointer.move(747, 366)
             pointer.click()
             time.sleep(.3)
             pointer.key(108)  # Down selects Desktop view from Window switcher.

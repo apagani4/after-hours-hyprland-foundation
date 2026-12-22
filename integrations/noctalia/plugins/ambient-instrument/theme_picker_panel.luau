@@ -821,6 +821,7 @@ function render()
   local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
   local tabs = {}
   local options = {}
+  local switcherControl
   for _, item in ipairs(sections) do
     local current = applied[item.id]
     local picked = draft[item.id]
@@ -860,7 +861,7 @@ function render()
           or overviewValue == "storyboard") and "desktop_strip" or overviewValue
         local overviewOptions = { tr("overview_layout_quick"), tr("overview_layout_desktops") }
         local overviewIndex = overviewDisplayValue == "desktop_strip" and 1 or 0
-        table.insert(options, ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
+        switcherControl = ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
           border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
           ui.label({ text = tr("overview_layout_short") .. " · " ..
             (selectedOverviewLayout ~= "" and tr("draft") or tr("applied")), fontSize = 12,
@@ -876,7 +877,7 @@ function render()
                 render()
               end
             end }),
-        }))
+        })
       end
       for _, choice in ipairs(item.items) do
         table.insert(options, choiceTile(item, choice, current, picked))
@@ -932,6 +933,7 @@ function render()
   end
   if section == "layout" then
     table.insert(preview, label(tr("layout_only"), 13, "on_surface_variant", 250))
+    table.insert(preview, 1, switcherControl)
   end
   local summary = {
     ui.row({ gap = 8, align = "center" }, {
