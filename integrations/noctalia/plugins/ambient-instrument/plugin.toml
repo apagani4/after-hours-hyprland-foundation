@@ -105,8 +105,8 @@ capture_keys = ["up", "down", "left", "right", "Tab", "Shift+ISO_Left_Tab", "Ret
 [[panel]]
 id = "theme_picker_panel"
 entry = "theme_picker_panel.luau"
-width = 516
-height = 520
+width = 738
+height = 550
 placement = "floating"
 position = "center"
 open_near_click = false

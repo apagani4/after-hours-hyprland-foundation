@@ -23,6 +23,7 @@ panel = {
     controls = {}
     local function collect(node)
       if node.props.text and node.props.onClick then controls[node.props.text] = node.props end
+      if node.props.key and node.props.onChange then controls[node.props.key] = node.props end
       for _, child in ipairs(node.children) do collect(child) end
     end
     collect(root)
@@ -30,6 +31,7 @@ panel = {
   close = function() end,
 }
 noctalia = {
+  tr = function(key) return key:gsub("^studio%.", "") end,
   getConfig = function() return "/fixture" end,
   getSetting = function(key) return settings[key] end,
   outputs = function() return { { name = "TEST", x = 0 } } end,
@@ -75,39 +77,39 @@ dofile(assert(arg[1], "pass the STUDIO plugin path"))
 onOpen()
 local function click(name)
   local control = assert(controls[name], name)
-  assert(control.enabled, name .. " is disabled")
+  assert(control.enabled ~= false, name .. " is disabled")
   local action = control.onClick
   if type(action) == "string" then action = _G[action] end
   action()
 end
 
-click("Viaduct")
+controls["studio-palette"].onChange(1)
 assert(#calls == 0)
-click("Discard")
-assert(#calls == 0 and not controls["Apply changes"].enabled)
-click("Viaduct")
+click("discard")
+assert(#calls == 0 and not controls["apply"].enabled)
+controls["studio-palette"].onChange(1)
 rejectedAction = "color-scheme-set"
-click("Apply changes")
+click("apply")
 assert(table.concat(calls, ",") == "theme-mode-set,color-scheme-set,theme-mode-set")
 assert(settings["theme.mode"] == "light" and settings["theme.custom_palette"] == "Paper")
-assert(controls["Viaduct · Pending"].enabled)
+assert(controls["studio-palette"].selectedIndex == 1 and controls.apply.enabled)
 calls = {}
-click("Apply changes")
+click("apply")
 assert(settings["theme.mode"] == "dark" and settings["theme.custom_palette"] == "Viaduct")
 assert(appliedWallpaper == "/fixture/paper-left.svg")
 assert(settings["dock.pinned"] == "favorite fixture" and settings["desktop_widgets.widget.fixture.cx"] == 120)
 appliedWallpaper = "/fixture/personal-new.png"
 onOpen()
-click("Undo last")
+click("undo_last")
 assert(settings["theme.mode"] == "light" and settings["theme.custom_palette"] == "Paper")
 assert(appliedWallpaper == "/fixture/personal-new.png")
 
-click("Viaduct")
-click("Apply changes")
+controls["studio-palette"].onChange(1)
+click("apply")
 settings["theme.custom_palette"] = "Tidal"
 onConfigChanged()
 calls = {}
-click("Undo last")
+click("undo_last")
 assert(#calls == 0 and settings["theme.custom_palette"] == "Tidal")
 
 -- Restart after step one, preserving an unrelated edit made afterwards.
@@ -120,9 +122,9 @@ files["/state/studio-transaction.json"] = {
   },
 }
 onOpen()
-assert(not controls["Apply changes"].enabled)
-click("Try recovery")
+assert(not controls["apply"].enabled)
+click("try_recovery")
 assert(settings["theme.mode"] == "light" and settings["theme.custom_palette"] == "Tidal")
-click("Keep current")
+click("keep_current")
 assert(files["/state/studio-transaction.json"].count == 0)
 print("Studio scope, partial failure, discard, persisted undo and interrupted recovery passed")

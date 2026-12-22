@@ -29,14 +29,19 @@ def main():
         s.msg("config-set", "dock.pinned", '["kitty", "org.kde.dolphin", "firefox"]')
         initial = tomllib.loads(s.settings.read_text())
         s.panel("theme_picker_panel")
-        click(484, 422)
-        click(574, 275)
-        click(505, 383)
-        click(686, 275)
-        click(503, 383)
-        click(787, 275)
+        def select(x, y, steps):
+            click(x, y)
+            for _ in range(steps):
+                keys.key(108)
+            keys.key(28)
+            time.sleep(.2)
+
+        select(925, 277, 2)  # Viaduct → Paper
+        select(925, 336, 1)  # Viaduct → Observatory
+        click(404, 272)
+        select(925, 287, 2)  # Native custom layout → Left dock
         capture(evidence / "01-review-draft.png")
-        click(852, 600)
+        click(958, 614)
 
         def applied():
             settings = tomllib.loads(s.settings.read_text())

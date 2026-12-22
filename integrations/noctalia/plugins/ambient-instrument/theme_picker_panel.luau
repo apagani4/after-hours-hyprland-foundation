@@ -4,8 +4,8 @@
 -- three decisions independent: palette, wallpaper and visual arrangement.
 -- Palette and wallpaper use Noctalia's persisted appearance actions. Layout
 -- uses the native config-set path for a small allowlisted set of bar and dock
--- fields. Favorites, widget placement, plugin settings and user-created
--- widgets are never written here.
+-- fields and the switcher preference. Favorites and widget placement remain
+-- owned by native Settings.
 
 local root = noctalia.getConfig("asset_root") or ""
 local function tr(key) return noctalia.tr("studio." .. key) end
@@ -22,27 +22,27 @@ local journalPath = journalDirectory and journalDirectory .. "/studio-transactio
 local palettes = {
   {
     id = "viaduct", label = "Viaduct", name = "Viaduct",
-    mode = "dark", swatches = { "#182A2B", "#9BBFB6", "#E8B782" },
+    mode = "dark",
   },
   {
     id = "observatory", label = "Observatory", name = "Observatory",
-    mode = "dark", swatches = { "#111A32", "#314B73", "#D7B56D" },
+    mode = "dark",
   },
   {
     id = "paper", label = "Paper", name = "Paper",
-    mode = "light", swatches = { "#F6F0E7", "#8E6758", "#284B63" },
+    mode = "light",
   },
   {
     id = "atelier", label = "Atelier", name = "Atelier",
-    mode = "dark", swatches = { "#17151E", "#C47E5A", "#E6C07B" },
+    mode = "dark",
   },
   {
     id = "tidal", label = "Tidal", name = "Tidal",
-    mode = "dark", swatches = { "#101A27", "#3C7A8F", "#B6D7D1" },
+    mode = "dark",
   },
   {
     id = "dusk", label = tr("dusk"), name = "Dusk",
-    mode = "dark", swatches = { "#1F152A", "#F4B860", "#D95B96" },
+    mode = "dark",
   },
 }
 
@@ -543,13 +543,8 @@ local function refreshState()
   -- uses stable lowercase ids for cards and operations.
 end
 
-local section = "palette"
-
-local sections = {
-  { id = "palette", label = tr("colors"), items = palettes },
-  { id = "wallpaper", label = tr("wallpaper"), items = wallpapers },
-  { id = "layout", label = tr("bar_dock"), items = layouts },
-}
+local section = "appearance"
+local sections = { "appearance", "bar_dock", "widgets", "behavior", "system" }
 
 local function appliedPalette()
   if activeSource ~= "custom" then return nil end
@@ -675,297 +670,159 @@ local function diagram(layout, swatches)
   return ui.column({ width = 250, height = 104, padding = 8, gap = 4, align = "center", fill = swatches[1], radius = 6 }, children)
 end
 
-local function swatchStrip(swatches)
-  local cells = {}
-  for _, color in ipairs(swatches) do
-    table.insert(cells, ui.box({ width = 42, height = 42, fill = color,
-      border = "outline_variant", borderWidth = 1, radius = 5 }))
-  end
-  return ui.row({ gap = 6, align = "center" }, cells)
-end
-
-local function tileSwatches(swatches)
-  local cells = {}
-  for _, color in ipairs(swatches) do
-    table.insert(cells, ui.box({ width = 9, height = 9, fill = color,
-      border = "outline_variant/0.55", borderWidth = 1, radius = 5 }))
-  end
-  return ui.row({ gap = 3, align = "center" }, cells)
-end
-
 local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
     or selectedDockSize ~= nil or selectedOverviewLayout ~= ""
 end
 
-local function stateChip(item, current, picked)
-  local pending = picked ~= ""
-  local id = pending and picked or current
-  local choice = id and findById(item.items, id)
-  local value = choice and choice.label or tr("custom")
-  local state = pending and tr("draft") or tr("applied")
-  local heading = tr("summary_" .. item.id)
-  local accent = pending and "primary" or "on_surface_variant"
-  return ui.column({
-    width = 151, height = 43, padding = 7, gap = 2, align = "start",
-    fill = pending and "primary/0.16" or "surface_container/0.46",
-    border = pending and "primary" or "outline_variant/0.38",
-    borderWidth = pending and 2 or 0, radius = 9,
-  }, {
-    ui.row({ gap = 5, align = "center" }, {
-      ui.box({ width = 6, height = 6, radius = 3, fill = accent }),
-      ui.label({ text = heading .. " · " .. state, fontSize = 10,
-        color = pending and "primary" or "on_surface_variant", maxWidth = 130, maxLines = 1 }),
-    }),
-    ui.label({ text = value, fontSize = 12, color = pending and "primary" or "on_surface",
-      maxWidth = 135, maxLines = 1 }),
-  })
-end
-
-local function choose(item, choice, current)
-  local value = choice.id ~= current and choice.id or ""
-  if item.id == "palette" then selectedPalette = value end
-  if item.id == "wallpaper" then selectedWallpaper = value end
-  if item.id == "layout" then selectedLayout = value end
-  statusText = ""
-  render()
-end
-
-local function layoutMark(layout, swatches)
-  local vertical = layout.dock.position == "left" or layout.dock.position == "right"
-  local dock = ui.box({
-    width = vertical and 7 or 52, height = vertical and 34 or 6,
-    radius = 2, fill = swatches[2],
-  })
-  local content = ui.column({ width = 52, height = 34, gap = 3, align = "center" }, {
-    ui.box({ width = 46, height = 5, radius = 2, fill = swatches[3] }),
-    ui.row({ gap = 3, align = "center" }, {
-      ui.box({ width = 20, height = 22, radius = 2, fill = swatches[2] .. "88" }),
-      ui.box({ width = 24, height = 22, radius = 2, fill = swatches[2] .. "55" }),
-    }),
-  })
-  if vertical then
-    return ui.row({ width = 68, height = 44, gap = 5, align = "center", justify = "center" }, {
-      layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
-      content,
-      layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
-    })
-  end
-  return ui.column({ width = 68, height = 44, gap = 3, align = "center", justify = "center" }, {
-    layout.bar.position == "top" and ui.box({ width = 52, height = 5, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
-    ui.row({ gap = 3, align = "center" }, {
-      layout.dock.position == "left" and dock or ui.box({ width = 1, height = 1 }),
-      content,
-      layout.dock.position == "right" and dock or ui.box({ width = 1, height = 1 }),
-    }),
-    layout.bar.position ~= "top" and ui.box({ width = 52, height = 5, radius = 2, fill = swatches[3] }) or ui.box({ width = 1, height = 1 }),
-  })
-end
-
-local function choiceTile(item, choice, current, picked)
-  local isPendingChoice = picked == choice.id
-  local isAppliedChoice = current == choice.id
-  local paletteChoice = item.id == "layout"
-    and (selectedPalette ~= "" and selectedPalette or appliedPalette() or "viaduct")
-    or choice.id
-  local palette = findById(palettes, paletteChoice)
-  local visual
-  if item.id == "layout" then
-    visual = layoutMark(choice, palette.swatches)
-  else
-    local wallpaper = findById(wallpapers, choice.id)
-    local imagePath = wallpaper and asset(wallpaper.single) or ""
-    visual = validAsset(imagePath)
-      and ui.image({ path = imagePath, width = 68, height = 44, radius = 6, fit = "cover" })
-      or ui.box({ width = 68, height = 44, radius = 6, fill = palette.swatches[1] })
-  end
-  local status = isPendingChoice and tr("pending") or (isAppliedChoice and tr("applied") or "")
-  local statusNode = status ~= ""
-    and ui.row({ gap = 5, align = "center" }, {
-      ui.box({ width = 6, height = 6, radius = 3,
-        fill = isPendingChoice and "primary" or "secondary" }),
-      label(status, 10, isPendingChoice and "primary" or "on_surface_variant", 108),
-    })
-    or ui.box({ width = 1, height = 1 })
-  local fill = isPendingChoice and "primary/0.20"
-    or (isAppliedChoice and "surface_container_high/0.76" or "surface_container/0.38")
-  local border = isPendingChoice and "primary" or "outline_variant/0.42"
-  local tileVisual
-  if item.id == "palette" then
-    tileVisual = ui.column({ gap = 4, align = "start" }, {
-      visual,
-      tileSwatches(palette.swatches),
-    })
-  else
-    tileVisual = visual
-  end
-  return ui.column({
-    key = "studio-choice:" .. item.id .. ":" .. choice.id,
-    width = 208, height = item.id == "palette" and 76 or 64,
-    padding = 7, radius = 10, gap = 8, align = "center",
-    fill = fill, border = border, borderWidth = isPendingChoice and 2 or 0,
-    onClick = function() choose(item, choice, current) end,
-  }, {
-    ui.row({ gap = 10, align = "center", width = 194 }, {
-      tileVisual,
-      ui.column({ gap = 3, align = "start", flexGrow = 1 }, {
-        label(choice.label, 13, isPendingChoice and "primary" or "on_surface", 112),
-        statusNode,
+local function settingRow(title, note, control)
+  return ui.column({ gap = 5, paddingV = 4, align = "stretch" }, {
+    ui.row({ gap = 16, align = "center" }, {
+      ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
+        ui.label({ text = title, fontWeight = "medium", fontSize = 14 }),
+        label(note, 12, "on_surface_variant"),
       }),
+      control,
     }),
+    ui.separator({ color = "outline_variant/0.55" }),
   })
+end
+
+local function choiceControl(key, items, current, picked, select)
+  local options = { tr("custom") }
+  local index = 0
+  for i, item in ipairs(items) do
+    options[i + 1] = item.label
+    if item.id == (picked ~= "" and picked or current) then index = i end
+  end
+  return ui.select({ key = key, options = options, selectedIndex = index, width = 196,
+    controlSize = "sm", enabled = not applying, onChange = function(position)
+      local item = items[tonumber(position)]
+      select(item and item.id ~= current and item.id or "")
+      statusText = ""
+      render()
+    end })
+end
+
+local function editWidgets()
+  run({ "noctalia", "msg", "desktop-widgets-toggle-edit" }, function(ok, detail)
+    if ok then panel.close() else statusText = detail; render() end
+  end)
 end
 
 function render()
-  local applied = { palette = appliedPalette(), wallpaper = appliedWallpaper(), layout = appliedLayout() }
-  local draft = { palette = selectedPalette, wallpaper = selectedWallpaper, layout = selectedLayout }
-  local tabs = {}
-  local options = {}
-  local switcherControl
-  for _, item in ipairs(sections) do
-    local current = applied[item.id]
-    local picked = draft[item.id]
-    table.insert(tabs, button(item.label .. (picked ~= "" and " •" or ""), function()
-      section = item.id
-      render()
-    end, not applying, section == item.id and "secondary" or "ghost"))
-    if section == item.id then
-      if item.id == "layout" then
-        local currentSize = tonumber(noctalia.getSetting("dock.icon_size")) or 53
-        local preset = selectedLayout ~= "" and findById(layouts, selectedLayout) or nil
-        local effectiveSize = selectedDockSize or (preset and preset.dock.icon_size) or currentSize
-        local sizeState = (selectedDockSize ~= nil or selectedLayout ~= "") and tr("draft") or tr("applied")
-        table.insert(options, ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
-          border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
-          ui.label({ text = tr("dock_size") .. " · " .. sizeState, fontSize = 12,
-            color = "on_surface_variant", maxLines = 1 }),
-          ui.row({ gap = 6, align = "center" }, {
-            ui.button({ text = "−", controlSize = "sm", variant = "ghost", enabled = not applying
-              and effectiveSize > 32, onClick = function()
-                selectedDockSize = math.max(32, effectiveSize - 4)
-                statusText = ""
-                render()
-              end }),
-            ui.label({ text = tostring(effectiveSize) .. " px", width = 64, textAlign = "center",
-              fontSize = 14, fontWeight = "medium" }),
-            ui.button({ text = "+", controlSize = "sm", variant = "ghost", enabled = not applying
-              and effectiveSize < 96, onClick = function()
-                selectedDockSize = math.min(96, effectiveSize + 4)
-                statusText = ""
-                render()
-              end }),
-          }),
-        }))
-        local overviewValue = selectedOverviewLayout ~= "" and selectedOverviewLayout or appliedOverviewLayout()
-        local overviewDisplayValue = (overviewValue == "lanes" or overviewValue == "focus_strip"
-          or overviewValue == "storyboard") and "desktop_strip" or overviewValue
-        local overviewOptions = { tr("overview_layout_quick"), tr("overview_layout_desktops") }
-        local overviewIndex = overviewDisplayValue == "desktop_strip" and 1 or 0
-        switcherControl = ui.column({ gap = 6, padding = 8, fill = "surface_container_low",
-          border = "outline_variant/0.55", borderWidth = 1, radius = 8 }, {
-          ui.label({ text = tr("overview_layout_short") .. " · " ..
-            (selectedOverviewLayout ~= "" and tr("draft") or tr("applied")), fontSize = 12,
-            color = "on_surface_variant", maxLines = 1 }),
-          ui.select({ key = "studio-overview-layout", options = overviewOptions,
-            selectedIndex = overviewIndex, controlSize = "sm", enabled = not applying,
-            onChange = function(position)
-              local values = { "quick_switcher", "desktop_strip" }
-              local nextValue = values[tonumber(position or 0) + 1]
-              if nextValue then
-                selectedOverviewLayout = nextValue ~= appliedOverviewLayout() and nextValue or ""
-                statusText = ""
-                render()
-              end
-            end }),
-        })
-      end
-      for _, choice in ipairs(item.items) do
-        table.insert(options, choiceTile(item, choice, current, picked))
-      end
-    end
+  local pending = isPending()
+  local rows = {}
+  local function add(title, note, control)
+    table.insert(rows, settingRow(tr(title), tr(note), control))
   end
-  table.insert(tabs, button(tr("review"), function() section = "review"; render() end,
-    not applying, section == "review" and "secondary" or "ghost"))
-
-  local palette = findById(palettes, selectedPalette ~= "" and selectedPalette or applied.palette)
-  local wallpaperId = selectedWallpaper ~= "" and selectedWallpaper or applied.wallpaper
-  local outputs = outputList()
-  local path = #outputs > 0 and noctalia.wallpaperPath(outputs[1].name) or ""
-  if wallpaperId then
-    local wallpaper = findById(wallpapers, wallpaperId)
-    path = asset(#outputs > 1 and wallpaper.left or wallpaper.single)
-  end
-  local layoutId = selectedLayout ~= "" and selectedLayout or applied.layout
-  local layout = layoutId and findById(layouts, layoutId)
-  local preview = {}
-  if section == "review" then
-    for _, item in ipairs(sections) do
-      local id = draft[item.id] ~= "" and draft[item.id] or applied[item.id]
-      local name = id and findById(item.items, id).label or tr("custom")
-      table.insert(options, label(item.label, 12, "on_surface_variant"))
-      table.insert(options, label(name .. (draft[item.id] ~= "" and " · " .. tr("pending") or ""), 14, nil, 175))
-    end
+  if section == "appearance" then
+    add("colors", "palette_note", choiceControl("studio-palette", palettes, appliedPalette(),
+      selectedPalette, function(value) selectedPalette = value end))
+    add("wallpaper", "wallpaper_note", choiceControl("studio-wallpaper", wallpapers, appliedWallpaper(),
+      selectedWallpaper, function(value) selectedWallpaper = value end))
+    local outputs = outputList()
+    local path = #outputs > 0 and noctalia.wallpaperPath(outputs[1].name) or ""
+    if selectedWallpaper ~= "" then path = asset(findById(wallpapers, selectedWallpaper).single) end
     if validAsset(path) then
-      table.insert(preview, ui.image({ path = path, width = 230, height = 87, radius = 6, fit = "cover" }))
+      table.insert(rows, ui.image({ path = path, width = 420, height = 118, radius = 8, fit = "cover" }))
     end
-    if layout then table.insert(preview, diagram(layout, palette.swatches)) end
-    table.insert(preview, label(tr("wallpaper_sample_layout"), 12, "on_surface_variant", 250))
-  elseif section == "wallpaper" and validAsset(path) then
-    table.insert(preview, ui.image({ path = path, width = 250, height = 118, radius = 7, fit = "cover" }))
-    table.insert(preview, label(tr("wallpaper_sample_first"), 12, "on_surface_variant", 250))
-  elseif section == "layout" and layout then
-    table.insert(preview, diagram(layout, palette.swatches))
-    table.insert(preview, label(tr("layout_diagram"), 12, "on_surface_variant", 250))
-  elseif section == "palette" and (applied.palette or draft.palette ~= "") then
-    if validAsset(path) then
-      table.insert(preview, ui.image({ path = path, width = 250, height = 96, radius = 7, fit = "cover" }))
-      table.insert(preview, label(tr("current_wallpaper_palette"), 11, "on_surface_variant", 250))
+  elseif section == "bar_dock" then
+    add("layout_preset", "layout_note", choiceControl("studio-layout", layouts, appliedLayout(),
+      selectedLayout, function(value) selectedLayout = value end))
+    local current = snapshotLayout()
+    local preset = selectedLayout ~= "" and findById(layouts, selectedLayout) or nil
+    local effectiveSize = selectedDockSize or (preset and preset.dock.icon_size) or current.dock.icon_size
+    if type(effectiveSize) == "number" then
+      local function changeSize(step)
+        local value = math.clamp(effectiveSize + step, 32, 96)
+        local base = preset and preset.dock.icon_size or current.dock.icon_size
+        selectedDockSize = value ~= base and value or nil
+        statusText = ""
+        render()
+      end
+      add("dock_size", "size_note", ui.row({ gap = 8, align = "center" }, {
+        ui.button({ text = "−", tooltip = tr("dock_size_down"), controlSize = "sm", variant = "ghost",
+          enabled = not applying and effectiveSize > 32, onClick = function() changeSize(-4) end }),
+        ui.label({ text = tostring(effectiveSize) .. " px", width = 60, textAlign = "center" }),
+        ui.button({ text = "+", tooltip = tr("dock_size_up"), controlSize = "sm", variant = "ghost",
+          enabled = not applying and effectiveSize < 96, onClick = function() changeSize(4) end }),
+      }))
     end
-    table.insert(preview, swatchStrip(palette.swatches))
-    table.insert(preview, label(palette.label .. " · " .. (palette.mode == "light" and tr("light") or tr("dark")), 14, nil, 250))
-    if layout then
-      table.insert(preview, diagram(layout, palette.swatches))
-      table.insert(preview, label(tr("current_bar_dock"), 11, "on_surface_variant", 250))
+    local preview = preset or current
+    if preview.bar.position and preview.dock.position then
+      local palette = findById(palettes, appliedPalette())
+      table.insert(rows, diagram(preview, { palette.swatches[1], palette.swatches[3], palette.swatches[3] }))
     end
+  elseif section == "widgets" then
+    add("widget_editor", "widget_note", button(tr("edit_widgets"), editWidgets, not applying))
+    add("compositions", "compositions_note", button(tr("open"), function()
+      noctalia.togglePanel("after-hours/ambient-instrument:desktop_compositions")
+    end, not applying))
+  elseif section == "behavior" then
+    local value = selectedOverviewLayout ~= "" and selectedOverviewLayout or appliedOverviewLayout()
+    add("overview_layout_short", "switcher_note", ui.select({
+      key = "studio-overview-layout", width = 196,
+      options = { tr("overview_layout_quick"), tr("overview_layout_desktops") },
+      selectedIndex = value == "quick_switcher" and 0 or 1,
+      controlSize = "sm", enabled = not applying,
+      onChange = function(position)
+        local nextValue = ({ "quick_switcher", "desktop_strip" })[tonumber(position) + 1]
+        if nextValue then
+          selectedOverviewLayout = nextValue ~= appliedOverviewLayout() and nextValue or ""
+          statusText = ""
+          render()
+        end
+      end,
+    }))
   else
-    table.insert(preview, label(tr("custom_settings"), 16))
-    table.insert(preview, label(tr("choose_preset"), 13, "on_surface_variant", 250))
+    add("settings", "settings_note", button(tr("open"), openSettings, not applying))
+    add("displays", "displays_note", button(tr("open"), function()
+      noctalia.togglePanel("after-hours/ambient-instrument:displays")
+    end, not applying))
   end
-  if section == "layout" then
-    table.insert(preview, label(tr("layout_only"), 13, "on_surface_variant", 250))
-    table.insert(preview, 1, switcherControl)
+
+  local nav = {}
+  for _, target in ipairs(sections) do
+    local active = section == target
+    table.insert(nav, ui.row({ key = "studio-nav-" .. target, width = 144, height = 38,
+      align = "center", gap = 8, paddingH = 8, radius = 6,
+      fill = active and "surface_container_high" or nil,
+      onClick = not applying and function() section = target; render() end or nil }, {
+      ui.box({ width = 3, height = 15, radius = 1, fill = active and "primary" or nil }),
+      ui.label({ text = tr(target), fontWeight = active and "bold" or "normal", fontSize = 14 }),
+    }))
   end
-  local summary = {
-    ui.row({ gap = 8, align = "center" }, {
-      stateChip(sections[1], applied.palette, draft.palette),
-      stateChip(sections[2], applied.wallpaper, draft.wallpaper),
-      stateChip(sections[3], applied.layout, draft.layout),
-    }),
-  }
-  local body = {
-    ui.row({ gap = 12, align = "center" }, {
-      ui.label({ text = tr("title"), fontSize = 30, fontWeight = "bold", flexGrow = 1 }),
-      button(tr("settings"), openSettings, not applying),
-      ui.button({ glyph = "close", variant = "ghost", tooltip = tr("close"), enabled = not applying, onClick = function() panel.close() end }),
-    }),
-    ui.column({ gap = 2, align = "start" }, summary),
-    ui.row({ gap = 6 }, tabs),
-    ui.separator({ color = "outline_variant/0.55" }),
-    ui.row({ gap = 18, align = "stretch", flexGrow = 1 }, {
-      ui.scroll({ width = 208, flexGrow = 1, align = "stretch", key = "options-" .. section }, options),
-      ui.column({ width = 250, gap = 8, align = "start" }, preview),
+  local status = statusText ~= "" and statusText or tr(pending and "draft" or "applied")
+  panel.render(ui.column({ gap = 12, padding = 12, align = "stretch", flexGrow = 1,
+    fill = "surface", radius = 8 }, {
+    ui.row({ align = "center", gap = 10 }, {
+      ui.label({ text = tr("title"), fontSize = 29, fontWeight = "bold", flexGrow = 1 }),
+      ui.button({ glyph = "close", variant = "ghost", tooltip = tr("close"),
+        enabled = not applying, onClick = function() panel.close() end }),
     }),
     ui.separator({ color = "outline_variant/0.55" }),
+    ui.row({ gap = 22, align = "stretch", flexGrow = 1 }, {
+      ui.column({ width = 160, padding = 8, gap = 4, align = "stretch",
+        fill = "surface_container_low", radius = 8 }, nav),
+      ui.column({ gap = 8, flexGrow = 1, align = "stretch" }, {
+        ui.label({ text = tr(section), fontSize = 21, fontWeight = "medium" }),
+        ui.scroll({ key = "studio-page-" .. section, flexGrow = 1, align = "stretch", gap = 3 }, rows),
+      }),
+    }),
+    ui.separator({ color = "outline_variant/0.55" }),
+    label(status, 13, pending and "primary" or "on_surface_variant"),
     ui.row({ gap = 8, align = "center" }, {
-      button(interrupted and tr("try_recovery") or tr("undo_last"), "undoLast", not applying and (interrupted ~= nil or lastRollback ~= nil)),
+      button(interrupted and tr("try_recovery") or tr("undo_last"), "undoLast",
+        not applying and (interrupted ~= nil or lastRollback ~= nil)),
       ui.spacer({ flexGrow = 1 }),
-      button(interrupted and tr("keep_current") or tr("discard"), interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end, not applying and (interrupted ~= nil or isPending())),
-      button(tr("apply"), applySelected, not applying and not interrupted and isPending(),
-        not applying and not interrupted and isPending() and "primary" or "ghost"),
+      button(interrupted and tr("keep_current") or tr("discard"),
+        interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end,
+        not applying and (interrupted ~= nil or pending)),
+      button(tr("apply"), applySelected, not applying and not interrupted and pending,
+        pending and "outline" or "ghost"),
     }),
-  }
-  if statusText ~= "" then table.insert(body, #body, label(statusText, 13, "on_surface_variant", 480)) end
-  panel.render(ui.column({ flexGrow = 1, gap = 10, padding = 12, align = "stretch" }, body))
+  }))
 end
 
 function onOpen(_context)

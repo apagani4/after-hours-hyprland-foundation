@@ -44,11 +44,11 @@ def main():
         # Navigate to Bar and dock, then raise the pending value with the
         # visible + control. Exact coordinates are set from the screenshot
         # layout for this standard 1366x768 output.
-        pointer.move(740, 278)
+        pointer.move(404, 272)
         pointer.click()
         time.sleep(.25)
         capture(evidence / "studio-dock-layout.png")
-        pointer.move(558, 375)
+        pointer.move(1006, 346)
         pointer.click()
         time.sleep(.25)
         pending = int(session.msg("config-get", "dock.icon_size").strip("'\""))
@@ -58,7 +58,7 @@ def main():
         # The Apply button is in the persistent footer. Click it after taking
         # a fresh hover snapshot; this fixture intentionally tests pointer
         # geometry rather than calling the panel IPC shortcut.
-        pointer.move(849, 600)
+        pointer.move(958, 614)
         pointer.click()
         until(lambda: int(session.msg("config-get", "dock.icon_size").strip("'\"")) != before_size,
               "STUDIO did not apply dock.icon_size through native Settings")

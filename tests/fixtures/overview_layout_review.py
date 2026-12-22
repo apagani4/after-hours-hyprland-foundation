@@ -308,10 +308,10 @@ def main():
                   "after-hours/ambient-instrument:theme_picker_panel", "STUDIO did not open")
             time.sleep(.45)
             capture(evidence / "studio-overview-layout-initial.png")
-            pointer.move(740, 278)
+            pointer.move(402, 357)
             pointer.click()
             time.sleep(.3)
-            pointer.move(747, 366)
+            pointer.move(924, 278)
             pointer.click()
             time.sleep(.3)
             pointer.key(108)  # Down selects Desktop view from Window switcher.
@@ -320,7 +320,7 @@ def main():
             check(layout_value(session) == "quick_switcher",
                   "Changing the selector applied before STUDIO Apply")
             capture(evidence / "studio-overview-layout-draft.png")
-            pointer.move(850, 600)
+            pointer.move(958, 614)
             pointer.click()
             until(lambda: layout_value(session) == "desktop_strip",
                   "STUDIO Apply did not persist Desktop view to native Settings")
@@ -328,11 +328,11 @@ def main():
                 session.panel("theme_picker_panel")
             until(lambda: session.status().get("activePanelId") ==
                   "after-hours/ambient-instrument:theme_picker_panel", "STUDIO did not reopen after Apply")
-            pointer.move(740, 278)
+            pointer.move(402, 357)
             pointer.click()
             time.sleep(.25)
             capture(evidence / "studio-overview-layout-applied.png")
-            pointer.move(550, 600)
+            pointer.move(426, 614)
             pointer.click()
             until(lambda: layout_value(session) == "quick_switcher",
                   "STUDIO Undo did not restore Window switcher")
