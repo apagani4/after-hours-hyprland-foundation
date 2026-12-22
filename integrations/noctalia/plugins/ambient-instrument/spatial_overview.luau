@@ -315,21 +315,13 @@ local function outputGroups()
   return groups
 end
 
-local function windowTile(window, workspace, width, height, selected, shortcut)
+local function windowTile(window, width, height, selected)
   local windowIdentity = model.token(window)
+  local iconSize = math.min(24, math.max(16, height - 8))
   local contents = {
-    iconFor(window, math.min(24, math.max(16, height - 8))),
-    ui.column({ flexGrow = 1, gap = 2, align = "start" }, {
-      label(title(window), shortcut and 11 or 13, {
-        maxWidth = math.max(32, width - (shortcut and 62 or 38)), maxLines = 2 }),
-      label(workspace.key .. (workspace.monitor and (" · " .. workspace.monitor.name) or ""), 10, {
-        color = "on_surface", maxWidth = math.max(32, width - (shortcut and 62 or 38)), maxLines = 1 }),
-    }),
+    iconFor(window, iconSize),
+    label(title(window), 12, { maxWidth = math.max(32, width - iconSize - 15), maxLines = 1 }),
   }
-  if shortcut then
-    table.insert(contents, 1, label(shortcut, 11, { width = 17, fontWeight = "bold",
-      color = "on_surface" }))
-  end
   return ui.dragSource({ key = "overview-window:" .. windowIdentity, dragType = "overview-window",
     payload = windowIdentity, previewAncestor = 0, width = width, height = height,
     enabled = not state.actionPending, tooltip = title(window),
@@ -454,7 +446,7 @@ local function desktopWorkspace(workspace, width, height)
       local cells = {}
       for offset = 0, columns - 1 do
         local window = windows[first + offset]
-        if window then table.insert(cells, windowTile(window, workspace, tileWidth, tileHeight,
+        if window then table.insert(cells, windowTile(window, tileWidth, tileHeight,
           window.address == state.view.focused)) end
       end
       table.insert(rows, ui.row({ gap = 4, align = "center" }, cells))
@@ -502,7 +494,8 @@ local function desktopStrip(groups, width)
     for first = 1, #workspaces, workspaceColumns do
       local row = {}
       for index = first, math.min(#workspaces, first + workspaceColumns - 1) do
-        local cardWidth = math.floor((contentWidth - (workspaceColumns - 1) * 6) / workspaceColumns)
+        local rowColumns = math.min(workspaceColumns, #workspaces - first + 1)
+        local cardWidth = math.floor((contentWidth - (rowColumns - 1) * 6) / rowColumns)
         table.insert(row, desktopWorkspace(workspaces[index], cardWidth, cardHeight))
       end
       table.insert(cards, ui.row({ gap = 6, align = "start" }, row))

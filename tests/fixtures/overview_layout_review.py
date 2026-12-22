@@ -122,7 +122,6 @@ def main():
             next_workspace = max(existing_ids, default=0) + 1
             left_third = next_workspace
             left_empty = next_workspace + 1
-            right_second = next_workspace + 2
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
             launch("kitty", "Review A · espacio uno")
             until(lambda: len(inspect()[1]) == 1 and inspect()[1][0]["monitor"] == left["id"]
@@ -146,11 +145,9 @@ def main():
             until(lambda: len(inspect()[1]) == 3 and any(client["monitor"] == right["id"]
                   and client["workspace"]["id"] == right_base for client in inspect()[1]),
                   "Review-B Dolphin did not map in its original workspace")
-            mutate("eval", f'hl.dispatch(hl.dsp.focus({{monitor="Review-B"}})); '
-                   f'hl.dispatch(hl.dsp.focus({{workspace={right_second}}}))')
             launch("firefox")
             until(lambda: len(inspect()[1]) == 4 and any(client["monitor"] == right["id"]
-                  and client["workspace"]["id"] == right_second for client in inspect()[1]),
+                  and client["workspace"]["id"] == right_base for client in inspect()[1]),
                   "Review-B Firefox did not map")
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
             clients = inspect()[1]
