@@ -25,12 +25,19 @@ local function title(window)
 end
 
 local function iconFor(window, size)
-  local name = window.class or window.initialClass or ""
-  if name:match("^[%w_%.%-]+$") and #name <= 180 then
+  for _, name in ipairs(model.iconCandidates(window)) do
     local path = noctalia.appIconPath(name, size)
-    if path then return ui.image({ path = path, width = size, height = size, fit = "contain" }) end
+    if type(path) == "string" and path:sub(1, 1) == "/" then
+      local extension = path:lower():match("%.([%w]+)$")
+      if extension == "png" or extension == "svg" or extension == "webp" or extension == "jpg" then
+        return ui.image({ path = path, width = size, height = size, fit = "contain" })
+      end
+    end
   end
-  return ui.glyph({ name = "app-window", size = size, color = "on_surface_variant" })
+  return ui.row({ width = size, height = size, justify = "center", align = "center",
+    fill = "surface_container_high", radius = math.floor(size / 5) }, {
+    ui.glyph({ name = "app-window", size = math.floor(size * .65), color = "on_surface" }),
+  })
 end
 
 local function minimizedOrigins()
@@ -334,23 +341,17 @@ end
 
 local function recentWindows()
   local windows = model.recentWindows(state.view)
-  local query = string.lower(state.quickQuery or "")
+  local query = state.quickQuery or ""
   if query == "" then return windows end
   local filtered = {}
   for _, item in ipairs(windows) do
-    local window, workspace = item.window, item.workspace
-    local monitor = workspace.monitor and workspace.monitor.name or ""
-    local searchable = table.concat({ title(window), window.class or "", window.initialClass or "",
-      workspace.key or "", workspaceName(workspace), monitor }, " ")
-    if string.find(string.lower(searchable), query, 1, true) then
-      table.insert(filtered, item)
-    end
+    if model.matches(item, query) then table.insert(filtered, item) end
   end
   return filtered
 end
 
-local function quickSearch()
-  return ui.row({ key = "overview-window-search-row", gap = 7, align = "center",
+local function quickSearch(width)
+  return ui.row({ key = "overview-window-search-row", width = math.min(300, width), gap = 7, align = "center",
     paddingH = 8, fill = "surface_container_low", radius = 6 }, {
     ui.glyph({ name = "search", size = 17, color = "on_surface_variant" }),
     ui.input({ key = "overview-window-search-" .. tostring(state.generation) .. "-"
@@ -374,32 +375,65 @@ local function quickSearch()
   })
 end
 
+-- The native panel keeps a manifest-sized surface. Only the inner strip
+-- grows in steps, and the same selection can drive a future renderer.
 local function quickSwitcherView(width)
   local recent = recentWindows()
-  if #recent == 0 then
-    return label(tr(state.quickQuery ~= "" and "no_matching_windows" or "no_open_windows"), 14)
-  end
-  local columns = math.min(6, #recent)
-  state.quickColumns = columns
   state.quickIndex = math.max(1, math.min(state.quickIndex or 1, #recent))
-  local visible = math.min(12, #recent)
-  local rows = {}
-  local tileWidth = math.min(270, math.floor((width - (columns - 1) * 6) / columns))
-  local tileHeight = math.ceil(visible / columns) > 1 and 104 or 126
-  for first = 1, visible, columns do
-    local cells = {}
-    for index = first, math.min(visible, first + columns - 1) do
-      local item = recent[index]
-      table.insert(cells, windowTile(item.window, item.workspace, tileWidth, tileHeight,
-        index == state.quickIndex, index <= 10 and tostring(index % 10) or nil))
+  local capacity = math.max(1, math.min(8, math.floor(width / 90)))
+  local page, pages, first, last = model.switcherPage(state.quickIndex, #recent, capacity)
+  local tiles = {}
+  for index = first, last do
+    local window = recent[index].window
+    local selected = index == state.quickIndex
+    table.insert(tiles, ui.column({ key = "capsule:" .. model.token(window),
+      width = 78, height = 87, radius = 15, align = "center", justify = "center",
+      fill = selected and "primary_container" or nil,
+      border = selected and "primary" or nil, borderWidth = selected and 2 or 0,
+      tooltip = title(window), onClick = function() act("focus", window) end }, {
+        ui.column({ align = "center", gap = 2 }, {
+          iconFor(window, 56),
+          label(index <= 10 and tostring(index % 10) or " ", 11,
+            { color = "on_surface", fontWeight = selected and "bold" or "normal" }),
+        }),
+      }))
+  end
+  local body = {}
+  if state.searchOpen then table.insert(body, quickSearch(width)) end
+  if #recent == 0 then
+    table.insert(body, label(tr(state.quickQuery ~= "" and "no_matching_windows" or "no_open_windows"), 14))
+  else
+    table.insert(body, ui.row({ gap = 7, align = "center", justify = "center" }, tiles))
+    local item = recent[state.quickIndex]
+    local window, ws = item.window, item.workspace
+    local destination = (ws.special and tr("special_space") .. " " .. workspaceName(ws) or workspaceName(ws))
+      .. (ws.monitor and " · " .. ws.monitor.name or "")
+    table.insert(body, label(title(window), 16, { maxWidth = math.min(width, 420), maxLines = 1,
+      fontWeight = "bold", tooltip = title(window) }))
+    table.insert(body, label(destination, 12, { color = "on_surface_variant", maxWidth = width, maxLines = 1 }))
+    local actions = {}
+    if pages > 1 then
+      local function turn(step)
+        state.quickIndex = (math.min(pages, math.max(1, page + step)) - 1) * capacity + 1
+        render()
+      end
+      table.insert(actions, ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm",
+        tooltip = tr("previous_page"), enabled = page > 1, onClick = function() turn(-1) end }))
+      table.insert(actions, label(page .. " / " .. pages, 12))
+      table.insert(actions, ui.button({ glyph = "arrow-right", variant = "ghost", controlSize = "sm",
+        tooltip = tr("next_page"), enabled = page < pages, onClick = function() turn(1) end }))
     end
-    table.insert(rows, ui.row({ gap = 6, align = "center" }, cells))
+    table.insert(actions, ui.button({ glyph = "search", tooltip = tr("search_windows"), variant = "ghost",
+      controlSize = "sm", onClick = function() state.searchOpen = true; render() end }))
+    if not ws.special and window.fullscreen == 0 then
+      table.insert(actions, ui.button({ glyph = "minus", tooltip = tr("minimize"), variant = "ghost",
+        enabled = not state.actionPending, controlSize = "sm", onClick = function() act("minimize", window, ws) end }))
+    end
+    table.insert(actions, ui.button({ glyph = "close", tooltip = tr("close_window"), variant = "ghost",
+      enabled = not state.actionPending, controlSize = "sm", onClick = function() act("close", window) end }))
+    table.insert(body, ui.row({ gap = 3, align = "center", justify = "center" }, actions))
   end
-  if #recent > visible then
-    table.insert(rows, label("+" .. tostring(#recent - visible) .. " " .. tr("windows"), 10,
-      { color = "on_surface_variant" }))
-  end
-  return ui.column({ key = "overview-quick-switcher", gap = 7, align = "center" }, rows)
+  return ui.column({ key = "overview-quick-switcher", gap = 6, align = "center", padding = 8 }, body)
 end
 
 local function desktopWorkspace(workspace, width, height)
@@ -522,6 +556,15 @@ function render()
   local bounds = model.monitorBounds(host)
   local width = math.min(920, (bounds and bounds.w or 900) - 30)
   local layout = overviewLayout()
+  if layout == "quick_switcher" then
+    local children = {}
+    if state.error or state.fetchError then
+      table.insert(children, label(state.error or state.fetchError, 13, { color = "error", maxLines = 2 }))
+    end
+    table.insert(children, state.view and quickSwitcherView(width - 56) or label(tr("loading"), 14))
+    panel.render(ui.column({ gap = 4, padding = 3, align = "center" }, children))
+    return
+  end
   local groups = outputGroups()
   local children = {
     ui.row({ gap = 8, align = "center" }, {
@@ -545,23 +588,12 @@ function render()
   elseif #groups == 0 then
     table.insert(children, label(state.pending and tr("loading") or tr("none_available"), 14))
   else
-    if layout == "quick_switcher" then table.insert(children, quickSearch()) end
-    local view = layout == "quick_switcher" and quickSwitcherView(width - 56)
-      or desktopStrip(groups, width - 56)
-    table.insert(children, view)
-    local selected, selectedWorkspace
-    if layout == "quick_switcher" then
-      local recent = recentWindows()
-      local item = recent[math.max(1, math.min(state.quickIndex or 1, #recent))]
-      if item then selected, selectedWorkspace = item.window, item.workspace end
-    else
-      selectedWorkspace = current()
-      if selectedWorkspace then selected = selectedWindow(selectedWorkspace) end
-    end
+    table.insert(children, desktopStrip(groups, width - 56))
+    local selectedWorkspace = current()
+    local selected = selectedWorkspace and selectedWindow(selectedWorkspace)
     local actions = selectedActions(selected, selectedWorkspace)
     if actions then table.insert(children, actions) end
-    table.insert(children, ui.label({ text = tr(layout == "quick_switcher"
-        and "keyboard_hint_quick" or "keyboard_hint_desktop"), fontSize = 13,
+    table.insert(children, ui.label({ text = tr("keyboard_hint_desktop"), fontSize = 13,
       color = "on_surface", maxLines = 2, paddingH = 8, paddingV = 5,
       fill = "surface_container_high", radius = 5 }))
   end
@@ -572,6 +604,7 @@ function onKey(chord, pressed)
   if not pressed or not state.view or type(chord) ~= "string" then return end
   if chord == "Escape" then panel.close(); return end
   if overviewLayout() == "quick_switcher" then
+    if chord == "slash" and not state.searchOpen then state.searchOpen = true; render(); return end
     local recent = recentWindows()
     if #recent == 0 then return end
     if chord:match("^[1-9]$") or chord == "0" then
@@ -633,6 +666,7 @@ function onOpen()
   state.generation = state.generation + 1
   state.selection, state.window, state.view, state.error, state.fetchError = nil, nil, nil, nil, nil
   state.quickQuery = ""
+  state.searchOpen = false
   state.quickSearchGeneration = (state.quickSearchGeneration or 0) + 1
   state.quickIndex = 1
   state.viewportMonitor = nil

@@ -194,3 +194,17 @@ client.address = '0x1";x("'
 assert(model.action("close", client) == nil)
 assert(model.action("workspace", nil, { id = -8, special = true }) == nil)
 print("Overview model: rotated and negative origins, clipping, active and empty entries, and guarded actions passed")
+
+local item = { window = { title = "Crónica NOCTURNA", class = "Browser" },
+  workspace = { key = "special:magic", name = "special:magic", monitor = { name = "Review-B" } } }
+assert(model.matches(item, "CRONICA"))
+assert(model.matches(item, "review-b"))
+assert(model.matches(item, "special:magic"))
+assert(not model.matches(item, "xyz"))
+local candidates = model.iconCandidates({ class = "Synthetic Game", initialClass = "Game.Launcher" })
+assert(candidates[1] == "Synthetic Game" and candidates[3] == "synthetic-game"
+  and candidates[4] == "Game.Launcher")
+assert(#model.iconCandidates({ class = "/tmp/example.png" }) == 0)
+local page, pages, first, last = model.switcherPage(9, 12, 8)
+assert(page == 2 and pages == 2 and first == 9 and last == 12)
+assert(#model.recentWindows(specialView) == 1)

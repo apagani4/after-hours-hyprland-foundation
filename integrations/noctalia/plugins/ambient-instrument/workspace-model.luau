@@ -137,15 +137,53 @@ function model.activeWorkspaces(view)
   return result
 end
 
+local accents = {
+  ["á"]="a", ["é"]="e", ["í"]="i", ["ó"]="o", ["ú"]="u", ["ü"]="u", ["ñ"]="n",
+  ["Á"]="a", ["É"]="e", ["Í"]="i", ["Ó"]="o", ["Ú"]="u", ["Ü"]="u", ["Ñ"]="n",
+}
+
+function model.fold(text)
+  return (text:gsub("[\194-\244][\128-\191]+", accents)):lower()
+end
+
+function model.matches(item, query)
+  local w, ws = item.window, item.workspace
+  local monitor = ws.monitor and ws.monitor.name or ""
+  return model.fold(table.concat({w.title or "", w.class or "", w.initialClass or "",
+    ws.key or "", ws.name or "", monitor}, " ")):find(model.fold(query), 1, true) ~= nil
+end
+
+function model.iconCandidates(window)
+  local names, seen = {}, {}
+  local function add(name)
+    if name ~= "" and not seen[name] then
+      seen[name] = true
+      table.insert(names, name)
+    end
+  end
+  for _, name in ipairs({window.class or "", window.initialClass or ""}) do
+    if #name <= 180 and name:match("^[%w_%. %-]+$") then
+      add(name)
+      add(name:lower())
+      add((name:lower():gsub(" +", "-")))
+    end
+  end
+  return names
+end
+
+function model.switcherPage(index, count, capacity)
+  local pages = math.max(1, math.ceil(count / capacity))
+  local page = math.floor((math.max(1, math.min(index, count)) - 1) / capacity) + 1
+  return page, pages, (page - 1) * capacity + 1, math.min(count, page * capacity)
+end
+
 -- Hyprland uses focusHistoryID 0 for the most recently focused client. Keep
 -- the quick switcher deterministic if multiple clients share or omit a rank.
 function model.recentWindows(view)
   local result = {}
   for _, workspace in ipairs(view and view.workspaces or {}) do
-    if not workspace.special then
-      for _, window in ipairs(workspace.windows) do
-        table.insert(result, { window = window, workspace = workspace })
-      end
+    for _, window in ipairs(workspace.windows) do
+      table.insert(result, { window = window, workspace = workspace })
     end
   end
   table.sort(result, function(a, b)

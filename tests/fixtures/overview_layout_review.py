@@ -171,6 +171,7 @@ def main():
         if topology == "single":
             # The panel's native input receives ordinary text while it has focus.
             # Search for the uniquely titled 03 client and verify exact focus.
+            pointer.key(53)  # Reveal search with /.
             pointer.keys("d18", "u18", "d45", "u45", "d20", "u20", "d19", "u19",
                          "d30", "u30", "d57", "u57", "d11", "u11", "d4", "u4")
             time.sleep(.25)
@@ -223,7 +224,7 @@ def main():
 
         if topology == "single":
             target = min(inspect()[1], key=lambda client: client.get("focusHistoryID", 999999))
-            x, y = panel_point("Review-A", 45, 220)
+            x, y = 386, 330  # First icon of the eight-item row at 1366×768.
             pointer.move(x, y)
             pointer.click(client=target)
             until(lambda: not session.status().get("panelOpen")

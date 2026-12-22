@@ -96,6 +96,9 @@ def run(exe, *options):
             "/work/paper-kitty.conf", "/work/dusk-kitty.conf"):
         check(exe == "kitty", "Isolated Kitty references are only for Kitty")
         title, flags = options[0], list(options[1:])
+    elif exe == "kitty" and len(options) == 2 and options[1] == "--unknown-review-class":
+        title = options[0]
+        flags = ["--class", "after-hours-synthetic-unknown-game"]
     elif options:
         check(len(options) == 1 and exe in ("kitty", "alacritty", "gtkx11"), "Unexpected review options")
         title = options[0]
