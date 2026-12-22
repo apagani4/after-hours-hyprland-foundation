@@ -675,6 +675,63 @@ local function button(text, action, enabled, variant)
   })
 end
 
+local widgetSummaryNames = {
+  clock = "widget_clock",
+  calendar = "widget_calendar",
+  volume = "widget_volume",
+  media = "widget_media",
+  media_player = "widget_media",
+  sysmon = "widget_system_monitor",
+  weather = "widget_weather",
+  ["after-hours/ambient-instrument:scene"] = "widget_ambient_instrument",
+  ["after-hours/system-atlas:atlas"] = "widget_system_atlas",
+  ["after-hours/system-atlas:cpu"] = "widget_system_atlas",
+  ["after-hours/system-atlas:memory"] = "widget_system_atlas",
+  ["after-hours/system-atlas:gpu"] = "widget_system_atlas",
+  ["after-hours/system-atlas:storage"] = "widget_system_atlas",
+  ["after-hours/system-atlas:network"] = "widget_system_atlas",
+  ["after-hours/window-tools:minimized"] = "widget_minimized_windows",
+}
+
+local function configuredWidgetsSummary()
+  local order = noctalia.getSetting("desktop_widgets.widget_order")
+  local widgets = noctalia.getSetting("desktop_widgets.widget")
+  if type(order) ~= "table" or type(widgets) ~= "table" then
+    return tr("widget_state_unavailable")
+  end
+
+  local names, seen = {}, {}
+  local configured, visible = 0, 0
+  local function addWidget(id)
+    local widget = widgets[id]
+    if type(id) ~= "string" or type(widget) ~= "table" or seen[id] then return end
+    seen[id] = true
+    configured = configured + 1
+    if widget.enabled ~= false then visible = visible + 1 end
+    local key = type(widget.type) == "string" and widgetSummaryNames[widget.type] or nil
+    local name = tr(key or "widget_other")
+    if widget.enabled == false then name = name .. " · " .. tr("widget_hidden") end
+    table.insert(names, name)
+  end
+
+  for _, id in ipairs(order) do addWidget(id) end
+  local remaining = {}
+  for id, widget in pairs(widgets) do
+    if type(id) == "string" and type(widget) == "table" and not seen[id] then
+      table.insert(remaining, id)
+    end
+  end
+  table.sort(remaining)
+  for _, id in ipairs(remaining) do addWidget(id) end
+
+  if configured == 0 then return tr("widgets_none") end
+  local count = tostring(configured) .. " " .. tr(configured == 1 and "widget_placed" or "widgets_placed")
+  if visible ~= configured then
+    count = count .. " · " .. tostring(visible) .. " " .. tr("widgets_visible")
+  end
+  return count, table.concat(names, " · ")
+end
+
 local function diagram(layout)
   local left = layout.dock.position == "left"
   local right = layout.dock.position == "right"
@@ -782,10 +839,10 @@ function render()
         render()
       end
       add("dock_size", "size_note", ui.row({ gap = 8, align = "center" }, {
-        ui.button({ text = "−", tooltip = tr("dock_size_down"), controlSize = "sm", variant = "ghost",
+        ui.button({ text = "−", tooltip = tr("dock_size_down"), controlSize = "sm", variant = "outline",
           enabled = not applying and effectiveSize > 32, onClick = function() changeSize(-4) end }),
         ui.label({ text = tostring(effectiveSize) .. " px", width = 60, textAlign = "center" }),
-        ui.button({ text = "+", tooltip = tr("dock_size_up"), controlSize = "sm", variant = "ghost",
+        ui.button({ text = "+", tooltip = tr("dock_size_up"), controlSize = "sm", variant = "outline",
           enabled = not applying and effectiveSize < 96, onClick = function() changeSize(4) end }),
       }))
     end
@@ -810,10 +867,22 @@ function render()
       headingPreview = diagram(preview)
     end
   elseif section == "widgets" then
-    add("widget_editor", "widget_note", button(tr("edit_widgets"), editWidgets, not applying))
+    add("widget_editor", "widget_note", button(tr("edit_widgets"), editWidgets, not applying, "outline"))
     add("compositions", "compositions_note", button(tr("open"), function()
       noctalia.togglePanel("after-hours/ambient-instrument:desktop_compositions")
-    end, not applying))
+    end, not applying, "outline"))
+    local count, names = configuredWidgetsSummary()
+    local summaryRows = {
+      ui.row({ gap = 8, align = "center" }, {
+        ui.label({ text = tr("widgets_summary"), fontSize = 13, fontWeight = "medium", flexGrow = 1 }),
+        ui.label({ text = count, fontSize = 12, color = "on_surface_variant" }),
+      }),
+    }
+    if names and names ~= "" then
+      table.insert(summaryRows, label(names, 12, "on_surface_variant"))
+    end
+    table.insert(rows, ui.column({ gap = 5, padding = 10, align = "stretch",
+      fill = "surface_container_low", radius = 7 }, summaryRows))
   elseif section == "behavior" then
     local value = selectedOverviewLayout ~= "" and selectedOverviewLayout or appliedOverviewLayout()
     add("overview_layout_short", "switcher_note", ui.select({
@@ -849,6 +918,12 @@ function render()
     }))
   end
   local status = statusText ~= "" and statusText or tr(pending and "draft" or "applied")
+  local statusView = pending and ui.row({ gap = 7, align = "center", paddingH = 9, paddingV = 5,
+      radius = 5, fill = "primary_container" }, {
+      ui.box({ width = 3, height = 13, radius = 1, fill = "primary" }),
+      label(status, 13, "on_primary_container"),
+    }) or label(status, 13, "on_surface_variant")
+  local statusRow = ui.row({ align = "center" }, { statusView, ui.spacer({ flexGrow = 1 }) })
   panel.render(ui.column({ gap = 12, padding = 12, align = "stretch", flexGrow = 1,
     fill = "surface", radius = 8 }, {
     ui.row({ align = "center", gap = 10 }, {
@@ -869,7 +944,7 @@ function render()
       }),
     }),
     ui.separator({ color = "outline_variant/0.55" }),
-    label(status, 13, pending and "primary" or "on_surface_variant"),
+    statusRow,
     ui.row({ gap = 8, align = "center" }, {
       button(interrupted and tr("try_recovery") or tr("undo_last"), "undoLast",
         not applying and (interrupted ~= nil or lastRollback ~= nil)),
@@ -878,7 +953,7 @@ function render()
         interrupted and keepChanges or function() resetDraft(); statusText = ""; render() end,
         not applying and (interrupted ~= nil or pending)),
       button(tr("apply"), applySelected, not applying and not interrupted and pending,
-        pending and "outline" or "ghost"),
+        pending and "primary" or "ghost"),
     }),
   }))
 end

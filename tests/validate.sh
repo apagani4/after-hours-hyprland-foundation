@@ -248,6 +248,17 @@ if not (root / "integrations/noctalia/applications/after-hours-displays.desktop"
 studio_source = (root / "integrations/noctalia/plugins/ambient-instrument/theme_picker_panel.luau").read_text()
 if 'operation("config", "dock.icon_size"' not in studio_source:
     raise SystemExit("STUDIO does not write dock.icon_size through the native configuration ledger")
+if 'noctalia.getSetting("desktop_widgets.widget_order")' not in studio_source or \
+        'noctalia.getSetting("desktop_widgets.widget")' not in studio_source or \
+        'function configuredWidgetsSummary()' not in studio_source:
+    raise SystemExit("STUDIO widget summary is not derived from native desktop_widgets state")
+if 'variant = "outline"' not in studio_source or 'pending and "primary" or "ghost"' not in studio_source:
+    raise SystemExit("STUDIO controls do not distinguish available actions and pending Apply")
+for locale in ("en", "es"):
+    catalog = json.loads((root / "integrations/noctalia/plugins/ambient-instrument/translations" / f"{locale}.json").read_text())
+    for key in ("widgets_summary", "widget_clock", "widget_calendar", "widget_volume", "widgets_none"):
+        if f"studio.{key}" not in catalog:
+            raise SystemExit(f"Missing {locale} STUDIO translation: studio.{key}")
 if 'height = 476' not in (root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text():
     raise SystemExit("Desktop composition panel is not constrained for compact outputs")
 preference_source = (root / "scripts/compositor-preferences.py").read_text()

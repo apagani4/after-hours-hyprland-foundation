@@ -66,9 +66,16 @@ def main():
         session.msg("config-set", "shell.lang", '"es"')
         mutate("eval", "hl.config({animations={enabled=true},decoration={blur={enabled=true}}})")
         session.msg("config-set", "shell.animation.enabled", "true")
+        check(session.msg("config-get", "widget.media.hide_when_no_media").strip("'\"").lower() == "true"
+              and session.msg("config-get", "widget.media.hide_when_idle").strip("'\"").lower() == "true",
+              "The native media bar is not configured to hide without active playback")
         order = session.msg("config-get", "desktop_widgets.widget_order")
         check(all(name in order for name in ("grid_clock", f"{theme}_calendar", "after_hours_scene_0", "grid_volume")),
               "Missing native widget seed")
+        volume_height = float(session.msg(
+            "config-get", "desktop_widgets.widget.grid_volume.box_height").strip("'\""))
+        check(volume_height == 84,
+              f"Native Volume seed did not use the balanced 84 px height: {volume_height}")
         shot("desktop-empty")
         idle = media_pixels()
         player = sp.Popen([sys.executable, "tests/fixtures/mpris_demo_publisher.py",
@@ -114,6 +121,12 @@ def main():
         player.wait(timeout=5)
         player = None
         until(lambda: not media_changed(idle), "Ambient Instrument remained after MPRIS exited")
+        shot("desktop-no-mpris")
+        media_bar = Image.open(evidence / "desktop-mpris.png").convert("RGB")
+        quiet_bar = Image.open(evidence / "desktop-no-mpris.png").convert("RGB")
+        icon_region = (width // 2 + 15, 0, min(width, width // 2 + 75), 58)
+        check(ImageChops.difference(media_bar.crop(icon_region), quiet_bar.crop(icon_region)).getbbox() is not None,
+              "The native media group beside the clock did not react to MPRIS ending")
         launch("kitty", "Terminal sintética")
         until(lambda: len(inspect()[1]) == 1, "Synthetic terminal missing")
         launch("firefox")
