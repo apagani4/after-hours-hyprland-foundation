@@ -50,3 +50,15 @@ space and dock settings remain unchanged. Nested pointer and screenshot review
 is required at both supported resolutions for Dusk, Paper and Viaduct. The
 visual treatment remains **Experimental** until the owner uses it in a normal
 session.
+
+## First-run and contrast follow-up
+
+Dusk, Paper and Viaduct seed clock and calendar on the left. Ambient mode
+starts its media card at the top of the right column and hides the complete
+card without playback. The bar already shows volume and the native Volume
+widget couples icon and text scaling, so it remains an optional editor
+choice. Existing desktop widget settings still take precedence over seeds.
+
+Paper gives its three groups more opaque surfaces and places Guide and the
+session controls on the system group's shared background. Overview uses a
+lighter surface step for inactive windows and a borderless workspace action.

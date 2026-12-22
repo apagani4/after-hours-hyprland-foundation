@@ -82,14 +82,14 @@ hover_highlight = true
 show_tooltip = true
 start = ["group:navigation"]
 center = ["group:time_media"]
-end = ["group:system", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
+end = ["group:system"]
 
 [[bar.paper.capsule_group]]
 id = "navigation"
 members = ["launcher", "workspaces", "after-hours/ambient-instrument:overview"]
 fill = "surface_container_high"
 foreground = "on_surface"
-opacity = 0.90
+opacity = 0.98
 padding = 8
 radius = 7
 widget_spacing = 7
@@ -99,16 +99,16 @@ id = "time_media"
 members = ["clock", "media"]
 fill = "surface_container"
 foreground = "on_surface"
-opacity = 0.66
+opacity = 0.92
 padding = 10
 radius = 7
 
 [[bar.paper.capsule_group]]
 id = "system"
-members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker"]
+members = ["tray", "notifications", "volume", "control-center", "after-hours/ambient-instrument:theme_picker", "after-hours/ambient-instrument:guide", "after-hours/window-tools:minimized", "session"]
 fill = "surface_container_high"
 foreground = "on_surface"
-opacity = 0.90
+opacity = 0.98
 padding = 8
 radius = 7
 widget_spacing = 6

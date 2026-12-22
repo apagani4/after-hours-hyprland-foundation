@@ -327,7 +327,7 @@ local function windowTile(window, width, height, selected)
     enabled = not state.actionPending, tooltip = title(window),
     onClick = function() act("focus", window) end,
   }, { ui.row({ gap = 5, width = width, height = height, paddingH = 5, align = "center",
-      fill = selected and "secondary_container" or "surface_container_high",
+      fill = selected and "secondary_container" or "surface",
       radius = 5, clip = true }, contents) })
 end
 
@@ -508,7 +508,8 @@ local function desktopStrip(groups, width)
       ui.row({ gap = 5, align = "center" }, {
         ui.label({ text = group.monitor and group.monitor.name or tr("other_workspaces"),
           flexGrow = 1, fontSize = 15, fontWeight = "bold", maxLines = 1 }),
-        ui.button({ text = "+", width = 34, fontSize = 17, controlSize = "sm", variant = "outline",
+        ui.button({ key = "workspace-new:" .. (group.monitor and group.monitor.name or ""),
+          text = "+", width = 34, fontSize = 17, controlSize = "sm", variant = "ghost",
           tooltip = tr("new_workspace"), enabled = group.monitor ~= nil and not state.actionPending,
           onClick = function() act("new_workspace", nil, { monitor = group.monitor,
             newId = model.firstFreeWorkspaceId(state.view) }) end }),

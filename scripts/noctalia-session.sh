@@ -633,14 +633,13 @@ generate_overlay() {
             calendar_output=$(jq -r '.[0].name' <<<"$monitors_json")
             calendar_width=$(jq -r '.[0].width' <<<"$monitors_json")
             calendar_height=$(jq -r '.[0].height' <<<"$monitors_json")
-            local grid_width=304 grid_gap=16 grid_top grid_left grid_right grid_row_height=112 grid_volume_height=84
+            local grid_width=304 grid_gap=16 grid_top grid_left grid_right grid_row_height=112
             local calendar_id="${theme}_calendar"
             local -a grid_order=(grid_clock "$calendar_id")
             grid_top=$((calendar_height < 620 ? 64 : calendar_height / 5))
             grid_left=$((calendar_width / 8 + grid_width / 2))
             grid_right=$((grid_left + grid_width + grid_gap))
             if (( calendar_width >= 800 )); then
-                grid_order+=(grid_volume)
                 if [[ "$behavior_mode" == ambient ]]; then grid_order+=(after_hours_scene_0); fi
             else
                 grid_left=$((calendar_width / 2))
@@ -653,13 +652,10 @@ generate_overlay() {
             local calendar_h=$((calendar_height < 620 ? 256 : 298))
             seed_grid_widget "$calendar_id" calendar "$calendar_output" "$grid_left" "$((grid_top + grid_row_height + grid_gap + calendar_h / 2))" "$grid_width" "$calendar_h"
             printf 'show_events = false\nshow_week_numbers = false\nshow_events_location = false\n\n'
-            if (( calendar_width >= 800 )); then
-                seed_grid_widget grid_volume volume "$calendar_output" "$grid_right" "$((grid_top + grid_row_height / 2))" "$grid_width" "$grid_volume_height"
-                printf 'show_device = false\n\n'
-                if [[ "$behavior_mode" == ambient ]]; then
-                    seed_grid_widget after_hours_scene_0 after-hours/ambient-instrument:scene "$calendar_output" "$grid_right" "$((grid_top + grid_row_height + grid_gap + 65))" "$grid_width" 130
-                    printf 'show_media = true\nhide_when_idle = true\ngrid_card = true\n\n'
-                fi
+            if (( calendar_width >= 800 )) && [[ "$behavior_mode" == ambient ]]; then
+                local media_height=130
+                seed_grid_widget after_hours_scene_0 after-hours/ambient-instrument:scene "$calendar_output" "$grid_right" "$((grid_top + media_height / 2))" "$grid_width" "$media_height"
+                printf 'show_media = true\nhide_when_idle = true\ngrid_card = true\n\n'
             fi
         elif [[ "$seed_widgets" -eq 1 ]]; then
             printf 'schema_version = 2\n'

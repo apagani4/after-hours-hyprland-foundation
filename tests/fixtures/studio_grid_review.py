@@ -1,5 +1,8 @@
 """Review STUDIO transactions and the default grid on an isolated output."""
 from io import BytesIO
+import locale
+import os
+import re
 import subprocess as sp
 import sys
 import time
@@ -20,6 +23,8 @@ def main():
     evidence = Path(folder)
     evidence.mkdir(parents=True, exist_ok=True)
     outputs((width, height, 1, 0, 0, 0))
+    locale.setlocale(locale.LC_TIME, "es_ES.utf8")
+    os.environ["LC_TIME"] = "es_ES.utf8"
     prepare()
     session = Session(runtime)
     pointer = Input(tool)
@@ -48,7 +53,7 @@ def main():
         return tuple(session.msg("config-get", "dock." + key).strip("'\"")
                      for key in ("position", "auto_hide", "smart_auto_hide"))
 
-    media_x, media_y = width // 8 + 320, height // 5 + 128
+    media_x, media_y = width // 8 + 320, height // 5
 
     def media_pixels():
         inspect()
@@ -70,12 +75,18 @@ def main():
               and session.msg("config-get", "widget.media.hide_when_idle").strip("'\"").lower() == "true",
               "The native media bar is not configured to hide without active playback")
         order = session.msg("config-get", "desktop_widgets.widget_order")
-        check(all(name in order for name in ("grid_clock", f"{theme}_calendar", "after_hours_scene_0", "grid_volume")),
-              "Missing native widget seed")
-        volume_height = float(session.msg(
-            "config-get", "desktop_widgets.widget.grid_volume.box_height").strip("'\""))
-        check(volume_height == 84,
-              f"Native Volume seed did not use the balanced 84 px height: {volume_height}")
+        check(re.findall(r"[\w]+", order) == ["grid_clock", f"{theme}_calendar", "after_hours_scene_0"],
+              f"Unexpected native widget seed: {order}")
+
+        def geometry(widget):
+            return tuple(float(session.msg("config-get", f"desktop_widgets.widget.{widget}.{key}").strip("'\""))
+                         for key in ("cx", "cy", "box_width", "box_height"))
+
+        clock_x, clock_y, clock_w, clock_h = geometry("grid_clock")
+        scene_x, scene_y, scene_w, scene_h = geometry("after_hours_scene_0")
+        check((clock_w, scene_w, clock_h, scene_h) == (304, 304, 112, 130)
+              and scene_x - clock_x == 320 and clock_y - clock_h / 2 == scene_y - scene_h / 2,
+              "Clock and Ambient Instrument must share the first row's top edge")
         shot("desktop-empty")
         idle = media_pixels()
         player = sp.Popen([sys.executable, "tests/fixtures/mpris_demo_publisher.py",
