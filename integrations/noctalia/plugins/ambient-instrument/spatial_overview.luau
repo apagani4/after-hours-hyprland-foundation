@@ -409,7 +409,7 @@ local function quickSwitcherView(width)
     local destination = (ws.special and tr("special_space") .. " " .. workspaceName(ws) or workspaceName(ws))
       .. (ws.monitor and " · " .. ws.monitor.name or "")
     table.insert(body, label(title(window), 16, { maxWidth = math.min(width, 420), maxLines = 1,
-      fontWeight = "bold", tooltip = title(window) }))
+      fontWeight = "bold" }))
     table.insert(body, label(destination, 12, { color = "on_surface_variant", maxWidth = width, maxLines = 1 }))
     local actions = {}
     if pages > 1 then
