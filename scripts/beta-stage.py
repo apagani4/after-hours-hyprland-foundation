@@ -36,7 +36,7 @@ CONTENTS = (
     "scripts/background.sh", "scripts/capture.sh", "scripts/clipboard.sh", "scripts/application-profile.sh",
     "scripts/session-config.sh", "scripts/shell-mode.sh", "scripts/desktop-roles.sh",
     "scripts/noctalia-assets.sh", "scripts/noctalia-open.sh", "scripts/noctalia-settings-open.sh",
-    "scripts/noctalia-session.sh",
+    "scripts/noctalia-session.sh", "scripts/noctalia-overview.sh",
     "scripts/session-guard.py", "scripts/session-keybindings.lua", "scripts/window-treatment.lua",
     "scripts/compositor-preferences.py",
     "scripts/after-hours.py", "scripts/beta-stage.py",

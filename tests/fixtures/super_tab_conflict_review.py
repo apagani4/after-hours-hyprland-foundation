@@ -30,7 +30,7 @@ def main():
               f"After Hours duplicated or removed the external callback: {binds}")
         keys.send("keys", "d125", "d15", "u15", "u125")
         until(marker.exists, "The isolated external callback did not run")
-        check(session.status().get("activePanelId") != "after-hours/ambient-instrument:spatial_overview",
+        check(not session.status().get("panelOpen"),
               "The negative external callback unexpectedly toggled Overview")
     finally:
         session.stop()

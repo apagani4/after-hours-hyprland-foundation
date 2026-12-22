@@ -14,10 +14,10 @@ case "$action" in
     exec noctalia msg panel-toggle after-hours/ambient-instrument:guide_panel
     ;;
   atlas)
-    exec noctalia msg panel-toggle after-hours/ambient-instrument:spatial_overview
+    exec "$(dirname -- "$0")/noctalia-overview.sh"
     ;;
   overview)
-    exec noctalia msg panel-toggle after-hours/ambient-instrument:spatial_overview
+    exec "$(dirname -- "$0")/noctalia-overview.sh"
     ;;
   settings)
     if [[ -n "${AFTER_HOURS_SETTINGS_OPEN:-}" && -x "$AFTER_HOURS_SETTINGS_OPEN" ]]; then

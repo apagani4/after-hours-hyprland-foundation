@@ -46,7 +46,7 @@ def main():
             mutate("dispatch", 'hl.dsp.focus({monitor="Review-A"})')
         ranked = sorted(inspect()[1], key=lambda c: (c["focusHistoryID"], c["address"]))
         press_super_tab(pointer)
-        until(lambda: str(s.status()["activePanelId"]).endswith(":spatial_overview"), "Capsule did not open")
+        until(lambda: str(s.status()["activePanelId"]).endswith(":quick_switcher"), "Capsule did not open")
         time.sleep(.65)
         capture(evidence / "capsule.png")
         if scenario == "dual":

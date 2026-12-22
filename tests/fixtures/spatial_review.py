@@ -30,6 +30,7 @@ def main():
     prepare()
     s.start("--theme", "viaduct")
     try:
+        s.msg("config-set", 'plugin_settings."after-hours/ambient-instrument".overview_layout', '"desktop_strip"')
         native_moves = [b for b in read("binds") if b.get("mouse") and b.get("modmask") == 64]
         check(any(b.get("key") == "mouse:272" and "drag" in b.get("dispatcher", "").lower()
                   for b in native_moves), "Native Super+left-drag move binding is missing")

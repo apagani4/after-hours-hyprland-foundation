@@ -109,7 +109,7 @@ def main():
         guide()
         click(windows_tab_x, 242)
         click(501, 319)
-        shown("after-hours/ambient-instrument:spatial_overview")
+        shown("after-hours/ambient-instrument:quick_switcher")
         capture(evidence / "10-overview.png")
         cancel()
         check({c["class"] for c in inspect()[1]} == {"kitty", "firefox", "org.kde.dolphin"}, "Unexpected application")

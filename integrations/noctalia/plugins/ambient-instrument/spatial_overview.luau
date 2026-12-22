@@ -375,13 +375,14 @@ local function quickSearch(width)
   })
 end
 
--- The native panel keeps a manifest-sized surface. Only the inner strip
--- grows in steps, and the same selection can drive a future renderer.
+-- The host bounds the surface with a numeric width. Size the strip inside it.
 local function quickSwitcherView(width)
   local recent = recentWindows()
   state.quickIndex = math.max(1, math.min(state.quickIndex or 1, #recent))
-  local capacity = math.max(1, math.min(8, math.floor(width / 90)))
+  local capacity = math.max(1, math.min(8, math.floor((width + 7) / 85)))
   local page, pages, first, last = model.switcherPage(state.quickIndex, #recent, capacity)
+  local stripWidth = math.min(width, math.max(state.searchOpen and 300 or 210,
+    math.max(0, last - first + 1) * 85 - 7))
   local tiles = {}
   for index = first, last do
     local window = recent[index].window
@@ -399,7 +400,7 @@ local function quickSwitcherView(width)
       }))
   end
   local body = {}
-  if state.searchOpen then table.insert(body, quickSearch(width)) end
+  if state.searchOpen then table.insert(body, quickSearch(stripWidth)) end
   if #recent == 0 then
     table.insert(body, label(tr(state.quickQuery ~= "" and "no_matching_windows" or "no_open_windows"), 14))
   else
@@ -408,9 +409,9 @@ local function quickSwitcherView(width)
     local window, ws = item.window, item.workspace
     local destination = (ws.special and tr("special_space") .. " " .. workspaceName(ws) or workspaceName(ws))
       .. (ws.monitor and " · " .. ws.monitor.name or "")
-    table.insert(body, label(title(window), 16, { maxWidth = math.min(width, 420), maxLines = 1,
+    table.insert(body, label(title(window), 16, { maxWidth = math.min(stripWidth, 420), maxLines = 1,
       fontWeight = "bold" }))
-    table.insert(body, label(destination, 12, { color = "on_surface_variant", maxWidth = width, maxLines = 1 }))
+    table.insert(body, label(destination, 12, { color = "on_surface_variant", maxWidth = stripWidth, maxLines = 1 }))
     local actions = {}
     if pages > 1 then
       local function turn(step)
@@ -561,7 +562,7 @@ function render()
     if state.error or state.fetchError then
       table.insert(children, label(state.error or state.fetchError, 13, { color = "error", maxLines = 2 }))
     end
-    table.insert(children, state.view and quickSwitcherView(width - 56) or label(tr("loading"), 14))
+    table.insert(children, state.view and quickSwitcherView(math.min(744, width) - 56) or label(tr("loading"), 14))
     panel.render(ui.column({ gap = 4, padding = 3, align = "center" }, children))
     return
   end

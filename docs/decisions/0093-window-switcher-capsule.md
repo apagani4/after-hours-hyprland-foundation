@@ -25,3 +25,10 @@ strip. Portable Alt + Tab and Alt + Shift + Tab continue their compositor
 cycle. Separate the window and workspace bindings after the desktop strip
 has been reviewed, with one active selector for the window chord. The
 session bridge removes only owned handles and declines external duplicates.
+
+The follow-up gives the quick switcher its own 744 px manifest entry.
+The managed shortcut reads STUDIO's effective preference at invocation;
+the existing spatial_overview ID remains a compatibility entry for
+external callers. The content fits the current page or search result
+inside the native frame. The frame itself stays fixed because the
+Noctalia v5.6.0 manifest has no content width.

@@ -162,7 +162,7 @@ def main():
         # panel's normal capture API without involving the personal compositor.
         press_super_tab(pointer)
         until(lambda: session.status().get("activePanelId") ==
-              "after-hours/ambient-instrument:spatial_overview", "Super+Tab did not open Overview")
+              "after-hours/ambient-instrument:quick_switcher", "Super+Tab did not open Overview")
         time.sleep(.65)
         quick_capture = "overview-quick-switcher.png" if topology == "dual-negative" \
             else "overview-quick-switcher-before-filter.png"
@@ -182,7 +182,7 @@ def main():
                   "Typing a title fragment did not filter to and open the matching synthetic window")
             press_super_tab(pointer)
             until(lambda: session.status().get("activePanelId") ==
-                  "after-hours/ambient-instrument:spatial_overview",
+                  "after-hours/ambient-instrument:quick_switcher",
                   "Quick switcher did not reopen after the text-filter test")
             time.sleep(.35)
             capture(evidence / "overview-quick-switcher.png", "Review-A")
@@ -197,7 +197,7 @@ def main():
                   "Typing 2 did not select and open the second recent synthetic window")
             press_super_tab(pointer)
             until(lambda: session.status().get("activePanelId") ==
-                  "after-hours/ambient-instrument:spatial_overview",
+                  "after-hours/ambient-instrument:quick_switcher",
                   "Quick switcher did not reopen after numeric selection")
             time.sleep(.3)
         check("overview-quick-switcher" in (Path(os.environ["AH_REVIEW_REPO"])
@@ -219,7 +219,7 @@ def main():
         check((evidence / "overview-keyboard-right.png").read_bytes() != prior_capture,
               "Right arrow did not change the selected quick-switcher window")
         check(session.status().get("activePanelId") ==
-              "after-hours/ambient-instrument:spatial_overview",
+              "after-hours/ambient-instrument:quick_switcher",
               "Tab/Shift+Tab/arrows closed the quick switcher")
 
         if topology == "single":
@@ -232,7 +232,7 @@ def main():
                   "One click in the quick switcher did not focus and close to its window")
             press_super_tab(pointer)
             until(lambda: session.status().get("activePanelId") ==
-                  "after-hours/ambient-instrument:spatial_overview", "Overview did not reopen")
+                  "after-hours/ambient-instrument:quick_switcher", "Overview did not reopen")
             pointer.keys("d28", "u28")
             until(lambda: not session.status().get("panelOpen")
                   and read("activewindow").get("address") == target["address"],

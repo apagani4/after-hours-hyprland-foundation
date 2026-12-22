@@ -35,7 +35,7 @@ def main():
               "The bridge's base callback survived replacement")
         press_super_tab(keys)
         until(lambda: session.status().get("activePanelId") ==
-              "after-hours/ambient-instrument:spatial_overview",
+              "after-hours/ambient-instrument:quick_switcher",
               "Super+Tab did not open Overview exactly once")
         check(not marker.exists(), "Base IPC callback ran alongside the session toggle")
         keys.key(1)
@@ -48,7 +48,7 @@ def main():
               "The owner bridge was duplicated after configreloaded")
         press_super_tab(keys)
         until(lambda: session.status().get("activePanelId") ==
-              "after-hours/ambient-instrument:spatial_overview",
+              "after-hours/ambient-instrument:quick_switcher",
               "Super+Tab was not deterministic after configreloaded")
         check(not marker.exists(), "The base callback caused a double toggle after configreloaded")
         keys.key(1)

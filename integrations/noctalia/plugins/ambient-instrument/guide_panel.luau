@@ -62,7 +62,10 @@ local function actionsFor(index)
   elseif index == 2 then
     return {
       action("overview", "overview_tip", "layout-grid", function()
-        panelRoute("after-hours/ambient-instrument:spatial_overview")
+        local layout = noctalia.getConfig("overview_layout")
+        local desktop = layout == "desktop_strip" or layout == "lanes"
+          or layout == "focus_strip" or layout == "storyboard"
+        panelRoute("after-hours/ambient-instrument:" .. (desktop and "spatial_overview" or "quick_switcher"))
       end),
       action("switch", "switch_tip", "app-window", function() ipc("window-switcher") end),
       action("minimized", "minimized_tip", "arrows-diagonal-minimize-2", function()

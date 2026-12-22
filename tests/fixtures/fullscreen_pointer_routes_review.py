@@ -115,7 +115,7 @@ def click_bar_overview(pointer, session, output):
     time.sleep(.25)
     pointer.click(allow_hover_redraw=True)
     until(lambda: session.status().get("activePanelId") ==
-          "after-hours/ambient-instrument:spatial_overview",
+          "after-hours/ambient-instrument:quick_switcher",
           f"Overview bar button on {output} only dismissed launcher")
 
 

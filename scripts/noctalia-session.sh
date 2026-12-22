@@ -274,7 +274,7 @@ with_xdg() {
     export AFTER_HOURS_SUPER_SOURCE="$repo_dir/scripts/super-launcher.lua"
     export AFTER_HOURS_SUPER_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')"
     export AFTER_HOURS_OVERVIEW_SOURCE="$repo_dir/scripts/session-keybindings.lua"
-    export AFTER_HOURS_OVERVIEW_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle after-hours/ambient-instrument:spatial_overview"')"
+    export AFTER_HOURS_OVERVIEW_COMMAND="$(jq -nr --arg exe "$runtime_path" --arg helper "$repo_dir/scripts/noctalia-overview.sh" '[$helper, $exe] | @sh')"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else
@@ -375,8 +375,8 @@ restore_super_launcher() {
 overview_binding_command() {
     local action=$1 quoted='""' code
     if [[ "$action" == apply ]]; then
-        quoted=$(jq -n --arg exe "$runtime_path" \
-            '($exe | @sh) + " msg panel-toggle after-hours/ambient-instrument:spatial_overview"')
+        quoted=$(jq -n --arg exe "$runtime_path" --arg helper "$repo_dir/scripts/noctalia-overview.sh" \
+            '[$helper, $exe] | @sh')
     fi
     code=$(<"$repo_dir/scripts/session-keybindings.lua")
     session_guard check || return 1

@@ -53,7 +53,7 @@ def main():
     mission_controls = "--mission-controls" in options
     evidence = Path(evidence)
     evidence.mkdir(parents=True, exist_ok=True)
-    overview = "after-hours/ambient-instrument:spatial_overview"
+    overview = "after-hours/ambient-instrument:quick_switcher"
     prepare()
 
     # Verify focus return on the nested compositor's single native output.
@@ -362,7 +362,7 @@ def main():
             monitor["id"] == window["monitor"] and monitor["focused"] for monitor in read("monitors")),
               "The Overview controls client lost output focus")
         s.panel("spatial_overview")
-        shown(overview)
+        shown("after-hours/ambient-instrument:spatial_overview")
         keys.key(106)
         time.sleep(.45)
         original_geometry = window_current()

@@ -63,7 +63,7 @@ def main():
             bpoint = (116, 31)  # Actual overview entry on the rotated output.
             keys.move(*bpoint, output="Review-B")
             keys.click()
-            until(lambda: str(s.status()["activePanelId"]).endswith(":spatial_overview"),
+            until(lambda: str(s.status()["activePanelId"]).endswith(":quick_switcher"),
                   "Other output's bar did not respond")
             capture(evidence / "05-overview-other-output.png", "Review-B")
             keys.key(1)

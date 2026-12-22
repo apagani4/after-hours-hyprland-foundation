@@ -308,7 +308,7 @@ _sp.run = _review_run
             until(lambda: not s.status()["panelOpen"], "Packaged Guide did not dismiss")
             keys.move(116, 31)
             keys.click()
-            until(lambda: (s.status().get("activePanelId") or "").endswith(":spatial_overview"),
+            until(lambda: (s.status().get("activePanelId") or "").endswith(":quick_switcher"),
                   "Packaged Overview did not open")
             time.sleep(.48)
             capture(evidence / "02-staged-updated-overview.png")
