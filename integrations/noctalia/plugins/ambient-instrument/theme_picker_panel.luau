@@ -121,7 +121,9 @@ local layouts = {
 local selectedPalette = ""
 local selectedWallpaper = ""
 local selectedLayout = ""
-local selectedDockSize = nil
+local selectedDockSize, selectedDockEdge, selectedDockHide = nil, nil, nil
+local dockEdges = { "bottom", "left", "right", "top" }
+local dockHideModes = { "off", "on", "smart" }
 local selectedOverviewLayout = ""
 local overviewSettingPath = 'plugin_settings."after-hours/ambient-instrument".overview_layout'
 local overviewLayoutValues = { quick_switcher = true, desktop_strip = true,
@@ -246,6 +248,12 @@ local function validOperation(op)
       return overviewLayoutValues[op.before] == true and overviewLayoutValues[op.after] == true
     end
     local field = op.key:match("^dock%.([%w_]+)$")
+    if op.key == "dock.auto_hide" or op.key == "dock.smart_auto_hide" then
+      return type(op.before) == "boolean"
+    end
+    if op.key == "dock.position" then
+      return table.find(dockEdges, op.before) ~= nil and table.find(dockEdges, op.after) ~= nil
+    end
     if not field or not hasField(dockFields, field) then
       field = op.key:match("^bar%.[%w_-]+%.([%w_]+)$")
       if not field or not hasField(layoutFields, field) then return false end
@@ -458,6 +466,7 @@ local function beginApply(operations)
       lastRollback = operations
       applying = false
       selectedPalette, selectedWallpaper, selectedLayout, selectedDockSize = "", "", "", nil
+      selectedDockEdge, selectedDockHide = nil, nil
       selectedOverviewLayout = ""
       statusText = tr("applied_ok")
       render()
@@ -526,6 +535,23 @@ local function applySelected()
     if not op then statusText = tr("layout_unreadable"); render(); return end
     if not sameValue(prior, selectedDockSize) then table.insert(operations, op) end
   end
+  local function appendDock(key, value)
+    if value == nil then return true end
+    local op = operation("config", key, noctalia.getSetting(key), value)
+    if not op then return false end
+    for index = #operations, 1, -1 do
+      if operations[index].key == key then table.remove(operations, index) end
+    end
+    if not sameValue(op.before, op.after) then table.insert(operations, op) end
+    return true
+  end
+  if not appendDock("dock.position", selectedDockEdge)
+    or (selectedDockHide and (not appendDock("dock.auto_hide", selectedDockHide == "on")
+      or not appendDock("dock.smart_auto_hide", selectedDockHide == "smart"))) then
+    statusText = tr("layout_unreadable")
+    render()
+    return
+  end
   if selectedOverviewLayout ~= "" then
     local prior = appliedOverviewLayout()
     local op = operation("config", overviewSettingPath, prior, selectedOverviewLayout)
@@ -586,7 +612,7 @@ end
 
 local function resetDraft()
   selectedPalette, selectedWallpaper, selectedLayout = "", "", ""
-  selectedDockSize = nil
+  selectedDockSize, selectedDockEdge, selectedDockHide = nil, nil, nil
   selectedOverviewLayout = ""
 end
 
@@ -649,30 +675,32 @@ local function button(text, action, enabled, variant)
   })
 end
 
-local function diagram(layout, swatches)
+local function diagram(layout)
   local left = layout.dock.position == "left"
   local right = layout.dock.position == "right"
   local vertical = left or right
   local top = layout.bar.position == "top"
-  local bar = ui.box({ width = 234, height = 7, radius = 2, fill = swatches[3] })
-  local dock = ui.box({ width = vertical and 12 or 68, height = vertical and 54 or 10, radius = 3, fill = swatches[2] })
-  local middle = ui.row({ gap = 9, width = 244, height = 57, align = "center" }, {
-    left and dock or ui.box({ width = 12, height = 1 }),
-    ui.box({ width = 92, height = 42, radius = 3, fill = swatches[2] .. "66" }),
-    ui.box({ width = 92, height = 42, radius = 3, fill = swatches[2] .. "44" }),
-    right and dock or ui.box({ width = 12, height = 1 }),
+  local bar = ui.box({ width = 90, height = 3, radius = 1, fill = "on_surface_variant" })
+  local dock = ui.box({ width = vertical and 4 or 34, height = vertical and 15 or 3,
+    radius = 1, fill = "primary" })
+  local middle = ui.row({ gap = 4, height = 17, align = "center", justify = "space_between" }, {
+    left and dock or ui.box({ width = 4, height = 1 }),
+    ui.box({ width = 66, height = 15, radius = 2, fill = "outline_variant/0.55" }),
+    right and dock or ui.box({ width = 4, height = 1 }),
   })
   local children = {}
   if top then table.insert(children, bar) end
+  if layout.dock.position == "top" then table.insert(children, dock) end
   table.insert(children, middle)
-  if not vertical then table.insert(children, dock) end
+  if layout.dock.position == "bottom" then table.insert(children, dock) end
   if not top then table.insert(children, bar) end
-  return ui.column({ width = 250, height = 104, padding = 8, gap = 4, align = "center", fill = swatches[1], radius = 6 }, children)
+  return ui.column({ width = 108, height = 42, padding = 4, gap = 2, align = "center",
+    justify = "center", fill = "surface_container_high", radius = 6 }, children)
 end
 
 local function isPending()
   return selectedPalette ~= "" or selectedWallpaper ~= "" or selectedLayout ~= ""
-    or selectedDockSize ~= nil or selectedOverviewLayout ~= ""
+    or selectedDockSize ~= nil or selectedDockEdge ~= nil or selectedDockHide ~= nil or selectedOverviewLayout ~= ""
 end
 
 local function settingRow(title, note, control)
@@ -704,6 +732,17 @@ local function choiceControl(key, items, current, picked, select)
     end })
 end
 
+local function dockSelect(key, values, active, select)
+  local options = {}
+  for i, value in ipairs(values) do options[i] = tr(key .. "_" .. value) end
+  return ui.select({ key = "studio-dock-" .. key, options = options, width = 196,
+    selectedIndex = (table.find(values, active) or 1) - 1, controlSize = "sm",
+    enabled = not applying, onChange = function(position)
+      local value = values[tonumber(position) + 1]
+      if value then select(value); statusText = ""; render() end
+    end })
+end
+
 local function editWidgets()
   run({ "noctalia", "msg", "desktop-widgets-toggle-edit" }, function(ok, detail)
     if ok then panel.close() else statusText = detail; render() end
@@ -713,6 +752,7 @@ end
 function render()
   local pending = isPending()
   local rows = {}
+  local headingPreview
   local function add(title, note, control)
     table.insert(rows, settingRow(tr(title), tr(note), control))
   end
@@ -749,10 +789,25 @@ function render()
           enabled = not applying and effectiveSize < 96, onClick = function() changeSize(4) end }),
       }))
     end
-    local preview = preset or current
+    local base = preset or current
+    local edge = selectedDockEdge or base.dock.position
+    if edge then
+      add("dock_edge", "dock_edge_note", dockSelect("edge", dockEdges, edge, function(value)
+        selectedDockEdge = value ~= base.dock.position and value or nil
+      end))
+    end
+    local auto = noctalia.getSetting("dock.auto_hide")
+    local smart = noctalia.getSetting("dock.smart_auto_hide")
+    local hideMode = smart == true and "smart" or (auto == true and "on" or "off")
+    if type(auto) == "boolean" and type(smart) == "boolean" then
+      add("dock_hide", "dock_hide_note", dockSelect("hide", dockHideModes,
+        selectedDockHide or hideMode, function(value)
+          selectedDockHide = value ~= hideMode and value or nil
+        end))
+    end
+    local preview = { bar = base.bar, dock = { position = edge } }
     if preview.bar.position and preview.dock.position then
-      local palette = findById(palettes, appliedPalette())
-      table.insert(rows, diagram(preview, { palette.swatches[1], palette.swatches[3], palette.swatches[3] }))
+      headingPreview = diagram(preview)
     end
   elseif section == "widgets" then
     add("widget_editor", "widget_note", button(tr("edit_widgets"), editWidgets, not applying))
@@ -806,7 +861,10 @@ function render()
       ui.column({ width = 160, padding = 8, gap = 4, align = "stretch",
         fill = "surface_container_low", radius = 8 }, nav),
       ui.column({ gap = 8, flexGrow = 1, align = "stretch" }, {
-        ui.label({ text = tr(section), fontSize = 21, fontWeight = "medium" }),
+        ui.row({ gap = 12, align = "center" }, {
+          ui.label({ text = tr(section), fontSize = 21, fontWeight = "medium", flexGrow = 1 }),
+          headingPreview,
+        }),
         ui.scroll({ key = "studio-page-" .. section, flexGrow = 1, align = "stretch", gap = 3 }, rows),
       }),
     }),
