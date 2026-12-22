@@ -6,9 +6,9 @@ local function tr(key)
   return noctalia.tr("media." .. key)
 end
 
-local function label(text, size, color, limit, weight)
+local function label(text, size, color, limit, weight, lines)
   return ui.label({ text = text, fontSize = size, color = color, maxWidth = limit,
-    fontWeight = weight or "normal", maxLines = 1 })
+    fontWeight = weight or "normal", maxLines = lines or 1 })
 end
 
 local function close()
@@ -36,7 +36,7 @@ local function render(player, progress, duration)
   }
   local transport = media.controls(player, "md")
   local details = {
-    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 620, "bold"),
+    ui.row({ gap = 8, align = "center" }, { label(title, 23, "on_surface", 620, "bold", 2),
       ui.spacer({ flexGrow = 1 }), close() }),
     label(subtitle, 14, "on_surface_variant", 620),
   }

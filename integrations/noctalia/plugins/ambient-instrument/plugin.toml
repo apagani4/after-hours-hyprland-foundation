@@ -106,22 +106,15 @@ keyboard_focus = "on_demand"
   description_key = "settings.asset_root.description"
   default = ""
 
-  [[panel.setting]]
-  key = "viaduct_preview"
-  type = "string"
-  label_key = "settings.viaduct_preview.label"
-  description_key = "settings.viaduct_preview.description"
-  default = ""
-
 [[panel]]
 id = "media_ribbon"
 entry = "media_ribbon.luau"
-width = 680
+width = 760
 height = "content"
 max_height = 260
 placement = "attached"
-position = "auto"
-open_near_click = true
+position = "top_right"
+open_near_click = false
 dismiss_on_outside_click = true
 keyboard_focus = "on_demand"
 

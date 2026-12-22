@@ -161,6 +161,18 @@ function render()
   if page == 4 then
     list = shortcuts()
   else
+    if page == 3 then
+      table.insert(list, ui.column({ gap = 3, paddingV = 3, align = "stretch" }, {
+        ui.label({ text = tr("first_steps"), fontSize = 14, fontWeight = "bold" }),
+        ui.label({ text = tr("first_steps_modes"), fontSize = 12,
+          color = "on_surface_variant", maxLines = 2 }),
+        ui.label({ text = tr("first_steps_windows"), fontSize = 12,
+          color = "on_surface_variant", maxLines = 3 }),
+        ui.label({ text = tr("first_steps_recovery"), fontSize = 12,
+          color = "on_surface_variant", maxLines = 3 }),
+      }))
+      table.insert(list, ui.separator({ color = "outline_variant/0.55" }))
+    end
     for index, item in ipairs(actionsFor(page)) do
       if index > 1 then table.insert(list, ui.separator({ color = "outline_variant/0.55" })) end
       table.insert(list, row(item))

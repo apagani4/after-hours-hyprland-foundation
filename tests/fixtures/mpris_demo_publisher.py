@@ -49,7 +49,7 @@ class DemoPlayer(dbus.service.Object):
         self.track_index = 0
         self.args = args
         self.tracks = [
-            ("Night Transit", "After Hours Demo", "A controlled MPRIS rehearsal"),
+            (args.title or "Night Transit", "After Hours Demo", "A controlled MPRIS rehearsal"),
             ("Warm Signal — an extended radio session from the station on the northern coast",
              "After Hours Demo", "A second track for change events"),
         ]
@@ -191,6 +191,7 @@ class DemoPlayer(dbus.service.Object):
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--art", type=pathlib.Path, help="optional local artwork file")
+    parser.add_argument("--title", default=None, help="synthetic first-track title")
     parser.add_argument("--identity", default="After Hours Demo Player")
     parser.add_argument("--secondary", action="store_true")
     parser.add_argument("--read-only", action="store_true")

@@ -524,7 +524,6 @@ generate_overlay() {
     local widget_default_width=280 widget_default_height=320
     local seed_widgets=0 seed_system_atlas=0 seed_system_atlas_modules=0
     local viaduct=0 dusk=0
-    local preview_file="${XDG_STATE_HOME:-$home_dir/.local/state}/after-hours/previews/visual-overhaul/latest/01-desktop-empty.png"
     grep -Fxq "[bar.viaduct]" "$profile_file" && viaduct=1
     grep -Fxq "[bar.dusk]" "$profile_file" && dusk=1
     [[ "${AFTER_HOURS_SEED_SYSTEM_ATLAS:-0}" == 1 ]] && seed_system_atlas=1
@@ -588,9 +587,6 @@ generate_overlay() {
         printf 'name = "after-hours-local"\nkind = "path"\nlocation = %s\nenabled = true\n\n' "$(toml_quote "$plugin_root")"
         printf '[plugin_settings."after-hours/ambient-instrument"]\n'
         printf 'asset_root = %s\n' "$(toml_quote "$repo_dir/assets/backgrounds/noctalia-creative")"
-        if [[ -r "$preview_file" ]]; then
-            printf 'viaduct_preview = %s\n' "$(toml_quote "$preview_file")"
-        fi
         printf '\n'
         printf '[shell]\noffline_mode = true\n\n'
         printf '[notification]\n'

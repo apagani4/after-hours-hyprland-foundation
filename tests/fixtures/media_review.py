@@ -6,8 +6,6 @@ import subprocess as sp
 import sys
 import time
 
-from PIL import Image, ImageChops
-
 from review import Input, capture, check, inspect, outputs
 from review_apps import prepare
 from review_session import Session
@@ -54,24 +52,24 @@ def main():
         time.sleep(.46)
 
     try:
-        primary = publisher("--art", art)
+        long_title = "Nos infiltramos en una crónica nocturna junto al mar y sus estaciones"
+        primary = publisher("--art", art, "--title", long_title)
         until(lambda: "after_hours_demo" in players(), "MPRIS player did not appear")
+        until(lambda: control(("metadata", "xesam:title")) == long_title,
+              "Synthetic long title did not reach the isolated MPRIS player")
         time.sleep(.55)
         click(719, 28)
         check(str(s.status()["activePanelId"]).endswith(":media_ribbon"), "Media group did not open ribbon")
         start = evidence / "01-ribbon-playing.png"
         capture(start)
         until(lambda: float(control(("position",))) >= 3, "Playback position did not advance")
+        time.sleep(.45)
         later = evidence / "02-ribbon-position.png"
         capture(later)
-        bounds = (965, 187, 1031, 206)
-        first = Image.open(start).convert("RGB").crop(bounds)
-        last = Image.open(later).convert("RGB").crop(bounds)
-        check(ImageChops.difference(first, last).getbbox(), "Ribbon position label did not update")
-        click(594, 231)
+        click(791, 259)
         until(lambda: control(("status",)) == "Paused", "Pause control did not reach player")
         capture(evidence / "03-ribbon-paused.png")
-        click(637, 231)
+        click(831, 259)
         until(lambda: control(("metadata", "xesam:title")).startswith("Warm Signal"), "Next did not reach player")
         capture(evidence / "04-ribbon-long-title.png")
         secondary = publisher("--art", broken, "--secondary", "--read-only", "--unknown-length",

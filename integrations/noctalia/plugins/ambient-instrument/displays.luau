@@ -98,7 +98,9 @@ local function map(names)
     left, top = math.min(left, proposal.x), math.min(top, proposal.y)
     right, bottom = math.max(right, proposal.x + proposal.w), math.max(bottom, proposal.y + proposal.h)
   end
-  local scale = math.min(458 / math.max(1, right - left), 128 / math.max(1, bottom - top))
+  -- Keep enough room for the direction controls and fine adjustment on short
+  -- outputs while retaining readable labels inside the monitor tiles.
+  local scale = math.min(458 / math.max(1, right - left), 94 / math.max(1, bottom - top))
   local tiles, columnOffset = {}, 0
   for _, m in ipairs(entries) do
     local w, h = m.w * scale, m.h * scale
@@ -341,7 +343,7 @@ function render()
     end, not busy and anchor ~= nil))
     table.insert(actions, button("save", "primary", function() request("save") end, not busy))
   end
-  panel.render(ui.column({ gap = 9, padding = 16, align = "stretch", flexGrow = 1 }, {
+  panel.render(ui.column({ gap = 7, padding = 16, align = "stretch", flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("title"), fontSize = 24, fontWeight = "bold", flexGrow = 1 }),
       snapshot and ui.label({ text = tr(headerState),
@@ -351,7 +353,7 @@ function render()
       ui.button({ glyph = "close", tooltip = tr("dismiss"), variant = "ghost", controlSize = "sm",
         onClick = function() panel.close() end }),
     }),
-    ui.scroll({ flexGrow = 1, align = "stretch", gap = 8 }, body),
+    ui.scroll({ flexGrow = 1, align = "stretch", gap = 6 }, body),
     ui.separator({ color = "outline_variant/0.55" }),
     ui.row({ gap = 8, align = "center", justify = "end" }, actions),
   }))

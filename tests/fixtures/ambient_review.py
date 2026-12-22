@@ -48,7 +48,8 @@ def main():
         capture(evidence / "01-idle.png")
         artwork = session.repo / "assets/backgrounds/noctalia-creative/ambient-instrument-night-transit.svg"
         inspect()
-        player = sp.Popen([sys.executable, "tests/fixtures/mpris_demo_publisher.py", "--art", artwork])
+        player = sp.Popen([sys.executable, "tests/fixtures/mpris_demo_publisher.py", "--art", artwork,
+                           "--title", "Nos infiltramos en una crónica nocturna junto al mar y sus estaciones"])
         until(lambda: changed(idle), "Ambient Instrument did not appear during playback")
         time.sleep(.65)
         capture(evidence / "02-expanded.png")

@@ -97,14 +97,15 @@ function update()
     end
     desktopWidget.render(ui.row(props, {
       artwork,
-      ui.column({ gap = 4, align = "start", flexGrow = 1, minWidth = 220 }, {
+      ui.column({ gap = 4, align = "start", flexGrow = 1, minWidth = 300 }, {
         ui.row({ gap = 7, align = "center", justify = "space_between" }, {
           ui.label({ text = state, fontSize = 10, fontWeight = "bold", color = "primary" }),
           ui.label({ text = timeLabel, fontSize = 10, color = "on_surface_variant" }),
         }),
-        ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 17, fontWeight = "bold", color = "on_surface", maxWidth = 250, maxLines = 1 }),
-        ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 250, maxLines = 1 }),
-        line(250),
+        ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 15,
+          fontWeight = "bold", color = "on_surface", maxWidth = 300, maxLines = 2 }),
+        ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant", maxWidth = 300, maxLines = 1 }),
+        line(300),
       }),
       controls or ui.box({ width = 1 }),
     }))
@@ -121,7 +122,7 @@ function update()
     props.border = "primary/0.34"
     props.borderWidth = 1
   end
-  local detailsProps = { gap = 9, align = "start", flexGrow = 1, minWidth = 360 }
+  local detailsProps = { gap = 9, align = "start", flexGrow = 1, minWidth = 500 }
   if not background then
     -- Keep the cover open to the desktop, but give editorial text a quiet
     -- reading plane instead of placing it directly over busy artwork.
@@ -133,11 +134,12 @@ function update()
     artwork,
     ui.column(detailsProps, {
       ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = "primary" }),
-      ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 29, fontWeight = "bold", color = "on_surface", maxWidth = 390, maxLines = 1 }),
-      ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 390, maxLines = 1 }),
-      ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 390, maxLines = 1, visible = album ~= "" }),
-      line(390),
-      ui.row({ gap = 10, align = "center", justify = "space_between", width = 390 }, {
+      ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 24,
+        fontWeight = "bold", color = "on_surface", maxWidth = 500, maxLines = 2 }),
+      ui.label({ text = subtitle, fontSize = 14, color = "on_surface_variant", maxWidth = 500, maxLines = 1 }),
+      ui.label({ text = album, fontSize = 12, color = "primary", maxWidth = 500, maxLines = 1, visible = album ~= "" }),
+      line(500),
+      ui.row({ gap = 10, align = "center", justify = "space_between", width = 500 }, {
         ui.label({ text = timeLabel, fontSize = 12, color = "on_surface_variant" }),
         controls or ui.box({ width = 1 }),
       }),
