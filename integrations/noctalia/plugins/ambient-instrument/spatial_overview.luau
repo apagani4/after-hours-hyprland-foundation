@@ -424,13 +424,16 @@ local function quickSwitcherView(width)
       table.insert(actions, ui.button({ glyph = "arrow-right", variant = "ghost", controlSize = "sm",
         tooltip = tr("next_page"), enabled = page < pages, onClick = function() turn(1) end }))
     end
-    table.insert(actions, ui.button({ glyph = "search", tooltip = tr("search_windows"), variant = "ghost",
-      controlSize = "sm", onClick = function() state.searchOpen = true; render() end }))
+    if not state.searchOpen then
+      table.insert(actions, ui.button({ key = "switcher-search", glyph = "search", tooltip = tr("search_windows"),
+        variant = "ghost", controlSize = "sm", onClick = function() state.searchOpen = true; render() end }))
+    end
     if not ws.special and window.fullscreen == 0 then
       table.insert(actions, ui.button({ glyph = "minus", tooltip = tr("minimize"), variant = "ghost",
         enabled = not state.actionPending, controlSize = "sm", onClick = function() act("minimize", window, ws) end }))
     end
-    table.insert(actions, ui.button({ glyph = "close", tooltip = tr("close_window"), variant = "ghost",
+    table.insert(actions, ui.button({ key = "switcher-close-window", glyph = "close",
+      text = tr("close_window"), variant = "ghost",
       enabled = not state.actionPending, controlSize = "sm", onClick = function() act("close", window) end }))
     table.insert(body, ui.row({ gap = 3, align = "center", justify = "center" }, actions))
   end

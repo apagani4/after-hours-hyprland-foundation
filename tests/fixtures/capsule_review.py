@@ -10,6 +10,14 @@ from review_session import Session
 from spatial_review import until
 
 
+def capture_capsule(session, path):
+    check(session.status()["activePanelId"].endswith(":quick_switcher"),
+          "Expected the quick switcher before capturing")
+    capture(path)
+    check(session.status()["activePanelId"].endswith(":quick_switcher"),
+          "The quick switcher closed during capture")
+
+
 def main():
     runtime, tool, evidence, theme, scenario = sys.argv[1:]
     evidence = Path(evidence)
@@ -48,11 +56,16 @@ def main():
         press_super_tab(pointer)
         until(lambda: str(s.status()["activePanelId"]).endswith(":quick_switcher"), "Capsule did not open")
         time.sleep(.65)
-        capture(evidence / "capsule.png")
+        capture_capsule(s, evidence / "capsule.png")
         if scenario == "dual":
             pointer.key(10)  # 9 selects the first window on page two.
             time.sleep(.25)
-            capture(evidence / "page-two.png")
+            capture_capsule(s, evidence / "page-two.png")
+            for _ in range(3):
+                pointer.key(106)
+            time.sleep(.8)
+            capture_capsule(s, evidence / "page-two-last.png")
+            pointer.key(10)
             pointer.key(28)
             until(lambda: read("activewindow").get("address") == ranked[8]["address"], "Page two focus mismatch")
         else:
@@ -68,12 +81,12 @@ def main():
         pointer.key(53)  # /
         pointer.keys("d44", "u44", "d44", "u44")  # zz
         time.sleep(.3)
-        capture(evidence / "search-empty.png")
+        capture_capsule(s, evidence / "search-empty.png")
         pointer.key(14)
         pointer.key(14)
         pointer.keys("d33", "u33", "d23", "u23", "d19", "u19", "d18", "u18")
         time.sleep(.25)
-        capture(evidence / "search-fire.png")
+        capture_capsule(s, evidence / "search-fire.png")
         pointer.key(1)
         until(lambda: not s.status()["panelOpen"], "Escape did not dismiss capsule")
         if theme == "dusk" and scenario == "normal":
@@ -81,7 +94,7 @@ def main():
             until(lambda: s.status()["panelOpen"], "Capsule did not reopen for the pointer")
             time.sleep(.4)
             selected = min(inspect()[1], key=lambda c: c["focusHistoryID"])
-            pointer.move(683, 457)
+            pointer.move(627, 457)
             pointer.click(client=selected, allow_hover_redraw=True)
             until(lambda: any(c["address"] == selected["address"]
                               and c["workspace"]["name"] == "special:after-hours-minimized"
