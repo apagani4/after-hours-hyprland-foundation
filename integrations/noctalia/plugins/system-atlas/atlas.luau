@@ -69,10 +69,17 @@ local function ring(label, value, detail, color)
   })
 end
 
-local function graph()
+local function graph(ramColor)
   if #history.cpu < 2 then return ui.box({ width = 220, height = 26 }) end
-  return ui.graph({ values = history.cpu, values2 = history.ram, color = "primary", color2 = "secondary",
+  return ui.graph({ values = history.cpu, values2 = history.ram, color = "primary", color2 = ramColor,
     lineWidth = 2, fillOpacity = 0.12, width = 220, height = 30 })
+end
+
+local function seriesKey(label, color)
+  return ui.row({ gap = 4, align = "center" }, {
+    ui.box({ width = 6, height = 6, radius = 3, fill = color }),
+    ui.label({ text = label, color = "on_surface", fontSize = 10 }),
+  })
 end
 
 local function detailRow(icon, label, value, color)
@@ -206,19 +213,20 @@ function update()
   contract.setVisible(true)
 
   if presentation == "rings" then
+    local ramColor = noctalia.getColor("primary") == noctalia.getColor("secondary") and "tertiary" or "secondary"
     desktopWidget.render(ui.column(contract.merge({ gap = 8, align = "stretch" }), {
       ui.label({ text = noctalia.tr("atlas.title"), fontSize = 14,
         fontWeight = "medium", color = "on_surface", maxLines = 1 }),
       ui.row({ gap = 12, align = "center" }, {
         ring("CPU", cpu, percent(cpu), "primary"),
-        ring("RAM", ram, percent(ram), "secondary"),
+        ring("RAM", ram, percent(ram), ramColor),
         showHistory and ui.column({ gap = 4, padding = 6, radius = 6, fill = "surface_container_low" }, {
           ui.row({ gap = 8, align = "center" }, {
-            ui.label({ text = "CPU", color = "primary", fontSize = 10 }),
-            ui.label({ text = "RAM", color = "secondary", fontSize = 10 }),
+            seriesKey("CPU", "primary"),
+            seriesKey("RAM", ramColor),
             ui.label({ text = "0–100%", color = "on_surface_variant", fontSize = 10 }),
           }),
-          graph(),
+          graph(ramColor),
         }) or nil,
       }),
     }))
