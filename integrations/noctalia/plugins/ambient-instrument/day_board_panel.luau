@@ -65,7 +65,7 @@ function render()
     table.insert(rows, ui.row({ key = "task:" .. item.id, gap = 6, align = "center" }, {
       ui.button({ glyph = item.done and "check" or "circle", tooltip = item.done and tr("mark_open") or tr("mark_done"),
         variant = "ghost", controlSize = "sm", onClick = function() setDone(item.id) end }),
-      ui.label({ text = item.title, fontSize = 11, color = item.done and "on_surface_variant" or "on_surface",
+      ui.label({ text = item.title, fontSize = 11, color = "on_surface",
         flexGrow = 1, maxLines = 2 }),
       ui.button({ glyph = "trash", tooltip = tr("delete_task"), variant = "ghost", controlSize = "sm",
         onClick = function() deleteTask(item.id) end }),
@@ -86,7 +86,7 @@ function render()
       ui.button({ glyph = "plus", text = tr("add_task"), variant = "secondary", controlSize = "sm",
         enabled = #tasks < 20, onClick = function() addTask(draftTask) end }),
     }),
-    ui.scroll({ key = "day-board-tasks", height = 190, gap = 2, align = "stretch" },
+    ui.scroll({ key = "day-board-tasks", height = 142, gap = 2, align = "stretch" },
       #rows > 0 and rows or { ui.label({ text = tr("no_tasks"), fontSize = 11, color = "on_surface_variant" }) }),
     ui.label({ text = tr("notes_heading"), fontSize = 12, fontWeight = "bold" }),
     ui.input({ key = "day-board-notes", value = notes, multiline = true, height = 132,
@@ -97,7 +97,7 @@ function render()
         onClick = function() save(); render() end }),
     }),
   }
-  panel.render(ui.column({ gap = 9, padding = 16, align = "stretch" }, body))
+  panel.render(ui.column({ gap = 9, padding = 16, fill = "surface", radius = 12, align = "stretch" }, body))
 end
 
 function onOpen()

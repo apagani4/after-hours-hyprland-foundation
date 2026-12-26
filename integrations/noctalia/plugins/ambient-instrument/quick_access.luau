@@ -75,7 +75,7 @@ function update()
     end
     table.insert(children, ui.row({ gap = 7, align = "center", justify = "space_between" }, buttons))
   end
-  desktopWidget.render(ui.column(contract.merge({ gap = 6, align = "stretch" }), children))
+  desktopWidget.render(ui.column(contract.merge({ gap = 5, padding = 7, align = "stretch" }), children))
 end
 
 function onConfigChanged() update() end

@@ -84,7 +84,7 @@ function update()
         showCover and media.artwork(player, 42) or ui.glyph({ name = "vinyl", size = 34, color = "primary" }),
         ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
           ui.label({ text = title ~= "" and title or tr("untitled_track"),
-            fontSize = 14, fontWeight = "medium", color = "on_surface", maxLines = 2, maxWidth = 220 }),
+            fontSize = 14, fontWeight = "medium", color = "on_surface", maxLines = 2, maxWidth = 234 }),
           showMetadata and ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant",
             maxLines = 1, maxWidth = 220 }) or nil,
         }),
@@ -147,7 +147,7 @@ function update()
   -- Expanded mode is deliberately not a larger copy of compact mode: the
   -- cover is a primary plane, while the record information is editorial and
   -- the controls sit on the same baseline as the progress marker.
-  local props = contract.merge({ gap = 20, padding = 18 })
+  local props = contract.merge({ gap = 14, padding = 10 })
   if not background then props.fill = nil end
   local detailsProps = metadata(500, 9)
   desktopWidget.render(ui.row(props, {

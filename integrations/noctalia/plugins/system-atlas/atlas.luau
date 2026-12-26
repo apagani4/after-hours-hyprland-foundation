@@ -212,7 +212,14 @@ function update()
       ui.row({ gap = 12, align = "center" }, {
         ring("CPU", cpu, percent(cpu), "primary"),
         ring("RAM", ram, percent(ram), "secondary"),
-        showHistory and graph() or ui.box({ height = 4 }),
+        showHistory and ui.column({ gap = 4, padding = 6, radius = 6, fill = "surface_container_low" }, {
+          ui.row({ gap = 8, align = "center" }, {
+            ui.label({ text = "CPU", color = "primary", fontSize = 10 }),
+            ui.label({ text = "RAM", color = "secondary", fontSize = 10 }),
+            ui.label({ text = "0–100%", color = "on_surface_variant", fontSize = 10 }),
+          }),
+          graph(),
+        }) or nil,
       }),
     }))
     return
@@ -220,11 +227,7 @@ function update()
 
   local body = {
     ui.row({ gap = 10, align = "center" }, {
-      ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
-        ui.label({ text = noctalia.tr("atlas.title"), fontSize = 15, fontWeight = "bold" }),
-        ui.label({ text = "CPU " .. percent(cpu) .. " · RAM " .. percent(ram),
-          fontSize = 10, color = "on_surface_variant" }),
-      }),
+      ui.label({ text = noctalia.tr("atlas.title"), fontSize = 15, fontWeight = "bold", flexGrow = 1 }),
       ui.label({ text = noctalia.tr("atlas.live"), fontSize = 10,
         color = "primary", fontWeight = "medium" }),
     }),
@@ -235,7 +238,7 @@ function update()
   }
   for _, extra in ipairs(extras) do table.insert(body, extra) end
   if showHistory and #extras == 0 then table.insert(body, graph()) end
-  desktopWidget.render(ui.column(contract.merge({ gap = 9, align = "stretch" }), body))
+  desktopWidget.render(ui.column(contract.merge({ gap = 9, padding = 8, align = "stretch" }), body))
 end
 
 function onConfigChanged() update() end

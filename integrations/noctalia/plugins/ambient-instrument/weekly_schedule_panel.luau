@@ -86,7 +86,7 @@ function render()
         onClick = function() deleteBlock(item.id) end }),
     }))
   end
-  panel.render(ui.column({ gap = 8, padding = 16, align = "stretch" }, {
+  panel.render(ui.column({ gap = 8, padding = 16, fill = "surface", radius = 12, align = "stretch" }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = tr("schedule_title"), fontSize = 18, fontWeight = "bold", flexGrow = 1 }),
       ui.button({ glyph = "close", tooltip = tr("close"), variant = "ghost", controlSize = "sm",
@@ -110,7 +110,7 @@ function render()
     ui.button({ text = tr("add_block"), glyph = "plus", variant = "secondary", controlSize = "sm",
       enabled = #blocks < 32, onClick = addBlock }),
     notice and ui.label({ text = notice, fontSize = 10, color = "error", maxLines = 2 }) or ui.box({ height = 1 }),
-    ui.scroll({ key = "weekly-schedule-blocks", height = 275, gap = 4, align = "stretch" },
+    ui.scroll({ key = "weekly-schedule-blocks", height = 235, gap = 4, align = "stretch" },
       #rows > 0 and rows or { ui.label({ text = tr("no_schedule"), fontSize = 11,
         color = "on_surface_variant" }) }),
   }))
