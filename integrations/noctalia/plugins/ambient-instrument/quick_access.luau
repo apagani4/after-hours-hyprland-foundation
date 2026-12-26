@@ -61,19 +61,21 @@ function update()
       color = "on_surface_variant", maxLines = 2 }))
   else
     local buttons = {}
+    local gap = #apps == 6 and 2 or 7
+    local slotWidth = math.floor((contract.grid.column - 14 - gap * (#apps - 1)) / #apps)
     for _, appId in ipairs(apps) do
       local iconPath = noctalia.appIconPath(appId, 36)
       local icon = iconPath and ui.image({ path = iconPath, width = 32, height = 32, fit = "contain" })
         or ui.glyph({ name = "apps", size = 22, color = "on_surface_variant" })
-      table.insert(buttons, ui.column({ key = "quick:" .. appId, gap = 3, align = "center", flexGrow = 1 }, {
+      table.insert(buttons, ui.column({ key = "quick:" .. appId, gap = 3, align = "center", width = slotWidth }, {
         ui.column({ width = 40, height = 40, fill = "surface_container_low", radius = 8,
           align = "center", justify = "center", tooltip = appId,
           onClick = function() launch(appId) end }, { icon }),
         ui.label({ text = displayName(appId), fontSize = 12,
-          color = "on_surface_variant", maxLines = 1 }),
+          color = "on_surface_variant", maxWidth = slotWidth, maxLines = 1 }),
       }))
     end
-    table.insert(children, ui.row({ gap = 7, align = "center", justify = "space_between" }, buttons))
+    table.insert(children, ui.row({ gap = gap, align = "center", justify = "space_between" }, buttons))
   end
   desktopWidget.render(ui.column(contract.merge({ gap = 5, padding = 7, align = "stretch" }), children))
 end
