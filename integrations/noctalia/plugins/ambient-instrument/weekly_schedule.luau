@@ -1,3 +1,4 @@
+local order = require("./schedule_order.luau")
 local contract = require("./widget_contract.luau")
 local store = require("./local_store.luau")
 local function tr(key) return noctalia.tr("local_widgets." .. key) end
@@ -24,10 +25,7 @@ end
 function update()
   noctalia.setUpdateInterval(15000)
   local blocks = load()
-  table.sort(blocks, function(a, b)
-    if a.day ~= b.day then return a.day < b.day end
-    return a.start < b.start
-  end)
+  table.sort(blocks, order)
   contract.setVisible(#blocks > 0)
   local rows = {
     ui.row({ gap = 8, align = "center" }, {
@@ -41,21 +39,11 @@ function update()
     table.insert(rows, ui.label({ text = tr("no_schedule"), fontSize = 11,
       color = "on_surface_variant", maxLines = 2 }))
   else
-    local day = tonumber(noctalia.formatTime("%u")) or 1
-    local todayTime = noctalia.formatTime("%H:%M")
-    table.sort(blocks, function(a, b)
-      local rankA = (a.day - day + 7) % 7
-      local rankB = (b.day - day + 7) % 7
-      if rankA == 0 and a.finish <= todayTime then rankA = 7 end
-      if rankB == 0 and b.finish <= todayTime then rankB = 7 end
-      if rankA ~= rankB then return rankA < rankB end
-      return a.start < b.start
-    end)
     for index = 1, math.min(4, #blocks) do
       local item = blocks[index]
       table.insert(rows, ui.column({ gap = 1, align = "stretch" }, {
         ui.label({ text = tr("day_" .. tostring(item.day)) .. " · " .. item.start .. "–" .. item.finish,
-          fontSize = 10, color = "primary", maxLines = 1 }),
+          fontSize = 12, color = "primary", maxLines = 1 }),
         ui.label({ text = item.title, fontSize = 11, color = "on_surface", maxLines = 2 }),
       }))
     end

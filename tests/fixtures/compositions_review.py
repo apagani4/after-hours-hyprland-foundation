@@ -70,7 +70,7 @@ def main():
         capture(evidence / f"{width}x{height}-applied-no-draft.png")
         click_minimal()
         check(widgets() == original, "Selecting Minimal changed native settings before Apply")
-        capture(evidence / f"{width}x{height}-draft-missing-clock.png")
+        capture(evidence / f"{width}x{height}-draft-minimal.png")
         click_panel(.91, .92)
         until(lambda: all(widgets()[key].get("enabled", True) is False
                           for key, value in original.items()

@@ -29,7 +29,8 @@ function update()
   local showDate = noctalia.getConfig("show_date") ~= false
   local pattern = format24 and (showSeconds and "%H:%M:%S" or "%H:%M")
     or (showSeconds and "%I:%M:%S %p" or "%I:%M %p")
-  noctalia.setUpdateInterval(showSeconds and 1000 or 30000)
+  local period = showSeconds and 1000 or 60000
+  noctalia.setUpdateInterval(math.max(25, period - noctalia.nowMs() % period + 15))
   desktopWidget.setWantsSecondTicks(showSeconds)
   contract.setVisible(not hideIfBarClock or not barHasClock())
   local size = contract.density() == "editorial" and 72
@@ -39,7 +40,7 @@ function update()
       fontWeight = "bold", color = "on_surface", maxLines = 1 }),
   }
   if showDate then
-    table.insert(children, ui.label({ text = noctalia.formatTime("%A · %d %B"), fontSize = 12,
+    table.insert(children, ui.label({ text = noctalia.formatTime("%A · %d %B"), fontSize = 15,
       color = "on_surface_variant", maxLines = 1 }))
   end
   desktopWidget.render(ui.column(contract.merge({ gap = 2, align = "start" }), children))

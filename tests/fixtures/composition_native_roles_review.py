@@ -86,7 +86,7 @@ def main():
         until(applied, "Ambient did not place the native media_player widget")
         state = tomllib.loads(session.settings.read_text())
         after = state["desktop_widgets"]["widget"]
-        check(after["atelier_media"]["cx"] == 843 and after["atelier_media"]["cy"] == 156,
+        check(after["atelier_media"]["cx"] == 843 and after["atelier_media"]["cy"] == 184,
               "Native media_player did not receive the Ambient placement")
         check(after["atelier_media"]["box_width"] == 304 and after["atelier_media"]["box_height"] == 240,
               "Native media_player did not receive the shared grid size")

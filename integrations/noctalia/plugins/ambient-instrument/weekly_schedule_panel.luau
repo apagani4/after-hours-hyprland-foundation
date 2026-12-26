@@ -1,3 +1,4 @@
+local order = require("./schedule_order.luau")
 local store = require("./local_store.luau")
 local function tr(key) return noctalia.tr("local_widgets." .. key) end
 local blocks, day, startTime, endTime, title, notice, generation = {}, 1, "09:00", "10:00", "", nil, 0
@@ -72,6 +73,7 @@ end
 function render()
   local days = {}
   for index = 1, 7 do table.insert(days, tr("day_" .. tostring(index))) end
+  table.sort(blocks, order)
   local rows = {}
   for _, item in ipairs(blocks) do
     table.insert(rows, ui.row({ key = "schedule:" .. item.id, gap = 7, align = "center" }, {

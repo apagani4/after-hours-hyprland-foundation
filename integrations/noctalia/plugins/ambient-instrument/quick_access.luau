@@ -11,7 +11,23 @@ local function launch(appId)
     noctalia.notifyError(tr("launch_error"), tr("gtk_launch_missing"))
     return
   end
-  local accepted = noctalia.runAsync({ "gtk-launch", appId }, function(result)
+  local args, values = {}, {}
+  for _, key in ipairs({ "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS" }) do
+    local source = "AFTER_HOURS_APP_" .. key
+    table.insert(args, "-u")
+    table.insert(args, source)
+    local value = noctalia.getenv(source)
+    if value ~= nil then table.insert(values, key .. "=" .. value) end
+  end
+  if #values > 0 then
+    table.insert(args, 1, "/usr/bin/env")
+    for _, value in ipairs(values) do table.insert(args, value) end
+  else
+    args = {}
+  end
+  table.insert(args, "gtk-launch")
+  table.insert(args, appId)
+  local accepted = noctalia.runAsync(args, function(result)
     if result.exitCode ~= 0 then noctalia.notifyError(tr("launch_error"), appId) end
   end)
   if not accepted then noctalia.notifyError(tr("launch_error"), appId) end
@@ -53,7 +69,7 @@ function update()
         ui.column({ width = 40, height = 40, fill = "surface_container_low", radius = 8,
           align = "center", justify = "center", tooltip = appId,
           onClick = function() launch(appId) end }, { icon }),
-        ui.label({ text = displayName(appId), fontSize = 9,
+        ui.label({ text = displayName(appId), fontSize = 12,
           color = "on_surface_variant", maxLines = 1 }),
       }))
     end

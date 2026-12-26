@@ -258,7 +258,7 @@ local function presetSteps(id)
               local x = anchor[1] == 1 and (output.width / 2 - (grid.column / 2 + grid.gap / 2))
                 or (output.width / 2 + (grid.column / 2 + grid.gap / 2))
               if size[1] > 304 then x = output.width / 2 end
-              local y = 36 + (anchor[2] - 1) * 128 + size[2] / 2
+              local y = 64 + (anchor[2] - 1) * 128 + size[2] / 2
               addStep(steps, row.id, "cx", data.cx, math.floor(x + 0.5))
               addStep(steps, row.id, "cy", data.cy, math.floor(y + 0.5))
               if type(data.box_width) == "number" then
@@ -440,7 +440,7 @@ function render()
     { compositionButton("ambient", missingFor("ambient")), compositionButton("system", missingFor("system")) }))
   table.insert(options, ui.row({ gap = 8, align = "stretch" },
     { compositionButton("study", missingFor("study")), (counts.battery or 0) > 0
-      and compositionButton("portable", missingFor("portable")) or ui.box({ flexGrow = 1 }) }))
+      and compositionButton("portable", missingFor("portable")) or nil }))
   if #missing > 0 then
     table.insert(options, ui.separator({ color = "outline_variant" }))
     table.insert(options, ui.row({ gap = 8, align = "center" }, {
@@ -454,8 +454,8 @@ function render()
       color = "on_surface_variant", maxLines = 2 }))
   end
   table.insert(options, ui.separator({ color = "outline_variant" }))
-  table.insert(options, ui.button({ text = tr("editor"), variant = "ghost", controlSize = "sm",
-    enabled = not busy, onClick = openNativeEditor }))
+  if #missing == 0 then table.insert(options, ui.button({ text = tr("editor"), variant = "ghost", controlSize = "sm",
+    enabled = not busy, onClick = openNativeEditor })) end
 
   local selectedPreset = choice:match("^builtin:(.+)$")
   local selectedName = (selectedPreset and presets[selectedPreset] and tr(presets[selectedPreset].title))
@@ -502,9 +502,9 @@ function render()
     ui.button({ text = tr("undo"), variant = "ghost", controlSize = "sm",
       enabled = not busy and journal ~= nil and journal.phase == "applied",
       onClick = function() local record = loadJournal(); if record then beginRestore(record) end end }),
-    ui.button({ text = tr("discard"), variant = "outline", controlSize = "sm",
+    ui.button({ text = tr("discard"), variant = pending and "outline" or "ghost", controlSize = "sm",
       enabled = not busy and pending, onClick = function() choice = ""; notice = nil; render() end }),
-    ui.button({ text = #missing > 0 and tr("apply_available") or tr("apply"),
+    ui.button({ text = tr("apply"),
       variant = #steps > 0 and "primary" or "ghost", controlSize = "sm",
       enabled = not busy and #steps > 0,
       onClick = function() applySteps(prepareChoiceSteps(), #missing > 0) end }),

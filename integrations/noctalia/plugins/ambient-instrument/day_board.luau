@@ -60,7 +60,7 @@ function update()
   end
   if notes ~= "" then
     local firstLine = notes:match("([^\n]+)") or ""
-    table.insert(children, ui.label({ text = firstLine, fontSize = 10,
+    table.insert(children, ui.label({ text = firstLine, fontSize = 13,
       color = "on_surface_variant", maxLines = 2 }))
   end
   desktopWidget.render(ui.column(contract.merge({ gap = 5, align = "stretch" }), children))

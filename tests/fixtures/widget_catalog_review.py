@@ -85,7 +85,7 @@ def install_native_catalog(session, width, height):
         }),
         "ah_agenda": (left, 296, 304, 240, True, {}),
         "ah_day_board": (left, 548, 304, 240, True, {}),
-        "ah_pomodoro": (right, 348, 304, 112, True, {"focus_minutes": 25, "break_minutes": 5}),
+        "ah_pomodoro": (right, 232, 304, 112, True, {"focus_minutes": 25, "break_minutes": 5}),
         "ah_weekly_schedule": (right, 548, 304, 240, True, {}),
         "ah_quick_access": (left, 748, 304, 112, quick_enabled, {}),
         "ah_system_atlas": (right, 796, 304, 240, False, {

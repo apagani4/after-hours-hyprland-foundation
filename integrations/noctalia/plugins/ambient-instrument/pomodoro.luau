@@ -70,7 +70,7 @@ function update()
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "timer", size = 17, color = "primary" }),
       ui.column({ gap = 1, flexGrow = 1, align = "start" }, {
-        ui.label({ text = title, fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
+        ui.label({ text = title, fontSize = 14, color = "on_surface_variant", maxLines = 1 }),
         ui.label({ text = complete and tr("timer_complete") or label, fontSize = 24,
           fontWeight = "bold", color = "on_surface", maxLines = 1 }),
       }),

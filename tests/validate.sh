@@ -369,3 +369,8 @@ sh "$repo_dir/tests/noctalia_msg_resolution_test.sh"
 rg -q 'Noctalia is unavailable from this compositor environment' "$repo_dir/scripts/after-hours-screenshot.sh"
 rg -q 'screenshot-region' "$repo_dir/scripts/after-hours-screenshot.sh"
 printf 'Repository hygiene checks passed.\n'
+
+for contract in widget_contract widget_grid; do
+    cmp "integrations/noctalia/plugins/ambient-instrument/$contract.luau" \
+        "integrations/noctalia/plugins/system-atlas/$contract.luau"
+done
