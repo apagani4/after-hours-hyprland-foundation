@@ -7,6 +7,7 @@
 -- when there is no player, unless the user opts into an idle state.
 
 local media = require("./media-model.luau")
+local contract = require("./widget_contract.luau")
 
 local function tr(key)
   return noctalia.tr("media." .. key)
@@ -20,11 +21,14 @@ function update()
   -- override, so user preferences remain intact when the session stops.
   local showMedia = sessionMode ~= "everyday" and noctalia.getConfig("show_media") ~= false
   local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
-  local compact = noctalia.getConfig("compact_mode") == true
+  local compact = noctalia.getConfig("compact_mode") == true or contract.density() == "compact"
   -- The material is an authored choice, not a second mandatory card. Keep
   -- the historical default for existing widgets, while allowing Viaduct's
   -- ambient field to place the record sleeve directly on the desktop.
   local background = noctalia.getConfig("background") ~= false
+    and noctalia.getConfig("surface") ~= "open"
+  local showCover = noctalia.getConfig("show_cover") ~= false
+  local showMetadata = noctalia.getConfig("show_metadata") ~= false
   local player = showMedia and noctalia.mediaPlayer() or nil
 
   -- Position is useful once per second, but an absent player should not keep
@@ -38,7 +42,7 @@ function update()
     -- track or leave an empty "No music playing" card in the composition.
     local timePattern = showSeconds and "{:%H:%M:%S}" or "{:%H:%M}"
     local date = noctalia.formatTime("%A · %d %B")
-    desktopWidget.setVisible(true)
+    contract.setVisible(true)
     desktopWidget.render(ui.column({ gap = 4, padding = 18, align = "start" }, {
       ui.label({ text = noctalia.formatTime(timePattern), fontSize = 64, fontWeight = "bold", color = "on_surface" }),
       ui.label({ text = date, fontSize = 12, color = "on_surface_variant" }),
@@ -47,20 +51,15 @@ function update()
   end
 
   if player == nil and hideWhenIdle then
-    desktopWidget.setVisible(false)
+    contract.setVisible(false)
     return
   end
-  desktopWidget.setVisible(true)
+  contract.setVisible(player ~= nil or not hideWhenIdle)
 
   if player == nil then
     local date = noctalia.formatTime("%A · %d %B")
-    local props = { gap = 12, padding = 12 }
-    if background then
-      props.fill = "surface_container/0.80"
-      props.radius = 16
-      props.border = "outline_variant/0.42"
-      props.borderWidth = 1
-    end
+    local props = contract.merge({ gap = 12, padding = 12 })
+    if not background then props.fill = nil end
     desktopWidget.render(ui.row(props, {
       ui.glyph({ name = "music-off", size = 20, color = "on_surface_variant" }),
       ui.column({ gap = 2, align = "start" }, {
@@ -77,15 +76,14 @@ function update()
   local progress, timeLabel = media.progress(player)
   local state = media.statusLabel(player)
   if noctalia.getConfig("grid_card") == true then
-    local text = "on_surface"
-    desktopWidget.render(ui.column({ gap = 6, align = "stretch" }, {
+    desktopWidget.render(ui.column(contract.merge({ gap = 6, align = "stretch" }), {
       ui.row({ gap = 10, align = "center" }, {
-        media.artwork(player, 42),
+        showCover and media.artwork(player, 42) or ui.glyph({ name = "vinyl", size = 34, color = "primary" }),
         ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
           ui.label({ text = title ~= "" and title or tr("untitled_track"),
-            fontSize = 14, fontWeight = "medium", color = text, maxLines = 1, maxWidth = 210 }),
-          ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant",
-            maxLines = 1, maxWidth = 210 }),
+            fontSize = 14, fontWeight = "medium", color = "on_surface", maxLines = 2 }),
+          showMetadata and ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant",
+            maxLines = 1 }) or nil,
         }),
       }),
       progress and ui.progress({ progress = progress, fill = "primary", track = "outline_variant",
@@ -98,7 +96,11 @@ function update()
     return
   end
   local artSize = compact and 74 or 156
-  local artwork = media.artwork(player, artSize)
+  local artwork = showCover and media.artwork(player, artSize)
+    or ui.box({ width = artSize, height = artSize, fill = "surface_container_high", radius = 12,
+      align = "center", justify = "center" }, {
+      ui.glyph({ name = "vinyl", size = math.max(24, artSize * 0.42), color = "primary" }),
+    })
   local controls = media.controls(player, compact and "sm" or "md",
     not compact and not background and "secondary" or nil)
   local function line(width)
@@ -110,22 +112,17 @@ function update()
   local function metadata(width, gap)
     return { gap = gap, align = "start", minWidth = width, flexGrow = 1,
       padding = background and 0 or 10, radius = 10,
-      fill = not background and "#14151bbd" or nil }
+      fill = not background and "surface_container/0.88" or nil }
   end
-  local ink = background and "on_surface" or "#ffffff"
-  local secondaryInk = background and "on_surface_variant" or "#f2edf1"
-  local accentInk = background and "primary" or "#f8dfbf"
+  local ink = "on_surface"
+  local secondaryInk = "on_surface_variant"
+  local accentInk = "primary"
 
   if compact then
     -- Compact is a single horizontal instrument: the cover is the only
     -- framed image and the controls share the same visual baseline.
-    local props = { gap = 14, padding = 12 }
-    if background then
-      props.fill = "surface_container/0.78"
-      props.radius = 22
-      props.border = "outline_variant/0.40"
-      props.borderWidth = 1
-    end
+    local props = contract.merge({ gap = 14, padding = 12 })
+    if not background then props.fill = nil end
     desktopWidget.render(ui.row(props, {
       artwork,
       ui.column(metadata(300, 4), {
@@ -134,8 +131,9 @@ function update()
           ui.label({ text = timeLabel, fontSize = 10, color = secondaryInk }),
         }),
         ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 15,
-          fontWeight = "bold", color = ink, maxWidth = 300, maxLines = 2 }),
-        ui.label({ text = subtitle, fontSize = 12, color = secondaryInk, maxWidth = 300, maxLines = 1 }),
+          fontWeight = "bold", color = ink, maxWidth = 430, maxLines = 2 }),
+        showMetadata and ui.label({ text = subtitle, fontSize = 12, color = secondaryInk,
+          maxWidth = 430, maxLines = 1 }) or nil,
         line(300),
       }),
       controls or ui.box({ width = 1 }),
@@ -146,22 +144,19 @@ function update()
   -- Expanded mode is deliberately not a larger copy of compact mode: the
   -- cover is a primary plane, while the record information is editorial and
   -- the controls sit on the same baseline as the progress marker.
-  local props = { gap = 20, padding = 18 }
-  if background then
-    props.fill = "surface/0.76"
-    props.radius = 28
-    props.border = "primary/0.34"
-    props.borderWidth = 1
-  end
+  local props = contract.merge({ gap = 20, padding = 18 })
+  if not background then props.fill = nil end
   local detailsProps = metadata(500, 9)
   desktopWidget.render(ui.row(props, {
     artwork,
     ui.column(detailsProps, {
       ui.label({ text = state, fontSize = 12, fontWeight = "bold", color = accentInk }),
       ui.label({ text = title ~= "" and title or tr("untitled_track"), fontSize = 24,
-        fontWeight = "bold", color = ink, maxWidth = 500, maxLines = 2 }),
-      ui.label({ text = subtitle, fontSize = 14, color = secondaryInk, maxWidth = 500, maxLines = 1 }),
-      ui.label({ text = album, fontSize = 12, color = accentInk, maxWidth = 500, maxLines = 1, visible = album ~= "" }),
+        fontWeight = "bold", color = ink, maxWidth = 640, maxLines = 2 }),
+      showMetadata and ui.label({ text = subtitle, fontSize = 14, color = secondaryInk,
+        maxWidth = 640, maxLines = 1 }) or nil,
+      showMetadata and ui.label({ text = album, fontSize = 12, color = accentInk,
+        maxWidth = 640, maxLines = 1, visible = album ~= "" }) or nil,
       line(500),
       ui.row({ gap = 10, align = "center", justify = "space_between", width = 500 }, {
         ui.label({ text = timeLabel, fontSize = 12, color = secondaryInk }),

@@ -1,9 +1,12 @@
+local contract = require("./widget_contract.luau")
+
 local function safe(value)
   return type(value) == "number" and value == value and value or nil
 end
 
 local function amount(value)
-  value = safe(value) or 0
+  value = safe(value)
+  if value == nil then return noctalia.tr("atlas.sensor_unavailable") end
   if value >= 1024 then return string.format("%.1f GB", value / 1024) end
   return string.format("%.0f MB", value)
 end
@@ -15,12 +18,14 @@ local function render()
   local used, total, percent = ram and safe(ram.usedMb), ram and safe(ram.totalMb),
     ram and safe(ram.usagePercent)
   if used == nil or total == nil or total <= 0 or percent == nil then
+    contract.setVisible(false)
     desktopWidget.render(ui.label({ text = noctalia.tr("atlas.sensor_unavailable"),
       fontSize = 11, color = "on_surface_variant" }))
     return
   end
   percent = math.max(0, math.min(100, percent))
-  desktopWidget.render(ui.column({ gap = 5, align = "stretch" }, {
+  contract.setVisible(true)
+  desktopWidget.render(ui.column(contract.merge({ gap = 5, align = "stretch" }), {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "memory", size = 17, color = "secondary" }),
       ui.label({ text = noctalia.tr("atlas.memory"), fontSize = 11,

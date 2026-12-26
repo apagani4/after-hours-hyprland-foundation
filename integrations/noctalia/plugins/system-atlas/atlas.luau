@@ -1,10 +1,6 @@
--- After Hours System Atlas.
---
--- This widget deliberately consumes Noctalia's shared monitor service. It
--- never shells out to a host command and it never invents a value when a
--- sensor is unavailable. CPU and RAM are the compact baseline; the optional
--- rows opt into the corresponding native probes only when requested.
-
+-- After Hours System Atlas reads Noctalia's shared monitor snapshot.
+-- Missing optional sensors stay absent; nothing is replaced with a fake zero.
+local contract = require("./widget_contract.luau")
 local history = { cpu = {}, ram = {} }
 local lastSample = nil
 local gpuRequested = false
@@ -14,63 +10,67 @@ local function number(value)
 end
 
 local function clamp(value)
-  value = number(value) or 0
-  return math.max(0, math.min(100, value))
+  value = number(value)
+  return value ~= nil and math.clamp(value, 0, 100) or nil
 end
 
 local function percent(value)
-  return string.format("%.0f%%", clamp(value))
+  local safe = clamp(value)
+  return safe ~= nil and string.format("%.0f%%", safe) or noctalia.tr("atlas.sensor_unavailable")
 end
 
 local function megabytes(value)
-  value = number(value) or 0
+  value = number(value)
+  if value == nil then return noctalia.tr("atlas.sensor_unavailable") end
   if value >= 1024 then return string.format("%.1f GB", value / 1024) end
   return string.format("%.0f MB", value)
 end
 
 local function bytesPerSecond(value)
-  value = number(value) or 0
+  value = number(value)
+  if value == nil then return noctalia.tr("atlas.sensor_unavailable") end
   if value >= 1024 * 1024 then return string.format("%.1f MB/s", value / (1024 * 1024)) end
   if value >= 1024 then return string.format("%.0f KB/s", value / 1024) end
   return string.format("%.0f B/s", value)
 end
 
 local function push(values, value)
+  value = clamp(value)
   if value == nil then return end
-  table.insert(values, clamp(value) / 100)
+  table.insert(values, value / 100)
   if #values > 24 then table.remove(values, 1) end
 end
 
 local function requestGpu(enabled)
   if enabled == gpuRequested then return end
-  gpuRequested = enabled
-  noctalia.setGpuMonitoring(enabled)
+  local accepted = noctalia.setGpuMonitoring(enabled) == true
+  gpuRequested = enabled and accepted or false
 end
 
 local function meter(label, value, detail, color)
-  local progress = clamp(value)
   return ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
     ui.row({ align = "center", justify = "space_between" }, {
       ui.label({ text = label, fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
       ui.label({ text = detail or percent(value), fontSize = 11, fontWeight = "medium",
         color = "on_surface", maxLines = 1 }),
     }),
-    ui.progress({ progress = progress / 100, fill = color or "primary", track = "outline_variant/0.44",
+    ui.progress({ progress = value / 100, fill = color, track = "outline_variant/0.44",
       radius = 3, height = 5 }),
   })
 end
 
 local function ring(label, value, detail, color)
   return ui.column({ gap = 3, align = "center", width = 58 }, {
-    ui.ring({ progress = clamp(value) / 100, fill = color or "primary", track = "outline_variant/0.42",
+    ui.ring({ progress = value / 100, fill = color, track = "outline_variant/0.42",
       thickness = 3, width = 42, height = 42 }),
-    ui.label({ text = label, fontSize = 10, color = "on_surface_variant" }),
-    ui.label({ text = detail or percent(value), fontSize = 11, fontWeight = "medium", color = "on_surface" }),
+    ui.label({ text = label, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
+    ui.label({ text = detail or percent(value), fontSize = 11, fontWeight = "medium",
+      color = "on_surface", maxLines = 1 }),
   })
 end
 
 local function graph()
-  if #history.cpu < 2 then return ui.box({ height = 28 }) end
+  if #history.cpu < 2 then return ui.box({ height = 26 }) end
   return ui.graph({ values = history.cpu, values2 = history.ram, color = "primary", color2 = "secondary",
     lineWidth = 2, fillOpacity = 0.12, height = 30, flexGrow = 1 })
 end
@@ -78,11 +78,9 @@ end
 local function detailRow(icon, label, value, color)
   return ui.row({ gap = 8, align = "center" }, {
     ui.glyph({ name = icon, size = 15, color = color or "on_surface_variant" }),
-    ui.label({ text = label, fontSize = 12, color = "on_surface_variant",
-      flexGrow = 1, maxLines = 1 }),
+    ui.label({ text = label, fontSize = 11, color = "on_surface_variant", flexGrow = 1, maxLines = 1 }),
     type(value) == "string"
-      and ui.label({ text = value, fontSize = 12, fontWeight = "medium",
-        color = "on_surface", maxLines = 1 })
+      and ui.label({ text = value, fontSize = 11, fontWeight = "medium", color = "on_surface", maxLines = 1 })
       or value,
   })
 end
@@ -96,104 +94,131 @@ local function optionalRows(stats, showGpu, showStorage, showNetwork)
   end
 
   if showGpu and stats.gpu then
-    local gpuUse = number(stats.gpu.usagePercent)
-    local gpuTemp = number(stats.gpu.tempC)
-    if gpuUse ~= nil or gpuTemp ~= nil then
+    -- v5.6 exposes one aggregate GPU snapshot, not an array of devices.
+    local gpuUse, gpuTemp = number(stats.gpu.usagePercent), number(stats.gpu.tempC)
+    local used, total = number(stats.gpu.vramUsedBytes), number(stats.gpu.vramTotalBytes)
+    if gpuUse ~= nil or gpuTemp ~= nil or used ~= nil then
       local values = {}
       if gpuUse ~= nil then table.insert(values, percent(gpuUse)) end
       if gpuTemp ~= nil then table.insert(values, string.format("%.0f °C", gpuTemp)) end
-      local label = gpuUse ~= nil and noctalia.tr("atlas.gpu")
-        or noctalia.tr("atlas.gpu_temperature")
-      table.insert(details, detailRow("device-desktop-analytics", label,
+      if used ~= nil then
+        local memory = megabytes(used / (1024 * 1024))
+        if total ~= nil and total > 0 then memory = memory .. " / " .. megabytes(total / (1024 * 1024)) end
+        table.insert(values, memory)
+      end
+      table.insert(details, detailRow("device-desktop-analytics", noctalia.tr("atlas.gpu"),
         table.concat(values, " · "), "secondary"))
     end
   end
 
   if showStorage then
-    local disk = noctalia.diskStats("/")
-    local usage = number(disk and disk.usagePercent)
-    local available = number(disk and (disk.availableBytes or disk.freeBytes))
-    if usage ~= nil and available ~= nil then
-      local value = string.format("%.0f%% %s · %s %s", clamp(usage),
-        noctalia.tr("atlas.used"),
-        megabytes(available / (1024 * 1024)), noctalia.tr("atlas.free"))
+    local mounts = noctalia.diskMounts() or {}
+    local shown = 0
+    for _, mount in ipairs(mounts) do
+      if shown >= 3 then break end
+      if type(mount.path) == "string" and mount.path:sub(1, 1) == "/" then
+        local disk = noctalia.diskStats(mount.path)
+        local usage = number(disk and disk.usagePercent)
+        local available = number(disk and (disk.availableBytes or disk.freeBytes))
+        if usage ~= nil and available ~= nil then
+          local value = string.format("%.0f%% · %s %s", math.clamp(usage, 0, 100),
+            megabytes(available / (1024 * 1024)), noctalia.tr("atlas.free"))
+          table.insert(details, detailRow("database", mount.path, value, "tertiary"))
+          shown += 1
+        end
+      end
+    end
+    if shown == 0 then
       table.insert(details, detailRow("database", noctalia.tr("atlas.storage"),
-        value, "tertiary"))
+        noctalia.tr("atlas.storage_unavailable"), "tertiary"))
     end
   end
 
   if showNetwork and stats.net then
-    local rx = bytesPerSecond(stats.net.rxBytesPerSec)
-    local tx = bytesPerSecond(stats.net.txBytesPerSec)
-    local rates = ui.row({ gap = 10, align = "center" }, {
+    local total = ui.row({ gap = 10, align = "center" }, {
       ui.row({ gap = 3, align = "center" }, {
-        ui.glyph({ name = "arrow-down", size = 14, color = "secondary" }),
-        ui.label({ text = rx, fontSize = 12, fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+        ui.glyph({ name = "arrow-down", size = 13, color = "secondary" }),
+        ui.label({ text = bytesPerSecond(stats.net.rxBytesPerSec), fontSize = 11, color = "on_surface", maxLines = 1 }),
       }),
       ui.row({ gap = 3, align = "center" }, {
-        ui.glyph({ name = "arrow-up", size = 14, color = "tertiary" }),
-        ui.label({ text = tx, fontSize = 12, fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+        ui.glyph({ name = "arrow-up", size = 13, color = "tertiary" }),
+        ui.label({ text = bytesPerSecond(stats.net.txBytesPerSec), fontSize = 11, color = "on_surface", maxLines = 1 }),
       }),
     })
-    table.insert(details, detailRow("arrows-down-up", noctalia.tr("atlas.network"), rates))
+    table.insert(details, detailRow("arrows-down-up", noctalia.tr("atlas.network"), total))
+    local interfaces, names = stats.net.interfaces or {}, {}
+    for name in pairs(interfaces) do table.insert(names, name) end
+    table.sort(names)
+    for index = 1, math.min(2, #names) do
+      local name, item = names[index], interfaces[names[index]]
+      local down, up = number(item and item.rxBytesPerSec), number(item and item.txBytesPerSec)
+      if down ~= nil or up ~= nil then
+        local value = (down ~= nil and "↓ " .. bytesPerSecond(down) or "—")
+          .. " · " .. (up ~= nil and "↑ " .. bytesPerSecond(up) or "—")
+        table.insert(details, detailRow("network", name, value))
+      end
+    end
   end
   return details
 end
 
 local function unavailable()
-  desktopWidget.setVisible(true)
-  desktopWidget.render(ui.row({ gap = 10, padding = 10, align = "center", fill = "surface_container/0.55", radius = 14 }, {
-    ui.glyph({ name = "activity", size = 22, color = "on_surface_variant" }),
+  contract.setVisible(false)
+  desktopWidget.render(ui.row(contract.merge({ gap = 9, padding = 10 }), {
+    ui.glyph({ name = "activity", size = 20, color = "on_surface_variant" }),
     ui.column({ gap = 2, align = "start" }, {
       ui.label({ text = noctalia.tr("atlas.unavailable"), fontSize = 12, fontWeight = "medium" }),
-      ui.label({ text = noctalia.tr("atlas.enable_monitor"), fontSize = 10, color = "on_surface_variant", maxLines = 2 }),
+      ui.label({ text = noctalia.tr("atlas.enable_monitor"), fontSize = 10,
+        color = "on_surface_variant", maxLines = 2 }),
     }),
   }))
 end
 
 function update()
-  local density = noctalia.getConfig("density") == "expanded" and "expanded" or "compact"
+  local legacy = noctalia.getConfig("density") == "expanded" and "bars" or "rings"
+  local presentation = noctalia.getConfig("presentation") or "auto"
+  if presentation == "auto" then presentation = legacy end
   local showGpu = noctalia.getConfig("show_gpu") == true
   local showStorage = noctalia.getConfig("show_storage") == true
   local showNetwork = noctalia.getConfig("show_network") == true
+  local showHistory = noctalia.getConfig("show_history") ~= false
   requestGpu(showGpu)
   noctalia.setUpdateInterval(2000)
 
   local stats = noctalia.systemStats()
-  if not stats or not stats.cpu or not stats.ram then
+  local cpuUsage = number(stats and stats.cpu and stats.cpu.usagePercent)
+  local ramUsage = number(stats and stats.ram and stats.ram.usagePercent)
+  if cpuUsage == nil or ramUsage == nil then
+    history = { cpu = {}, ram = {} }
+    lastSample = nil
     unavailable()
     return
   end
 
   local sampledAt = number(stats.sampledAtMs)
-  if sampledAt == nil or sampledAt ~= lastSample then
+  if sampledAt ~= nil and sampledAt ~= lastSample then
     lastSample = sampledAt
-    push(history.cpu, stats.cpu.usagePercent)
-    push(history.ram, stats.ram.usagePercent)
+    push(history.cpu, cpuUsage)
+    push(history.ram, ramUsage)
   end
-
-  local cpu = clamp(stats.cpu.usagePercent)
-  local ram = clamp(stats.ram.usagePercent)
-  local cpuDetail = percent(cpu)
-  local ramDetail = percent(ram) .. " · " .. megabytes(stats.ram.usedMb) .. " / " .. megabytes(stats.ram.totalMb)
+  local cpu, ram = clamp(cpuUsage), clamp(ramUsage)
+  local usedMb, totalMb = number(stats.ram.usedMb), number(stats.ram.totalMb)
+  local ramDetail = usedMb ~= nil and totalMb ~= nil and totalMb > 0
+    and (percent(ram) .. " · " .. megabytes(usedMb) .. " / " .. megabytes(totalMb)) or percent(ram)
   local extras = optionalRows(stats, showGpu, showStorage, showNetwork)
+  contract.setVisible(true)
 
-  if density == "compact" then
-    desktopWidget.setVisible(true)
-    -- Let the native desktop-widget wrapper own its configurable material,
-    -- padding and radius. Drawing another filled box here creates nested
-    -- surfaces and makes the combined widget look heavier than the modules.
-    desktopWidget.render(ui.row({ gap = 12, align = "center" }, {
-      ring("CPU", cpu, cpuDetail, "primary"),
+  if presentation == "rings" then
+    local body = {
+      ring("CPU", cpu, percent(cpu), "primary"),
       ring("RAM", ram, percent(ram), "secondary"),
       ui.column({ gap = 5, flexGrow = 1, align = "stretch" }, {
-        ui.row({ gap = 6, align = "center", justify = "space_between" }, {
-        ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12, fontWeight = "medium", flexGrow = 1, maxLines = 1 }),
-        ui.label({ text = "· " .. ramDetail, fontSize = 10, color = "on_surface_variant", maxWidth = 180, maxLines = 1 }),
-        }),
-        graph(),
+        ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12,
+          fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+        showHistory and graph() or ui.box({ height = 4 }),
       }),
-    }))
+    }
+    desktopWidget.render(ui.row(contract.merge({ gap = 12, align = "center" }), body))
     return
   end
 
@@ -201,33 +226,26 @@ function update()
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
         ui.label({ text = noctalia.tr("atlas.title"), fontSize = 15, fontWeight = "bold" }),
-        ui.label({ text = "CPU " .. cpuDetail .. " · RAM " .. percent(ram), fontSize = 10, color = "on_surface_variant" }),
+        ui.label({ text = "CPU " .. percent(cpu) .. " · RAM " .. percent(ram),
+          fontSize = 10, color = "on_surface_variant" }),
       }),
-      ui.label({ text = noctalia.tr("atlas.live"), fontSize = 10, color = "primary", fontWeight = "medium" }),
+      ui.label({ text = noctalia.tr("atlas.live"), fontSize = 10,
+        color = "primary", fontWeight = "medium" }),
     }),
     ui.row({ gap = 12, align = "center" }, {
-      meter("CPU", cpu, cpuDetail, "primary"),
+      meter("CPU", cpu, percent(cpu), "primary"),
       meter("RAM", ram, ramDetail, "secondary"),
     }),
   }
-  if #extras > 0 then
-    -- Detail modules can have very different intrinsic widths (notably a
-    -- network row with two live rates). Stacking prevents the row from
-    -- exceeding a normal desktop-widget tile and being clipped at both ends.
-    for _, extra in ipairs(extras) do table.insert(body, extra) end
-  else
-    table.insert(body, graph())
-  end
-  desktopWidget.setVisible(true)
-  desktopWidget.render(ui.column({ gap = 9, align = "stretch" }, body))
+  for _, extra in ipairs(extras) do table.insert(body, extra) end
+  if showHistory and #extras == 0 then table.insert(body, graph()) end
+  desktopWidget.render(ui.column(contract.merge({ gap = 9, align = "stretch" }), body))
 end
 
-function onConfigChanged()
-  update()
-end
+function onConfigChanged() update() end
 
 function onExit()
-  requestGpu(false)
+  if gpuRequested then noctalia.setGpuMonitoring(false); gpuRequested = false end
 end
 
 update()

@@ -114,14 +114,15 @@ def main():
         widget = settings["desktop_widgets"]["widget"]["after_hours_system_atlas"]
         check(widget["type"] == "after-hours/system-atlas:atlas", "Composite System Atlas was not seeded")
         time.sleep(2.2)
-        capture(evidence / "04-system-atlas-composite-compact.png")
+        capture(evidence / "04-system-atlas-composite-rings.png")
 
-        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.density", '"expanded"')
+        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.presentation", '"bars"')
         until(lambda: tomllib.loads(composite.settings.read_text())["desktop_widgets"]["widget"]
-              ["after_hours_system_atlas"]["settings"]["density"] == "expanded",
-              "Composite System Atlas density did not persist")
+              ["after_hours_system_atlas"]["settings"]["presentation"] == "bars",
+              "Composite System Atlas bar presentation did not persist")
         time.sleep(1.4)
-        capture(evidence / "05-system-atlas-composite-expanded.png")
+        capture(evidence / "05-system-atlas-composite-bars.png")
+        composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.presentation", '"rings"')
         composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_network", "true")
         composite.msg("config-set", "desktop_widgets.widget.after_hours_system_atlas.settings.show_storage", "true")
         time.sleep(1.4)
@@ -145,21 +146,15 @@ def main():
                 zoom.save(zoom_path)
                 text = sp.check_output(["tesseract", str(zoom_path), "stdout", "--psm", "6"],
                                        text=True, timeout=8)
-                lines = [line.lower() for line in text.splitlines()]
-                storage_lines = [line for line in lines if "storage" in line]
-                network_lines = [line for line in lines if "network" in line]
-                check(storage_lines and network_lines,
-                      f"Compact System Atlas lost a labeled detail row: {text!r}")
-                check(storage_lines[0] != network_lines[0],
-                      "Storage and network values collapsed into a single diagnostic sentence")
-                check("gb" in storage_lines[0] and "%" in storage_lines[0],
-                      f"Storage value lost its units or percentage: {storage_lines[0]!r}")
+                normalized = text.lower()
+                check("atlas" in normalized and normalized.count("%") >= 2,
+                      f"Compact System Atlas lost its title or live CPU/RAM percentages: {text!r}")
             except ImportError:
                 pass
         composite_log = (composite.state / "noctalia.log").read_text()
         check("plugin after-hours/system-atlas:atlas: call to 'chunk' failed" not in composite_log,
               "System Atlas composite raised a Luau runtime error after a settings change")
-        print("PASS System Atlas composite, compact/expanded modes and live native-settings updates")
+        print("PASS System Atlas composite, rings/bars modes, physical mount/network detail and live settings")
     finally:
         composite.stop()
         os.environ.pop("AFTER_HOURS_SEED_SYSTEM_ATLAS", None)

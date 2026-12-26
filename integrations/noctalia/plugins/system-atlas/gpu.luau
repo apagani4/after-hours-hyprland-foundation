@@ -1,3 +1,4 @@
+local contract = require("./widget_contract.luau")
 local requested = false
 
 local function number(value)
@@ -49,10 +50,11 @@ local function render()
   if temperature ~= nil then table.insert(details, string.format("%.0f°C", temperature)) end
   local detailText = #details > 0 and table.concat(details, " · ")
     or noctalia.tr(gpu and "atlas.sensor_unavailable" or "atlas.gpu_unavailable")
+  contract.setVisible(usage ~= nil or temperature ~= nil or used ~= nil)
   table.insert(children, ui.label({ text = detailText, fontSize = 10,
     color = "on_surface_variant", maxLines = 1 }))
 
-  desktopWidget.render(ui.column({ gap = 5, align = "stretch" }, children))
+  desktopWidget.render(ui.column(contract.merge({ gap = 5, align = "stretch" }), children))
 end
 
 function update() render() end

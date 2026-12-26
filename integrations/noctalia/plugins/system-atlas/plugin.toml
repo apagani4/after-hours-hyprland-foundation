@@ -1,6 +1,6 @@
 id = "after-hours/system-atlas"
 name = "After Hours System Atlas"
-version = "0.3.0"
+version = "0.4.0"
 plugin_api = 55
 author = "After Hours"
 license = "MIT"
@@ -45,27 +45,375 @@ display_name_key = "widgets.atlas"
   description_key = "settings.show_network.description"
   default = false
 
+  [[desktop_widget.setting]]
+  key = "presentation"
+  type = "select"
+  label_key = "settings.presentation.label"
+  description_key = "settings.presentation.description"
+  default = "auto"
+  options = [
+    { value = "auto", label_key = "settings.presentation.auto" },
+    { value = "rings", label_key = "settings.presentation.rings" },
+    { value = "bars", label_key = "settings.presentation.bars" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "show_history"
+  type = "bool"
+  label_key = "settings.show_history.label"
+  description_key = "settings.show_history.description"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "compact"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
+
 [[desktop_widget]]
 id = "cpu"
 entry = "cpu.luau"
 display_name_key = "widgets.cpu"
+
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
 
 [[desktop_widget]]
 id = "memory"
 entry = "memory.luau"
 display_name_key = "widgets.memory"
 
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
+
+
 [[desktop_widget]]
 id = "gpu"
 entry = "gpu.luau"
 display_name_key = "widgets.gpu"
+
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
+
 
 [[desktop_widget]]
 id = "storage"
 entry = "storage.luau"
 display_name_key = "widgets.storage"
 
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
+
+
 [[desktop_widget]]
 id = "network"
 entry = "network.luau"
 display_name_key = "widgets.network"
+
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "matte"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]

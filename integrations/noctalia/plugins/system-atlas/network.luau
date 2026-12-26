@@ -1,3 +1,5 @@
+local contract = require("./widget_contract.luau")
+
 local function number(value)
   return type(value) == "number" and value == value and value or nil
 end
@@ -15,31 +17,41 @@ local function render()
   local stats = noctalia.systemStats()
   local net = stats and stats.net
   local rx, tx = net and rate(net.rxBytesPerSec), net and rate(net.txBytesPerSec)
-  if rx == nil or tx == nil then
-    desktopWidget.render(ui.row({ gap = 8, align = "center" }, {
+  if rx == nil and tx == nil then
+    contract.setVisible(false)
+    desktopWidget.render(ui.row(contract.merge({ gap = 8 }), {
       ui.glyph({ name = "network", size = 17, color = "primary" }),
       ui.label({ text = noctalia.tr("atlas.network_unavailable"), fontSize = 11,
         color = "on_surface_variant", maxLines = 2 }),
     }))
     return
   end
-  desktopWidget.render(ui.column({ gap = 5, align = "stretch" }, {
+
+  local rows = {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "network", size = 17, color = "primary" }),
       ui.label({ text = noctalia.tr("atlas.network"), fontSize = 11,
         color = "on_surface_variant", flexGrow = 1 }),
+      ui.label({ text = (rx or "—") .. " ↓", fontSize = 10, color = "on_surface", maxLines = 1 }),
+      ui.label({ text = (tx or "—") .. " ↑", fontSize = 10, color = "on_surface", maxLines = 1 }),
     }),
-    ui.row({ gap = 14, align = "center" }, {
-      ui.row({ gap = 5, align = "center", flexGrow = 1 }, {
-        ui.glyph({ name = "arrow-down", size = 14, color = "secondary" }),
-        ui.label({ text = rx, fontSize = 12, fontWeight = "medium", color = "on_surface" }),
-      }),
-      ui.row({ gap = 5, align = "center", flexGrow = 1 }, {
-        ui.glyph({ name = "arrow-up", size = 14, color = "tertiary" }),
-        ui.label({ text = tx, fontSize = 12, fontWeight = "medium", color = "on_surface" }),
-      }),
-    }),
-  }))
+  }
+  local interfaces, names = net.interfaces or {}, {}
+  for name in pairs(interfaces) do table.insert(names, name) end
+  table.sort(names)
+  for index = 1, math.min(4, #names) do
+    local name, item = names[index], interfaces[names[index]]
+    local down, up = rate(item.rxBytesPerSec), rate(item.txBytesPerSec)
+    if down ~= nil or up ~= nil then
+      table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+        ui.label({ text = name, fontSize = 10, color = "on_surface_variant", flexGrow = 1, maxLines = 1 }),
+        ui.label({ text = down or "—", fontSize = 10, color = "on_surface", maxLines = 1 }),
+        ui.label({ text = up or "—", fontSize = 10, color = "on_surface", maxLines = 1 }),
+      }))
+    end
+  end
+  contract.setVisible(true)
+  desktopWidget.render(ui.column(contract.merge({ gap = 6, align = "stretch" }), rows))
 end
 
 function update() render() end

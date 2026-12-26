@@ -17,12 +17,12 @@ rg -q 'key = "hide_when_idle"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'key = "background"[[:space:]]*$' "$plugin_dir/plugin.toml"
 rg -q 'ui\.progress' "$plugin_dir/scene.luau"
 rg -q 'setUpdateInterval' "$plugin_dir/scene.luau"
-rg -q '^version = "0\.3\.0"$' "$atlas_dir/plugin.toml"
+rg -q '^version = "0\.4\.0"$' "$atlas_dir/plugin.toml"
 rg -q 'local function detailRow' "$atlas_dir/atlas.luau"
 rg -q 'detailRow\("thermometer"' "$atlas_dir/atlas.luau"
 rg -q 'detailRow\("database"' "$atlas_dir/atlas.luau"
 rg -q 'detailRow\("arrows-down-up"' "$atlas_dir/atlas.luau"
-rg -q 'noctalia\.tr\("atlas\.used"\)' "$atlas_dir/atlas.luau"
+rg -q 'noctalia\.tr\("atlas\.live"\)' "$atlas_dir/atlas.luau"
 ! rg -q 'table\.concat\(details' "$atlas_dir/atlas.luau"
 rg -q 'setWantsSecondTicks\(showSeconds and not showMedia\)' "$plugin_dir/scene.luau"
 rg -q 'getConfig\("background"\)' "$plugin_dir/scene.luau"
@@ -185,7 +185,7 @@ ids = [entry.get("id") for kind in ("desktop_widget", "widget", "shortcut", "bar
 if len(ids) != len(set(ids)):
     raise SystemExit(f"Plugin entry IDs must be unique across entry kinds: {ids}")
 atlas = tomllib.loads((root / "integrations/noctalia/plugins/system-atlas/plugin.toml").read_text())
-if atlas.get("version") != "0.3.0":
+if atlas.get("version") != "0.4.0":
     raise SystemExit("System Atlas layout revision must update its plugin version")
 for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_review.py",
                 "application_surface_review.py", "application_colors_review.py", "staging_review.py",

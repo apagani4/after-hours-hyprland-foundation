@@ -65,6 +65,74 @@ entry = "scene.luau"
   description_key = "settings.grid_card.description"
   default = false
 
+  [[desktop_widget.setting]]
+  key = "show_cover"
+  type = "bool"
+  label_key = "settings.show_cover.label"
+  description_key = "settings.show_cover.description"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "show_metadata"
+  type = "bool"
+  label_key = "settings.show_metadata.label"
+  description_key = "settings.show_metadata.description"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "surface"
+  type = "select"
+  label_key = "settings.surface.label"
+  description_key = "settings.surface.description"
+  default = "translucent"
+  options = [
+    { value = "matte", label_key = "settings.surface.matte" },
+    { value = "translucent", label_key = "settings.surface.translucent" },
+    { value = "open", label_key = "settings.surface.open" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "surface_opacity"
+  type = "double"
+  label_key = "settings.surface_opacity.label"
+  description_key = "settings.surface_opacity.description"
+  default = 0.88
+  min = 0.35
+  max = 1.0
+  step = 0.05
+
+  [[desktop_widget.setting]]
+  key = "surface_radius"
+  type = "double"
+  label_key = "settings.surface_radius.label"
+  description_key = "settings.surface_radius.description"
+  default = 12.0
+  min = 0.0
+  max = 28.0
+  step = 1.0
+
+  [[desktop_widget.setting]]
+  key = "presentation_density"
+  type = "select"
+  label_key = "settings.density.label"
+  description_key = "settings.density.description"
+  default = "normal"
+  options = [
+    { value = "compact", label_key = "settings.density.compact" },
+    { value = "normal", label_key = "settings.density.normal" },
+    { value = "editorial", label_key = "settings.density.editorial" },
+  ]
+
+  [[desktop_widget.setting]]
+  key = "visibility"
+  type = "select"
+  label_key = "settings.visibility.label"
+  description_key = "settings.visibility.description"
+  default = "always"
+  options = [
+    { value = "always", label_key = "settings.visibility.always" },
+    { value = "hide_when_inactive", label_key = "settings.visibility.hide_when_inactive" },
+  ]
 [[widget]]
 id = "theme_picker"
 entry = "theme_picker.luau"

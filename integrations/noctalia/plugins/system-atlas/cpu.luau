@@ -1,3 +1,5 @@
+local contract = require("./widget_contract.luau")
+
 local function safe(value)
   return type(value) == "number" and value == value and value or nil
 end
@@ -7,12 +9,14 @@ local function render()
   local stats = noctalia.systemStats()
   local value = stats and stats.cpu and safe(stats.cpu.usagePercent)
   if value == nil then
+    contract.setVisible(false)
     desktopWidget.render(ui.label({ text = noctalia.tr("atlas.sensor_unavailable"),
       fontSize = 11, color = "on_surface_variant" }))
     return
   end
   value = math.max(0, math.min(100, value))
-  desktopWidget.render(ui.column({ gap = 5, align = "stretch" }, {
+  contract.setVisible(true)
+  desktopWidget.render(ui.column(contract.merge({ gap = 5, align = "stretch" }), {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "cpu", size = 17, color = "primary" }),
       ui.label({ text = noctalia.tr("atlas.cpu"), fontSize = 11,
