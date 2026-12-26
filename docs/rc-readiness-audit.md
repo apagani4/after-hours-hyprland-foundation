@@ -112,3 +112,71 @@ no una prueba de corte de energía o de todos los puntos de fallo.
 | Recuperación STUDIO | `Functional` en flujo sintético; quedan pruebas de interrupción exhaustivas antes de RC. |
 
 Nada se clasifica como `Accepted`; hace falta uso físico del propietario.
+
+## Revisión de esta sesión — 2026-12-26
+
+Checkout revisado: `experiment/restyle-phase2`, con base `e424357` y commits
+locales `fd19725` (Fase 1), `e453c5e` (Fase 2) y `e2c14c6` (cursor de captura).
+El commit `3532e01` completa el locale español de esos fixtures. Se usó el
+runtime existente Noctalia v5.6.0; la auditoría `noctalia-build.py audit
+phase1-xdg-app-launch-79218f6` reprodujo y comparó la serie fijada de 20
+parches. No se recompiló ni modificó C++ o el binario staged.
+
+### Resuelto y probado en esta sesión
+
+| Área | Estado | Evidencia y límite |
+| --- | --- | --- |
+| Estado de recuperación y backups | `Functional` | `status`/`doctor` señalan registros pendientes; copias de perfil omiten sockets, FIFOs y dispositivos y limpian solo el temporal propio si falla una copia. `./tests/validate.sh` pasó los tests aislados de punteros, recuperación y backups. |
+| `Alt+Tab` nativo | `Experimental` | El modo `--native-window-switcher` reemplaza solo los dos handles portables identificados, re-aplica tras `configreloaded` y restaura el ciclo al salir. Nested verificó selección siguiente/anterior y 1366×768/1920×1080. Un tap muy rápido puede soltar Alt antes del traspaso de foco y dejar el overlay abierto hasta Escape; no es default ni se considera resuelto para uso diario. |
+| `Overview` y espacios especiales | `Functional` | Nested confirmó clic real en `+`, `special:magic` con `id: null`, etiqueta española y acción no disponible para usarlo como destino. La bandeja conserva una fila accionable con datos compactos; no se rediseñó la superficie. |
+| Dusk, Paper y Viaduct | `Functional` | Capturas sintéticas a 1366×768 y 1920×1080 revisadas a tamaño nativo con barra/calendario en español; capturas de Kitty, Dolphin y Firefox sintéticos a 1366×768. No constituyen revisión de hardware ni aprobación estética. |
+| Apps y esquema oscuro | `Functional` | En nested, libadwaita cambió de fondo claro a oscuro con el portal privado `color-scheme=1`; los lanzamientos de terminal por `--app-colors` mantuvieron el proceso Kitty anterior y aplicaron Paper al nuevo. Qt/Firefox no heredaron una paleta global. Kitty negro sobre Paper queda como contraste duro observable, sin cambiar preferencias personales. |
+
+Los valores heredados `storyboard`, `lanes` y `focus_strip` siguen siendo
+reconocidos por el lector de preferencias, pero `spatial_overview.luau`
+resuelve los tres al `quick_switcher`. Settings solo ofrece
+`quick_switcher` y `desktop_strip`; no hay una vista storyboard independiente
+en el flujo actual ni se revisó una superficie separada.
+
+### Bloqueantes y pendientes hacia Beta pública
+
+- No existe `LICENSE` raíz ni `THIRD_PARTY_NOTICES.md` versionado. El
+  propietario debe escoger y revisar la licencia raíz; hay que separar código,
+  fuentes, iconos, wallpapers y assets generados. Los registros de Dusk,
+  Observatory/NASA y Viaduct no sustituyen esa revisión de redistribución,
+  atribución y marcas.
+- El `main` local sigue en `d2a7b37` y contiene rutas heredadas de
+  Quickshell/Atlas (`scripts/desktop-action.sh`, `install.sh`, `rollback.sh`,
+  `shell-mode.sh`). No es antecesor de `experiment/restyle-phase2`; elegir una
+  base de publicación o migrar la rama requiere una decisión separada. No se
+  publicó ni se hizo push.
+- Falta reproducir una instalación limpia fuera de CachyOS, cubrir otras
+  distribuciones, GPU, drivers y topologías reales. DP-1/DP-3 son nombres de
+  datos locales, no supuestos funcionales del portable; la prueba anidada no
+  certifica VRR, frametimes ni juegos.
+- Las pruebas anidadas con `shell.lang=es` y locale `es_ES.utf8` muestran
+  `Guía` y calendario en español. `Ambient Instrument` permanece como nombre
+  propio del módulo (`studio.widget_ambient_instrument` en el catálogo local);
+  no se inventó un alias español. En el catálogo upstream v5.6.0,
+  `assets/translations/es.json` no define cadenas de `launcher.browser` que
+  están en inglés en `en.json`. Cuando esas vistas se abren, los fallbacks
+  exactos incluyen `All`, `All Apps`, `Categories`, `Pinned`, `Providers`,
+  `Recent`, `Power`, `Settings`, `Show Grid View`, `Show List View`,
+  `Prioritize Frequent Results`, `Use Default Ordering`, `Other Apps` y
+  `Search Results`. Es un hallazgo del catálogo; el launcher no se abrió en
+  esta tanda para verificar cada etiqueta a la vista. No se añadieron parches
+  C++ de traducción. Apps GTK/Qt,
+  Firefox, nombres de apps/proveedores y contenido de clientes mantienen sus
+  catálogos y desktop entries propios.
+- `Alt+Tab` optativo necesita una solución o criterio de aceptación para el
+  tap breve y revisión física de teclado, foco y varias apps. Fase 3 del
+  roadmap de preferencias/STUDIO se omitió por esta válvula: la Fase 2 no quedó
+  limpia para avanzar con margen.
+- La búsqueda versionada de rutas de hogar no halló una ruta personal en
+  archivos del proyecto; la única coincidencia observada fue el patrón de
+  higiene en `tests/validate.sh`. Repetir el escaneo sobre el artefacto final.
+
+Se dejó staged la candidata `21a192a11ecb-432f3217a5d3` en el prefijo privado
+de releases, sin seleccionarla ni iniciar sesión. `Current`/`Previous` se
+mantuvieron intactos y el perfil personal continúa `stopped`, sin registros de
+recuperación. No se clasifica nada como `Accepted`.
