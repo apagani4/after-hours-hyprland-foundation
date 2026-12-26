@@ -45,7 +45,8 @@ OPTIONAL_CONTENTS = ("scripts/noctalia-terminal.py", "scripts/super-launcher.lua
                      "scripts/hyprbars-controls.lua", "scripts/hyprbars-window-action.py",
                      "scripts/hyprbars-action.py")
 RECOVERY_RECORDS = ("noctalia.pid", "session-state.json", "window-treatment.active",
-                    "super-launcher.active", "overview-binding.active", "compositor-preferences.active")
+                    "super-launcher.active", "overview-binding.active", "compositor-preferences.active",
+                    "window-switcher.active")
 MIGRATION_FILES = ("state/noctalia/settings.toml", "state/noctalia/state.toml")
 RELEASE_PATH_RE = re.compile(rb"(?P<prefix>[^\"'\s]+/releases/)(?P<tag>[0-9a-f]{12}-[0-9a-f]{12})(?P<suffix>/[^\"'\s]*)")
 BEHAVIOR_MODES = {"everyday", "ambient", "gaming"}
@@ -857,6 +858,8 @@ def schedule_mode_restart(root, release, profile, mode, active, env_values, call
                     start.append("--no-super")
                 if env_values.get("AFTER_HOURS_SUPER_IN_GAMING") == "0":
                     start.append("--no-super-in-gaming")
+                if env_values.get("AFTER_HOURS_NATIVE_WINDOW_SWITCHER") == "1":
+                    start.append("--native-window-switcher")
                 started = sp.run(start, env=env, text=True, capture_output=True, timeout=45)
                 print(started.stdout, end="", flush=True)
                 if started.stderr:
@@ -923,6 +926,8 @@ def main():
     parser.add_argument("--no-super", action="store_true", help="disable the opt-in standalone Super binding")
     parser.add_argument("--no-super-in-gaming", action="store_true",
                         help="disable standalone Super taps in Gaming mode")
+    parser.add_argument("--native-window-switcher", action="store_true",
+                        help="opt into Noctalia's native Alt+Tab window switcher for this session")
     args = parser.parse_args()
     command_name = args.command
     root = args.root.expanduser().absolute()
@@ -1118,6 +1123,8 @@ def main():
             argv.append("--super-launcher")
         if args.no_super_in_gaming:
             argv.append("--no-super-in-gaming")
+        if args.native_window_switcher:
+            argv.append("--native-window-switcher")
         if not args.foreground:
             detached_start(launcher, argv, env, profile)
             return

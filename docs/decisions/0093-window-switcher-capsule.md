@@ -32,3 +32,21 @@ the existing spatial_overview ID remains a compatibility entry for
 external callers. The content fits the current page or search result
 inside the native frame. The frame itself stays fixed because the
 Noctalia v5.6.0 manifest has no content width.
+
+## 2026-12-26 session opt-in review
+
+The portable baseline now registers reversible Lua handles for
+`Alt+Tab`/`Alt+Shift+Tab`. An explicit `--native-window-switcher` session option
+temporarily replaces only those two owned handles with Noctalia v5.6.0's native
+selector, and restore reinstates the baseline cycle. If a binding is external
+or ambiguous, the integration leaves it unchanged and skips the opt-in. The
+fresh profile seed uses the native `compact` style; default sessions keep the
+portable compositor cycle.
+
+Nested tests at 1366×768 and 1920×1080 confirmed forward/reverse selection,
+modifier-held release, config-reload reapplication, and baseline restoration.
+They also reproduced one boundary: on a very fast `Alt+Tab` tap, the modifier
+release can arrive before Noctalia has keyboard focus, leaving the overlay
+open until Escape. The opt-in therefore remains `Experimental`; it is not the
+default until a physical keyboard review and a reliable short tap are
+confirmed. No C++ code or staged runtime was changed for this session path.

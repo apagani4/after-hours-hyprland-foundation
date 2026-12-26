@@ -14,8 +14,16 @@ hl.config({
     decoration = { rounding = 8 },
     animations = { enabled = false },
 })
-hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
-hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
+_G.after_hours_alt_tab_callback = function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = true }))
+end
+_G.after_hours_alt_shift_tab_callback = function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+end
+_G.after_hours_alt_tab_handle = hl.bind("ALT + TAB", _G.after_hours_alt_tab_callback,
+    { description = "After Hours baseline Alt+Tab" })
+_G.after_hours_alt_shift_tab_handle = hl.bind("ALT + SHIFT + TAB", _G.after_hours_alt_shift_tab_callback,
+    { description = "After Hours baseline Alt+Shift+Tab" })
 for i = 1, 10 do
     local key = i % 10
     hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = i }))

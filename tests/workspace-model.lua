@@ -111,6 +111,8 @@ for _, item in ipairs(specialView.workspaces) do
 end
 assert(specialWorkspace and specialWorkspace.special and #specialWorkspace.windows == 1)
 assert(#model.activeWorkspaces(specialView) == 1 and #specialView.minimized == 0)
+assert(model.action("workspace", nil, specialWorkspace) == nil)
+assert(model.action("move", magic, specialWorkspace) == nil)
 local specialFocus = model.action("focus", magic)
 assert(specialFocus and specialFocus:find('w.workspace and w.workspace.name==', 1, true))
 local specialWindow = { mapped = true, pid = magic.pid, initial_class = magic.initialClass,

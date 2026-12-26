@@ -19,7 +19,8 @@ ROLES = {*UNITS, "waybar"}
 SESSION = ("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")
 CALLER_XDG = ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS")
 COMPOSITOR_MARKERS = ("window-treatment.active", "super-launcher.active",
-                      "overview-binding.active", "compositor-preferences.active")
+                      "overview-binding.active", "compositor-preferences.active",
+                      "window-switcher.active")
 PROC_ROOT = Path("/proc")
 
 

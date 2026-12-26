@@ -23,8 +23,18 @@ hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty"))
 -- Familiar aliases for people arriving from GNOME, KDE or Windows. The
 -- compositor dispatcher closes gracefully; it does not kill a process.
 hl.bind("ALT + F4", hl.dsp.window.close())
-hl.bind("ALT + TAB", hl.dsp.window.cycle_next({ next = true }))
-hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
+_G.after_hours_alt_tab_callback = function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = true }))
+end
+_G.after_hours_alt_shift_tab_callback = function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+end
+_G.after_hours_alt_tab_handle = hl.bind("ALT + TAB", _G.after_hours_alt_tab_callback, {
+    description = "After Hours baseline Alt+Tab",
+})
+_G.after_hours_alt_shift_tab_handle = hl.bind("ALT + SHIFT + TAB", _G.after_hours_alt_shift_tab_callback, {
+    description = "After Hours baseline Alt+Shift+Tab",
+})
 hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprlauncher"))
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("hyprlauncher"))

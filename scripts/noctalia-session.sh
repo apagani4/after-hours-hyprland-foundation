@@ -30,6 +30,7 @@ Options:
   --theme NAME             atelier, tidal, paper, observatory, viaduct or dusk (start defaults to paper)
   --window-treatment       apply the reversible flagship window appearance during start
   --app-colors             use the current palette for new Guide terminal launches
+  --native-window-switcher opt into Noctalia's native Alt+Tab selector for this session
   --mode MODE              ambient, everyday or gaming (default: everyday)
   --experimental           use the separately registered patched runtime
   --runtime PATH           approved Noctalia binary; also accepts NOCTALIA_BIN
@@ -68,6 +69,7 @@ lock_file="$state_root/session.lock"
 window_record_file="$state_root/window-treatment.active"
 super_record_file="$state_root/super-launcher.active"
 overview_binding_record_file="$state_root/overview-binding.active"
+window_switcher_record_file="$state_root/window-switcher.active"
 compositor_preferences_record_file="$state_root/compositor-preferences.active"
 compositor_preferences_helper="$repo_dir/scripts/compositor-preferences.py"
 export_path=
@@ -75,6 +77,7 @@ window_treatment=0
 app_colors=0
 super_launcher=0
 super_in_gaming=1
+native_window_switcher=0
 ready_fd=${AFTER_HOURS_READY_FD:-}
 unset AFTER_HOURS_READY_FD
 [[ -z "$ready_fd" || "$ready_fd" =~ ^[0-9]+$ && "$ready_fd" -gt 2 && "$ready_fd" != 7 && "$ready_fd" != 9 ]] || exit 2
@@ -118,6 +121,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-super-in-gaming)
             super_in_gaming=0
+            shift
+            ;;
+        --native-window-switcher)
+            native_window_switcher=1
             shift
             ;;
         --mode)
@@ -275,6 +282,9 @@ with_xdg() {
     export AFTER_HOURS_SUPER_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg panel-toggle launcher"')"
     export AFTER_HOURS_OVERVIEW_SOURCE="$repo_dir/scripts/session-keybindings.lua"
     export AFTER_HOURS_OVERVIEW_COMMAND="$(jq -nr --arg exe "$runtime_path" --arg helper "$repo_dir/scripts/noctalia-overview.sh" '[$helper, $exe] | @sh')"
+    export AFTER_HOURS_NATIVE_WINDOW_SWITCHER="$native_window_switcher"
+    export AFTER_HOURS_WINDOW_SWITCHER_SOURCE="$repo_dir/scripts/session-keybindings.lua"
+    export AFTER_HOURS_WINDOW_SWITCHER_COMMAND="$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg window-switcher hold"')"
     if [[ -n "$runtime_library_assets_dir" ]]; then
         export NOCTALIA_LIBRARY_ASSETS_DIR="$runtime_library_assets_dir"
     else
@@ -410,6 +420,44 @@ restore_overview_binding() {
     [[ "$(<"$overview_binding_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
     overview_binding_command restore || return 1
     rm -f -- "$overview_binding_record_file"
+}
+
+window_switcher_binding_command() {
+    local action=$1 quoted='""' code command
+    if [[ "$action" == window-switcher-apply ]]; then
+        command=$(jq -nr --arg exe "$runtime_path" '($exe | @sh) + " msg window-switcher"')
+        quoted=$(jq -n --arg command "$command" '$command')
+    fi
+    code=$(<"$repo_dir/scripts/session-keybindings.lua")
+    session_guard check || return 1
+    hyprctl eval "(function(...) $code
+end)(\"$action\",$quoted)" | grep -Fxq ok
+}
+
+apply_window_switcher_binding() {
+    [[ "$native_window_switcher" == 1 ]] || return 0
+    local binds
+    binds=$(hyprctl -j binds) || return 1
+    if ! jq -e '([.[] | select(.key == "TAB" and (.submap // "") == "" and .modmask == 8)] as $next
+        | [.[] | select(.key == "TAB" and (.submap // "") == "" and .modmask == 9)] as $reverse
+        | ($next | length) == 1 and ($reverse | length) == 1
+          and $next[0].description == "After Hours baseline Alt+Tab"
+          and $reverse[0].description == "After Hours baseline Alt+Shift+Tab")' <<<"$binds" >/dev/null; then
+        printf 'Alt+Tab has an external or ambiguous binding; native WindowSwitcher opt-in was skipped without changing any bind.\n' >&2
+        return 0
+    fi
+    window_switcher_binding_command window-switcher-apply || return 1
+    printf '%s\n' "$HYPRLAND_INSTANCE_SIGNATURE" > "$window_switcher_record_file" || {
+        window_switcher_binding_command window-switcher-restore || true
+        return 1
+    }
+}
+
+restore_window_switcher_binding() {
+    [[ -f "$window_switcher_record_file" ]] || return 0
+    [[ "$(<"$window_switcher_record_file")" == "$HYPRLAND_INSTANCE_SIGNATURE" ]] || return 1
+    window_switcher_binding_command window-switcher-restore || return 1
+    rm -f -- "$window_switcher_record_file"
 }
 
 report_capture_binding_conflict() {
@@ -773,6 +821,7 @@ recover_record() {
     restore_compositor_preferences || result=1
     restore_super_launcher || result=1
     restore_overview_binding || result=1
+    restore_window_switcher_binding || result=1
     restore_window_treatment || result=1
     session_guard restore || result=1
     return "$result"
@@ -838,6 +887,7 @@ restore_all() {
     fi
     [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
        -e "$overview_binding_record_file" ||
+       -e "$window_switcher_record_file" ||
        -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
         printf 'No hay un registro activo de sesión experimental.\n'
         return
@@ -853,6 +903,7 @@ restore_all() {
     # record a second time.
     [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
        -e "$overview_binding_record_file" ||
+       -e "$window_switcher_record_file" ||
        -e "$compositor_preferences_record_file" || -e "$pid_file" ]] || {
         printf 'Se restauró el estado anterior de la sesión.\n'
         return 0
@@ -873,6 +924,7 @@ status_cmd() {
     fi
     if [[ -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
           -e "$overview_binding_record_file" ||
+          -e "$window_switcher_record_file" ||
           -e "$compositor_preferences_record_file" ]]; then
         printf 'Session or recovery record present.\n'
     fi
@@ -904,6 +956,7 @@ start_cmd() {
     session_guard check
     if [[ -e "$pid_file" || -e "$record_file" || -e "$window_record_file" || -e "$super_record_file" ||
           -e "$overview_binding_record_file" ||
+          -e "$window_switcher_record_file" ||
           -e "$compositor_preferences_record_file" ||
           -e "$state_root/session-state.env" || -e "$state_root/window-treatment.env" ]]; then
         echo 'Existe un registro de una sesión anterior. Usa primero el lanzador correspondiente para restore.' >&2
@@ -921,6 +974,10 @@ start_cmd() {
     fi
     apply_overview_binding || {
             echo 'No se pudo aplicar el atajo temporal Super+Tab; se restaurará la sesión.' >&2
+        exit 1
+    }
+    apply_window_switcher_binding || {
+        echo 'No se pudo aplicar el atajo opcional del selector de ventanas; se restaurará la sesión.' >&2
         exit 1
     }
     report_capture_binding_conflict

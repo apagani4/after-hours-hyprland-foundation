@@ -145,6 +145,72 @@ local function reapplyOverviewBinding()
   end)
 end
 
+local function reapplyWindowSwitcherBinding()
+  if noctalia.getenv("AFTER_HOURS_NATIVE_WINDOW_SWITCHER") ~= "1" then return end
+  local sourcePath = noctalia.getenv("AFTER_HOURS_WINDOW_SWITCHER_SOURCE")
+  local command = noctalia.getenv("AFTER_HOURS_WINDOW_SWITCHER_COMMAND")
+  if type(sourcePath) ~= "string" or type(command) ~= "string"
+      or sourcePath == "" or command == "" or #command > 4096
+      or command:find("[%c]") then
+    noctalia.log("window-tools: native WindowSwitcher reactivation has no verified command")
+    return
+  end
+  local source = noctalia.readFile(sourcePath)
+  if type(source) ~= "string" or source == "" or #source > 16000 then
+    noctalia.log("window-tools: native WindowSwitcher reactivation source is unavailable")
+    return
+  end
+  run({ "hyprctl", "-j", "binds" }, function(result)
+    if result.exitCode ~= 0 then return end
+    local binds = decode(result.stdout)
+    if type(binds) ~= "table" then return end
+    local baselineNext, baselineReverse, external = 0, 0, 0
+    for _, bind in ipairs(binds) do
+      if (bind.modmask == 8 or bind.modmask == 9)
+          and string.upper(tostring(bind.key or "")) == "TAB"
+          and (bind.submap or "") == "" then
+        if bind.modmask == 8 and bind.description == "After Hours baseline Alt+Tab" then
+          baselineNext += 1
+        elseif bind.modmask == 9 and bind.description == "After Hours baseline Alt+Shift+Tab" then
+          baselineReverse += 1
+        elseif bind.description ~= "After Hours native window switcher" then
+          external += 1
+        end
+      end
+    end
+    local action = "window-switcher-apply"
+    if baselineNext ~= 1 or baselineReverse ~= 1 or external > 0 then
+      action = "window-switcher-suspend"
+      noctalia.log("window-tools: Alt+Tab has an external or ambiguous binding; kept it intact and suspended the native WindowSwitcher binding")
+    end
+    local expression = "(function(...) " .. source .. "\nend)(" .. noctalia.json.encode(action) .. ","
+      .. (noctalia.json.encode(command) or "\"\"") .. ")"
+    run({ "hyprctl", "eval", expression }, function(applied)
+      if applied.exitCode ~= 0 then
+        noctalia.log("window-tools: native WindowSwitcher reactivation failed")
+        return
+      end
+      if action ~= "window-switcher-apply" then return end
+      run({ "hyprctl", "-j", "binds" }, function(verified)
+        if verified.exitCode ~= 0 then return end
+        local current = decode(verified.stdout)
+        local nativeCount, cycleCount = 0, 0
+        for _, bind in ipairs(type(current) == "table" and current or {}) do
+          if (bind.modmask == 8 or bind.modmask == 9)
+              and string.upper(tostring(bind.key or "")) == "TAB"
+              and (bind.submap or "") == "" then
+            if bind.description == "After Hours native window switcher" then nativeCount += 1 end
+            if bind.dispatcher == "HL.Dispatcher(cycle_next)" then cycleCount += 1 end
+          end
+        end
+        if nativeCount ~= 2 or cycleCount ~= 0 then
+          noctalia.log("window-tools: native WindowSwitcher did not replace both Alt+Tab cycle binds cleanly")
+        end
+      end)
+    end)
+  end)
+end
+
 local function ipc(action, payload)
   local args = { "noctalia", "msg", "plugin", "after-hours/window-tools:minimize", "all", action }
   if payload ~= nil then table.insert(args, payload) end
@@ -467,6 +533,7 @@ state.subscription = noctalia.compositor.subscribe({}, function(event, data)
     refresh()
     reapplySuperAfterReload()
     reapplyOverviewBinding()
+    reapplyWindowSwitcherBinding()
   elseif relevant[event] then
     refresh()
   end

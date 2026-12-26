@@ -29,6 +29,13 @@ setup_wizard_enabled = false
 telemetry_enabled = false
 settings_show_advanced = false
 
+[shell.window_switcher]
+style = "compact"
+mru = true
+show_caption = true
+show_app_icon = true
+show_all_outputs = true
+
 [shell.shadow]
 alpha = 0.30
 

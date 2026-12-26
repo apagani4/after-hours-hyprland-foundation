@@ -16,6 +16,7 @@ end
 
 local function workspaceName(workspace)
   local name = workspace.name or workspace.key
+  if workspace.special and type(name) == "string" then return name:gsub("^special:", "") end
   if name == workspace.key then return tr("workspace") .. " " .. name end
   return name:gsub("^special:", "")
 end
@@ -212,15 +213,10 @@ function refreshOverview()
 end
 
 local function compactTrayItem(window, subtitle, action, key)
-  return ui.button({ key = key .. model.token(window), variant = "ghost", controlSize = "sm",
+  return ui.button({ key = key .. model.token(window), text = subtitle .. " · " .. title(window),
+    width = 158, fontSize = 10, variant = "ghost", controlSize = "sm",
     enabled = not state.actionPending, tooltip = title(window) .. " · " .. subtitle,
-    onClick = function() action(window) end }, {
-    ui.row({ gap = 5, width = 130, height = 31, paddingH = 5, align = "center",
-      fill = "surface_container_high", radius = 5, clip = true }, {
-      iconFor(window, 17),
-      ui.label({ text = title(window), fontSize = 10, maxWidth = 100, maxLines = 1 }),
-    }),
-  })
+    onClick = function() action(window) end })
 end
 
 local function trayRows(items, columns)
@@ -251,7 +247,7 @@ local function minimizedSection()
     radius = 6 }, {
     ui.label({ text = tr("minimized") .. " · " .. tostring(#windows), fontSize = 11,
       fontWeight = "bold" }),
-    ui.column({ gap = 3, align = "stretch" }, trayRows(rows, 6)),
+    ui.column({ gap = 3, align = "stretch" }, trayRows(rows, 4)),
   })
 end
 
@@ -272,7 +268,7 @@ local function specialSection()
     radius = 6 }, {
     ui.label({ text = tr("special_workspaces") .. " · " .. tostring(#rows), fontSize = 11,
       fontWeight = "bold" }),
-    ui.column({ gap = 3, align = "stretch" }, trayRows(rows, 6)),
+    ui.column({ gap = 3, align = "stretch" }, trayRows(rows, 4)),
   })
 end
 
@@ -504,7 +500,7 @@ local function desktopStrip(groups, width)
       table.insert(cards, desktopWorkspace(workspace, math.min(contentWidth, 172), 36))
     end
     table.insert(columns, ui.column({ width = groupWidth, gap = 8, padding = 10,
-      fill = "surface_container_lowest", radius = 8, align = "stretch" }, {
+      fill = "surface_container_low", radius = 8, align = "stretch" }, {
       ui.row({ gap = 5, align = "center" }, {
         ui.label({ text = group.monitor and group.monitor.name or tr("other_workspaces"),
           flexGrow = 1, fontSize = 15, fontWeight = "bold", maxLines = 1 }),
@@ -592,9 +588,11 @@ function render()
     local selected = selectedWorkspace and selectedWindow(selectedWorkspace)
     local actions = selectedActions(selected, selectedWorkspace)
     if actions then table.insert(children, actions) end
-    table.insert(children, ui.label({ text = tr("keyboard_hint_desktop"), fontSize = 13,
-      color = "on_surface", maxLines = 2, paddingH = 8, paddingV = 5,
-      fill = "surface_container_high", radius = 5 }))
+    table.insert(children, ui.row({ paddingH = 8, paddingV = 5,
+      fill = "surface_container_high", radius = 5 }, {
+      ui.label({ text = tr("keyboard_hint_desktop"), fontSize = 13,
+        color = "on_surface", maxLines = 2 }),
+    }))
   end
   panel.render(ui.column({ gap = 9, padding = 14, align = "stretch", flexGrow = 1,
     fill = "surface", radius = 8 }, children))
