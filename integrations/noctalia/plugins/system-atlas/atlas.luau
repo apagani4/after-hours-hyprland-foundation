@@ -70,9 +70,9 @@ local function ring(label, value, detail, color)
 end
 
 local function graph()
-  if #history.cpu < 2 then return ui.box({ height = 26 }) end
+  if #history.cpu < 2 then return ui.box({ width = 220, height = 26 }) end
   return ui.graph({ values = history.cpu, values2 = history.ram, color = "primary", color2 = "secondary",
-    lineWidth = 2, fillOpacity = 0.12, height = 30, flexGrow = 1 })
+    lineWidth = 2, fillOpacity = 0.12, width = 220, height = 30 })
 end
 
 local function detailRow(icon, label, value, color)
@@ -202,23 +202,19 @@ function update()
     push(history.ram, ramUsage)
   end
   local cpu, ram = clamp(cpuUsage), clamp(ramUsage)
-  local usedMb, totalMb = number(stats.ram.usedMb), number(stats.ram.totalMb)
-  local ramDetail = usedMb ~= nil and totalMb ~= nil and totalMb > 0
-    and (percent(ram) .. " · " .. megabytes(usedMb) .. " / " .. megabytes(totalMb)) or percent(ram)
   local extras = optionalRows(stats, showGpu, showStorage, showNetwork)
   contract.setVisible(true)
 
   if presentation == "rings" then
-    local body = {
-      ring("CPU", cpu, percent(cpu), "primary"),
-      ring("RAM", ram, percent(ram), "secondary"),
-      ui.column({ gap = 5, flexGrow = 1, align = "stretch" }, {
-        ui.label({ text = noctalia.tr("atlas.title"), fontSize = 12,
-          fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+    desktopWidget.render(ui.column(contract.merge({ gap = 8, align = "stretch" }), {
+      ui.label({ text = noctalia.tr("atlas.title"), fontSize = 14,
+        fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+      ui.row({ gap = 12, align = "center" }, {
+        ring("CPU", cpu, percent(cpu), "primary"),
+        ring("RAM", ram, percent(ram), "secondary"),
         showHistory and graph() or ui.box({ height = 4 }),
       }),
-    }
-    desktopWidget.render(ui.row(contract.merge({ gap = 12, align = "center" }), body))
+    }))
     return
   end
 
@@ -234,7 +230,7 @@ function update()
     }),
     ui.row({ gap = 12, align = "center" }, {
       meter("CPU", cpu, percent(cpu), "primary"),
-      meter("RAM", ram, ramDetail, "secondary"),
+      meter("RAM", ram, percent(ram), "secondary"),
     }),
   }
   for _, extra in ipairs(extras) do table.insert(body, extra) end

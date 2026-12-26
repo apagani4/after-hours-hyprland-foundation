@@ -127,6 +127,7 @@ ast.parse((root / "tests/fixtures/native_composition_completion_review.py").read
 ast.parse((root / "tests/fixtures/overview_layout_review.py").read_text())
 ast.parse((root / "tests/fixtures/session_recovery_review.py").read_text())
 ast.parse((root / "tests/fixtures/studio_grid_review.py").read_text())
+ast.parse((root / "tests/fixtures/widget_catalog_review.py").read_text())
 expected = ["wifi", "bluetooth", "notification", "audio", "media",
             "after-hours/ambient-instrument:desktop_tools"]
 for name in ("atelier", "observatory", "paper", "tidal", "viaduct", "dusk"):

@@ -84,9 +84,9 @@ function update()
         showCover and media.artwork(player, 42) or ui.glyph({ name = "vinyl", size = 34, color = "primary" }),
         ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
           ui.label({ text = title ~= "" and title or tr("untitled_track"),
-            fontSize = 14, fontWeight = "medium", color = "on_surface", maxLines = 2 }),
+            fontSize = 14, fontWeight = "medium", color = "on_surface", maxLines = 2, maxWidth = 220 }),
           showMetadata and ui.label({ text = subtitle, fontSize = 12, color = "on_surface_variant",
-            maxLines = 1 }) or nil,
+            maxLines = 1, maxWidth = 220 }) or nil,
         }),
       }),
       progress and ui.progress({ progress = progress, fill = "primary", track = "outline_variant",

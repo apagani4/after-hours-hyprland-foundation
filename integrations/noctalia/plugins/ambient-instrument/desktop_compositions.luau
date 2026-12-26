@@ -47,7 +47,7 @@ local presets = {
   study = { title = "study", description = "study_tip",
     visible = { clock = true, tasks = true, timer = true, schedule = true },
     required = { clock = 1, tasks = 1, timer = 1, schedule = 1 },
-    layout = { clock = { 1, 1 }, tasks = { 1, 2 }, timer = { 1, 3 }, schedule = { 2, 1 } } },
+    layout = { clock = { 1, 1 }, tasks = { 1, 2 }, timer = { 1, 4 }, schedule = { 2, 1 } } },
   portable = { title = "portable", description = "portable_tip",
     visible = { clock = true, calendar = true, battery = true },
     required = { clock = 1, calendar = 1, battery = 1 },
