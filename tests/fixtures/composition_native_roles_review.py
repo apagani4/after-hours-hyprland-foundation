@@ -42,7 +42,14 @@ def main():
         time.sleep(.2)
         capture(evidence / "02b-missing-widget-guidance.png")
 
-        pointer.move(677, 394)
+        panels = [layer for output in inspect()[2].values()
+                  for level in output["levels"].values() for layer in level
+                  if layer.get("namespace") == "noctalia-panel"]
+        check(len(panels) == 1, "Expected one live composition panel before opening native editor")
+        panel = panels[0]
+        inset = 14  # Noctalia's layer includes its shadow margin.
+        pointer.move(panel["x"] + panel["w"] // 2,
+                     panel["y"] + inset + int((panel["h"] - 2 * inset) * .83))
         pointer.click()
         until(lambda: any(layer["namespace"] == "noctalia-desktop-widgets-editor"
                           for output in inspect()[2].values()
@@ -56,10 +63,20 @@ def main():
         check(tomllib.loads(session.settings.read_text()) == before,
               "Opening and cancelling the native widget editor changed settings")
         session.panel("desktop_compositions")
-        pointer.move(538, 485)
+        panels = [layer for output in inspect()[2].values()
+                  for level in output["levels"].values() for layer in level
+                  if layer.get("namespace") == "noctalia-panel"]
+        check(len(panels) == 1, "Expected one live composition panel after returning from native editor")
+        panel = panels[0]
+        capture(evidence / "03-returned-from-native-editor.png")
+        pointer.move(panel["x"] + int(panel["w"] * .27), panel["y"] + 400)
         pointer.click()
-        pointer.move(895, 580)
+        time.sleep(.2)
+        capture(evidence / "04-ambient-draft.png")
+        pointer.move(panel["x"] + int(panel["w"] * .91), panel["y"] + panel["h"] - 58)
         pointer.click()
+        time.sleep(.2)
+        capture(evidence / "05-apply-attempt.png")
 
         def applied():
             state = tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
@@ -69,8 +86,10 @@ def main():
         until(applied, "Ambient did not place the native media_player widget")
         state = tomllib.loads(session.settings.read_text())
         after = state["desktop_widgets"]["widget"]
-        check(after["atelier_media"]["cx"] == 1065 and after["atelier_media"]["cy"] == 430,
+        check(after["atelier_media"]["cx"] == 843 and after["atelier_media"]["cy"] == 156,
               "Native media_player did not receive the Ambient placement")
+        check(after["atelier_media"]["box_width"] == 304 and after["atelier_media"]["box_height"] == 240,
+              "Native media_player did not receive the shared grid size")
         check(after["atelier_media"]["settings"] == media["settings"],
               "Applying a composition changed native media settings")
         check(after["atelier_calendar"]["settings"] == calendar["settings"],
@@ -81,7 +100,12 @@ def main():
               "Applying a composition changed dock favourites")
         capture(evidence / "03-native-media-role-applied.png")
 
-        pointer.move(482, 580)
+        panels = [layer for output in inspect()[2].values()
+                  for level in output["levels"].values() for layer in level
+                  if layer.get("namespace") == "noctalia-panel"]
+        check(len(panels) == 1, "Expected one live composition panel before Undo")
+        panel = panels[0]
+        pointer.move(panel["x"] + int(panel["w"] * .18), panel["y"] + panel["h"] - 58)
         pointer.click()
         until(lambda: tomllib.loads(session.settings.read_text())["desktop_widgets"]["widget"]
               == widgets, "Undo did not restore native widget placement")

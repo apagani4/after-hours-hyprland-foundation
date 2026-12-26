@@ -2,12 +2,11 @@
 -- Only known After Hours widgets plus supported native desktop widget types participate.
 -- Unknown widgets, widget settings, bar modules and dock favourites are untouched.
 
+local grid = require("./widget_grid.luau")
 local function tr(key) return noctalia.tr("compositions." .. key) end
 local profile = noctalia.pluginDataDir()
-local libraryPath = profile and (profile .. "/desktop-compositions.json") or nil
 local journalPath = profile and (profile .. "/desktop-composition-transaction.json") or nil
 local busy, notice, choice = false, nil, ""
-local savedName, savedIndex, nameInputGeneration, library = "", 0, 0, { version = 1, items = {} }
 local widgetRows, outputRows = {}, {}
 
 local typeRoles = {
@@ -22,25 +21,57 @@ local typeRoles = {
   ["after-hours/system-atlas:gpu"] = "system",
   ["after-hours/system-atlas:storage"] = "system",
   ["after-hours/system-atlas:network"] = "system",
+  ["after-hours/ambient-instrument:editorial_clock"] = "clock",
+  ["after-hours/ambient-instrument:agenda"] = "calendar",
+  ["after-hours/ambient-instrument:day_board"] = "tasks",
+  ["after-hours/ambient-instrument:pomodoro"] = "timer",
+  ["after-hours/ambient-instrument:weekly_schedule"] = "schedule",
+  ["after-hours/ambient-instrument:quick_access"] = "quick",
 }
 
 local presets = {
   minimal = { title = "quiet", description = "quiet_tip", visible = { clock = true },
-    required = {},
-    anchor = { clock = { 0.14, 0.17 } } },
+    required = { clock = 1 }, layout = { clock = { 1, 1 } } },
   everyday = { title = "everyday", description = "everyday_tip",
     visible = { clock = true, calendar = true },
-    required = { clock = true, calendar = true },
-    anchor = { clock = { 0.13, 0.16 }, calendar = { 0.15, 0.43 } } },
+    required = { clock = 1, calendar = 1 },
+    layout = { clock = { 1, 1 }, calendar = { 2, 1 } } },
   ambient = { title = "ambient", description = "ambient_tip",
     visible = { clock = true, calendar = true, media = true },
-    required = { clock = true, calendar = true, media = true },
-    anchor = { clock = { 0.12, 0.14 }, calendar = { 0.14, 0.43 }, media = { 0.78, 0.56 } } },
+    required = { clock = 1, calendar = 1, media = 1 },
+    layout = { clock = { 1, 1 }, calendar = { 1, 2 }, media = { 2, 1 } } },
   system = { title = "system", description = "system_tip",
     visible = { clock = true, calendar = true, system = true },
-    required = { clock = true, calendar = true, system = true },
-    anchor = { clock = { 0.12, 0.14 }, calendar = { 0.14, 0.45 }, system = { 0.80, 0.48 } } },
+    required = { clock = 1, calendar = 1, system = 1 },
+    layout = { clock = { 1, 1 }, calendar = { 1, 2 }, system = { 2, 1 } } },
+  study = { title = "study", description = "study_tip",
+    visible = { clock = true, tasks = true, timer = true, schedule = true },
+    required = { clock = 1, tasks = 1, timer = 1, schedule = 1 },
+    layout = { clock = { 1, 1 }, tasks = { 1, 2 }, timer = { 1, 3 }, schedule = { 2, 1 } } },
+  portable = { title = "portable", description = "portable_tip",
+    visible = { clock = true, calendar = true, battery = true },
+    required = { clock = 1, calendar = 1, battery = 1 },
+    layout = { clock = { 1, 1 }, calendar = { 1, 2 }, battery = { 2, 1 } } },
 }
+
+local roleOrder = { "clock", "calendar", "media", "system", "tasks", "timer", "schedule", "quick", "battery" }
+local roleType = {
+  clock = "clock", calendar = "calendar", media = "ambient", system = "system",
+  tasks = "tasks", timer = "timer", schedule = "schedule", quick = "quick", battery = "battery",
+}
+local gridSizes = {
+  clock = grid.sizes["1x1"], calendar = grid.sizes["1x2"],
+  media = grid.sizes["1x2"], system = grid.sizes["1x2"],
+  tasks = grid.sizes["1x2"], timer = grid.sizes["1x1"],
+  schedule = grid.sizes["1x2"], quick = grid.sizes["1x1"],
+  battery = grid.sizes["1x1"],
+}
+
+local function widgetSize(role, data)
+  local default = gridSizes[role]
+  return type(data.box_width) == "number" and data.box_width > 0 and data.box_width or (default and default[1] or 0),
+    type(data.box_height) == "number" and data.box_height > 0 and data.box_height or (default and default[2] or 0)
+end
 
 local function equal(a, b)
   if type(a) == "number" and type(b) == "number" then return math.abs(a - b) < 0.01 end
@@ -50,11 +81,6 @@ end
 local function enabledOrDefault(value)
   if type(value) == "boolean" then return value end
   return true
-end
-
-local function validName(value)
-  return type(value) == "string" and #value >= 1 and #value <= 32
-    and value:match("^[%w _%-]+$") ~= nil
 end
 
 local function validId(value)
@@ -127,45 +153,6 @@ local function persist(path, value)
   local pending = path .. ".new"
   if not noctalia.writeFile(pending, encoded) then return false end
   return noctalia.renameFile(pending, path) == true
-end
-
-local function validateComposition(record)
-  if type(record) ~= "table" or record.version ~= 1 or not validName(record.name)
-      or type(record.widgets) ~= "table" or #record.widgets > 48 then return nil end
-  local seen, result = {}, { version = 1, name = record.name, widgets = {} }
-  for _, row in ipairs(record.widgets) do
-    if type(row) ~= "table" or typeRoles[row.type] == nil
-        or type(row.role) ~= "number" or row.role % 1 ~= 0 or row.role < 1 or row.role > 16
-        or type(row.index) ~= "number" or row.index % 1 ~= 0 or row.index < 1 or row.index > 48
-        or type(row.x) ~= "number" or row.x ~= row.x or row.x < 0.03 or row.x > 0.97
-        or type(row.y) ~= "number" or row.y ~= row.y or row.y < 0.03 or row.y > 0.97
-        or type(row.enabled) ~= "boolean" then return nil end
-    local key = row.type .. ":" .. row.role .. ":" .. row.index
-    if seen[key] then return nil end
-    seen[key] = true
-    table.insert(result.widgets, { type = row.type, role = row.role, index = row.index,
-      x = row.x, y = row.y, enabled = row.enabled })
-  end
-  return result
-end
-
-local function loadLibrary()
-  library = { version = 1, items = {} }
-  if not libraryPath then return false end
-  local data = noctalia.readFile(libraryPath)
-  if not data then return true end
-  if #data > 65536 then return false end
-  local decoded = noctalia.json.decode(data)
-  if type(decoded) ~= "table" or decoded.version ~= 1 or type(decoded.items) ~= "table"
-      or #decoded.items > 8 then return false end
-  local names = {}
-  for _, item in ipairs(decoded.items) do
-    local valid = validateComposition(item)
-    if not valid or names[string.lower(valid.name)] then return false end
-    names[string.lower(valid.name)] = true
-    table.insert(library.items, valid)
-  end
-  return true
 end
 
 local function loadJournal()
@@ -259,18 +246,29 @@ local function presetSteps(id)
       local targetVisible = preset.visible[role] == true
       local currentEnabled = enabledOrDefault(data.enabled)
       addStep(steps, row.id, "enabled", currentEnabled, targetVisible)
-      if targetVisible then
+      -- A recipe places the first instance of a role. Additional user-created
+      -- instances keep their native geometry instead of being stacked on it.
+      if targetVisible and index == 1 then
         local output = positionOf(row)
         if output then
-          local anchor = preset.anchor[role] or { 0.78, 0.56 }
-          local x = math.clamp(anchor[1] + (index - 1) * 0.035, 0.04, 0.96)
-          local y = math.clamp(anchor[2] + (index - 1) * 0.12, 0.05, 0.95)
-          addStep(steps, row.id, "cx", data.cx, math.floor(output.width * x + 0.5))
-          addStep(steps, row.id, "cy", data.cy, math.floor(output.height * y + 0.5))
-          addStep(steps, row.id, "placement_width",
-            type(data.placement_width) == "number" and data.placement_width or output.width, output.width)
-          addStep(steps, row.id, "placement_height",
-            type(data.placement_height) == "number" and data.placement_height or output.height, output.height)
+          local anchor = preset.layout[role]
+          if anchor then
+            local size = gridSizes[role]
+            if size then
+              local x = anchor[1] == 1 and (output.width / 2 - (grid.column / 2 + grid.gap / 2))
+                or (output.width / 2 + (grid.column / 2 + grid.gap / 2))
+              if size[1] > 304 then x = output.width / 2 end
+              local y = 36 + (anchor[2] - 1) * 128 + size[2] / 2
+              addStep(steps, row.id, "cx", data.cx, math.floor(x + 0.5))
+              addStep(steps, row.id, "cy", data.cy, math.floor(y + 0.5))
+              if type(data.box_width) == "number" then
+                addStep(steps, row.id, "box_width", data.box_width, size[1])
+              end
+              if type(data.box_height) == "number" then
+                addStep(steps, row.id, "box_height", data.box_height, size[2])
+              end
+            end
+          end
         end
       end
     end
@@ -278,72 +276,9 @@ local function presetSteps(id)
   return steps
 end
 
-local function outputRoles()
-  local roles = {}
-  for index, output in ipairs(outputRows) do roles[output.name] = index end
-  return roles
-end
-
-local function snapshotComposition(name)
-  local roles, counts, entries = outputRoles(), {}, {}
-  for _, row in ipairs(widgetRows) do
-    local data = row.data
-    if typeRoles[data.type] then
-      local output = activeOutput(data)
-      local role = output and roles[output.name] or nil
-      local width = type(data.placement_width) == "number" and data.placement_width
-        or (output and output.width)
-      local height = type(data.placement_height) == "number" and data.placement_height
-        or (output and output.height)
-      if role and width and height and width > 0 and height > 0
-          and type(data.cx) == "number" and type(data.cy) == "number" then
-        local key = data.type .. ":" .. role
-        counts[key] = (counts[key] or 0) + 1
-        table.insert(entries, { type = data.type, role = role, index = counts[key],
-          x = math.clamp(data.cx / width, 0.03, 0.97),
-          y = math.clamp(data.cy / height, 0.03, 0.97),
-          enabled = enabledOrDefault(data.enabled) })
-      end
-    end
-  end
-  return validateComposition({ version = 1, name = name, widgets = entries })
-end
-
-local function savedSteps(record)
-  local steps, roles, counts = {}, outputRoles(), {}
-  local indexed = {}
-  for _, row in ipairs(widgetRows) do
-    local data = row.data
-    local output = typeRoles[data.type] and activeOutput(data) or nil
-    local role = output and roles[output.name] or nil
-    if role then
-      local key = data.type .. ":" .. role
-      counts[key] = (counts[key] or 0) + 1
-      indexed[key .. ":" .. counts[key]] = row
-    end
-  end
-  for _, saved in ipairs(record.widgets) do
-    local key = saved.type .. ":" .. saved.role .. ":" .. saved.index
-    local row = indexed[key]
-    local output = row and positionOf(row)
-    if row and output then
-      addStep(steps, row.id, "cx", row.data.cx, math.floor(output.width * saved.x + 0.5))
-      addStep(steps, row.id, "cy", row.data.cy, math.floor(output.height * saved.y + 0.5))
-      addStep(steps, row.id, "placement_width",
-        type(row.data.placement_width) == "number" and row.data.placement_width or output.width, output.width)
-      addStep(steps, row.id, "placement_height",
-        type(row.data.placement_height) == "number" and row.data.placement_height or output.height, output.height)
-      addStep(steps, row.id, "enabled", enabledOrDefault(row.data.enabled), saved.enabled)
-    end
-  end
-  return steps
-end
-
 local function prepareChoiceSteps()
-  if choice:match("^builtin:") then return presetSteps(choice:sub(9)) end
-  local index = tonumber(choice:match("^saved:(%d+)$"))
-  local record = index and library.items[index]
-  return record and savedSteps(record) or {}
+  local id = choice:match("^builtin:(.+)$")
+  return id and presetSteps(id) or {}
 end
 
 local function applySteps(steps, partial)
@@ -392,86 +327,13 @@ local function applySteps(steps, partial)
   nextStep(1)
 end
 
-local function saveCurrent()
-  local name = (savedName or ""):match("^%s*(.-)%s*$")
-  if not validName(name) then notice = tr("name_invalid"); render(); return end
-  if #library.items >= 8 then notice = tr("invalid"); render(); return end
-  for _, item in ipairs(library.items) do
-    if string.lower(item.name) == string.lower(name) then notice = tr("name_invalid"); render(); return end
-  end
-  local snapshot = snapshotComposition(name)
-  if not snapshot or #snapshot.widgets == 0 then notice = tr("no_managed"); render(); return end
-  table.insert(library.items, snapshot)
-  if not persist(libraryPath, library) then
-    table.remove(library.items)
-    notice = tr("failed")
-  else
-    savedName = ""
-    -- Declarative text inputs are intentionally uncontrolled in Noctalia 5.6:
-    -- a new key remounts this one field after save so it visibly clears.
-    nameInputGeneration += 1
-    savedIndex = #library.items
-    choice = "saved:" .. savedIndex
-    notice = tr("saved_ok")
-  end
-  render()
-end
-
-local function importClipboard()
-  local text = noctalia.clipboardText()
-  if type(text) ~= "string" or #text > 16384 then notice = tr("invalid"); render(); return end
-  local record = validateComposition(noctalia.json.decode(text))
-  if not record or #record.widgets == 0 or #library.items >= 8 then
-    notice = tr("invalid"); render(); return
-  end
-  for _, item in ipairs(library.items) do
-    if string.lower(item.name) == string.lower(record.name) then notice = tr("name_invalid"); render(); return end
-  end
-  table.insert(library.items, record)
-  if not persist(libraryPath, library) then
-    table.remove(library.items)
-    notice = tr("failed")
-  else
-    savedIndex = #library.items
-    choice = "saved:" .. savedIndex
-    notice = tr("imported")
-  end
-  render()
-end
-
-local function exportSelected()
-  local index = tonumber(choice:match("^saved:(%d+)$"))
-  local record = index and library.items[index]
-  local encoded = record and noctalia.json.encode(record) or nil
-  if type(encoded) ~= "string" or #encoded > 16384
-      or not noctalia.copyToClipboard(encoded, "application/json") then
-    notice = tr("invalid")
-  else
-    notice = tr("copied")
-  end
-  render()
-end
-
-local function deleteSelected()
-  local index = tonumber(choice:match("^saved:(%d+)$"))
-  if not index or not library.items[index] then return end
-  local removed = table.remove(library.items, index)
-  if not persist(libraryPath, library) then
-    table.insert(library.items, index, removed)
-    notice = tr("failed")
-  else
-    choice, savedIndex, notice = "", 0, nil
-  end
-  render()
-end
-
 local function openNativeEditor()
   noctalia.runAsync({ "noctalia", "msg", "desktop-widgets-edit" }, function(result)
     if result.exitCode == 0 then panel.close() else notice = tr("failed"); render() end
   end)
 end
 
-local function compositionButton(id)
+local function compositionButton(id, missing)
   local item = presets[id]
   local selected = choice == "builtin:" .. id
   return ui.column({ gap = 3, flexGrow = 1, align = "stretch" }, {
@@ -479,108 +341,67 @@ local function compositionButton(id)
       variant = selected and "secondary" or "outline", controlSize = "md",
       enabled = not busy, onClick = function() choice = "builtin:" .. id; notice = nil; render() end }),
     ui.label({ text = tr(item.description), fontSize = 10,
-      color = "on_surface_variant", maxLines = 2 }),
+      color = "on_surface_variant", maxLines = 3 }),
+    missing and ui.label({ text = missing, fontSize = 10, color = "tertiary", maxLines = 2 }) or nil,
   })
 end
 
-local function sketch()
-  local markers, seen = {}, {}
-  local roleGlyph = { clock = "clock", calendar = "calendar", media = "vinyl", system = "cpu" }
-  local roleFill = { clock = "primary_container", calendar = "secondary_container",
-    media = "tertiary_container", system = "surface_container_high" }
-  local custom = tonumber(choice:match("^saved:(%d+)$"))
-  local customRecord = custom and library.items[custom]
-  local builtin = choice:match("^builtin:(.+)$")
-  for _, row in ipairs(widgetRows) do
-    local role = typeRoles[row.data.type]
-    if role and not seen[role] then
-      seen[role] = true
-      local x, y = row.data.cx, row.data.cy
-      local visible = enabledOrDefault(row.data.enabled)
-      if builtin and presets[builtin] then
-        visible = presets[builtin].visible[role] == true
-        local anchor = presets[builtin].anchor[role]
-        if anchor then x, y = anchor[1], anchor[2] end
-      elseif customRecord then
-        local saved
-        for _, item in ipairs(customRecord.widgets) do
-          if item.type == row.data.type then saved = item; break end
-        end
-        visible = saved ~= nil and saved.enabled or false
-        if saved then x, y = saved.x, saved.y end
-      else
-        local output = activeOutput(row.data)
-        local width = type(row.data.placement_width) == "number" and row.data.placement_width
-          or (output and output.width)
-        local height = type(row.data.placement_height) == "number" and row.data.placement_height
-          or (output and output.height)
-        if width and width > 0 then x = (tonumber(x) or 0) / width end
-        if height and height > 0 then y = (tonumber(y) or 0) / height end
-      end
-      if visible and type(x) == "number" and type(y) == "number" then
-        local px, py = math.floor(8 + math.clamp(x, 0.04, 0.88) * 166),
-          math.floor(7 + math.clamp(y, 0.06, 0.82) * 88)
-        table.insert(markers, ui.row({ key = "sketch:" .. role, width = 30, height = 20,
-          translateX = px, translateY = py - 118, fill = roleFill[role], radius = 6,
-          align = "center", justify = "center" }, {
-          ui.glyph({ name = roleGlyph[role], size = 12, color = "on_surface" }),
-        }))
-      end
-    end
-  end
-  local canvas = { ui.box({ width = 204, height = 118, fill = "surface_container_low",
-    border = "outline_variant/0.55", borderWidth = 1, radius = 8 }) }
-  for _, marker in ipairs(markers) do table.insert(canvas, marker) end
-  return ui.column({ width = 204, height = 118, clip = true, align = "start" }, canvas)
+local function widgetSummaryRow(row)
+  local role = typeRoles[row.data.type]
+  local output = activeOutput(row.data)
+  local width, height = widgetSize(role, row.data)
+  local enabled = enabledOrDefault(row.data.enabled)
+  local outputName = output and output.name or tr("unknown_output")
+  local geometry = type(row.data.cx) == "number" and type(row.data.cy) == "number"
+    and string.format("%s · %.0f, %.0f · %.0f×%.0f", outputName, row.data.cx, row.data.cy, width, height)
+    or outputName
+  local glyph = ({ clock = "clock", calendar = "calendar", media = "vinyl", system = "cpu",
+    tasks = "checklist", timer = "timer", schedule = "calendar-time", quick = "apps", battery = "battery" })[role]
+  return ui.row({ key = "instance:" .. row.id, gap = 8, padding = 7, align = "center",
+    fill = "surface_container_low", radius = 8 }, {
+    ui.glyph({ name = glyph or "components", size = 15, color = enabled and "primary" or "on_surface_variant" }),
+    ui.column({ gap = 1, flexGrow = 1, align = "start" }, {
+      ui.label({ text = tr(roleType[role] or "system") .. " · " .. row.id,
+        fontSize = 11, fontWeight = "medium", color = "on_surface", maxLines = 1 }),
+      ui.label({ text = geometry, fontSize = 9, color = "on_surface_variant", maxLines = 1 }),
+    }),
+    ui.label({ text = enabled and tr("widget_active") or tr("widget_hidden"),
+      fontSize = 9, color = enabled and "primary" or "on_surface_variant", maxLines = 1 }),
+  })
 end
 
 function render()
   readOutputs()
   readWidgets()
   local steps = prepareChoiceSteps()
-  local counts, countsByType = { clock = 0, calendar = 0, media = 0, system = 0 }, {}
+  local counts, activeCounts = {}, {}
   for _, row in ipairs(widgetRows) do
     local role = typeRoles[row.data.type]
     if role then
-      counts[role] += 1
-      countsByType[row.data.type] = (countsByType[row.data.type] or 0) + 1
+      counts[role] = (counts[role] or 0) + 1
+      if enabledOrDefault(row.data.enabled) then activeCounts[role] = (activeCounts[role] or 0) + 1 end
     end
   end
 
-  local missingSeen, missing = {}, {}
+  local missingByRole, missing = {}, {}
   local presetId = choice:match("^builtin:(.+)$")
   if presetId and presets[presetId] then
     for role, required in pairs(presets[presetId].required) do
-      if required and counts[role] == 0 then missingSeen[role] = true end
-    end
-  else
-    local index = tonumber(choice:match("^saved:(%d+)$"))
-    local saved = index and library.items[index]
-    for _, item in ipairs(saved and saved.widgets or {}) do
-      if (countsByType[item.type] or 0) < item.index then
-        local role = typeRoles[item.type]
-        if role then missingSeen[role] = true end
-      end
+      local absent = math.max(0, required - (counts[role] or 0))
+      if absent > 0 then missingByRole[role] = absent end
     end
   end
-  for _, role in ipairs({ "clock", "calendar", "media", "system" }) do
-    if missingSeen[role] then table.insert(missing, tr(role == "media" and "ambient" or role)) end
+  local missingTotal, presentTotal, activeTotal = 0, 0, 0
+  for _, role in ipairs(roleOrder) do
+    presentTotal += counts[role] or 0
+    activeTotal += activeCounts[role] or 0
+    local absent = missingByRole[role] or 0
+    if absent > 0 then
+      missingTotal += absent
+      table.insert(missing, tr(roleType[role]) .. " × " .. tostring(absent))
+    end
   end
 
-  local managed = {}
-  for _, role in ipairs({ "clock", "calendar", "media", "system" }) do
-    local labelKey = role == "media" and "ambient" or role
-    local glyph = ({ clock = "clock", calendar = "calendar", media = "vinyl", system = "cpu" })[role]
-    table.insert(managed, ui.row({ gap = 6, align = "center" }, {
-      ui.glyph({ name = glyph, size = 14, color = "primary" }),
-      ui.label({ text = tr(labelKey), fontSize = 10, color = "on_surface_variant",
-        flexGrow = 1, maxLines = 1 }),
-      ui.label({ text = tostring(counts[role]), fontSize = 11, fontWeight = "bold",
-        color = "on_surface", maxLines = 1 }),
-    }))
-  end
-
-  local currentCustom = tonumber(choice:match("^saved:(%d+)$"))
   local affected = {}
   for _, step in ipairs(steps) do
     local id = step.path:match("^desktop_widgets%.widget%.([%w_%-]+)%.")
@@ -589,30 +410,37 @@ function render()
   local affectedCount = 0
   for _ in pairs(affected) do affectedCount += 1 end
 
-  local names, options = {}, {}
-  for _, item in ipairs(library.items) do table.insert(names, item.name) end
-  table.insert(options, ui.row({ gap = 8, align = "stretch" },
-    { compositionButton("minimal"), compositionButton("everyday") }))
-  table.insert(options, ui.row({ gap = 8, align = "stretch" },
-    { compositionButton("ambient"), compositionButton("system") }))
-  if #names > 0 then
-    table.insert(options, ui.separator({ color = "outline_variant" }))
-    table.insert(options, ui.label({ text = tr("saved"), fontSize = 13, fontWeight = "bold" }))
-    table.insert(options, ui.row({ gap = 8, align = "center" }, {
-      ui.select({ key = "composition:saved", options = names,
-        selectedIndex = math.max(0, math.min(#names - 1, (currentCustom or savedIndex) - 1)),
-        width = 250, controlSize = "sm", enabled = not busy,
-        onChange = function(index)
-          savedIndex = tonumber(index or 0) + 1
-          choice = "saved:" .. savedIndex
-          render()
-        end }),
-      ui.button({ text = tr("delete"), variant = "ghost", controlSize = "sm",
-        enabled = currentCustom ~= nil and not busy, onClick = deleteSelected }),
-      ui.button({ glyph = "copy", tooltip = tr("copy"), variant = "ghost", controlSize = "sm",
-        enabled = currentCustom ~= nil, onClick = exportSelected }),
-    }))
+  local options = {}
+  table.insert(options, ui.label({ text = tr("instances_title"), fontSize = 13, fontWeight = "bold" }))
+  if #widgetRows == 0 then
+    table.insert(options, ui.label({ text = tr("no_instances"), fontSize = 11,
+      color = "on_surface_variant", maxLines = 2 }))
+  else
+    for _, row in ipairs(widgetRows) do
+      if typeRoles[row.data.type] then table.insert(options, widgetSummaryRow(row)) end
+    end
   end
+  table.insert(options, ui.separator({ color = "outline_variant" }))
+  table.insert(options, ui.label({ text = tr("recipes_title"), fontSize = 13, fontWeight = "bold" }))
+  local function missingFor(id)
+    local absent = {}
+    for role, required in pairs(presets[id].required) do
+      local count = counts[role] or 0
+      if count < required then
+        local amount = required - count
+        table.insert(absent, tr(roleType[role]) .. (amount > 1 and " × " .. tostring(amount) or ""))
+      end
+    end
+    table.sort(absent)
+    return #absent > 0 and tr("needs") .. " " .. table.concat(absent, ", ") or nil
+  end
+  table.insert(options, ui.row({ gap = 8, align = "stretch" },
+    { compositionButton("minimal", missingFor("minimal")), compositionButton("everyday", missingFor("everyday")) }))
+  table.insert(options, ui.row({ gap = 8, align = "stretch" },
+    { compositionButton("ambient", missingFor("ambient")), compositionButton("system", missingFor("system")) }))
+  table.insert(options, ui.row({ gap = 8, align = "stretch" },
+    { compositionButton("study", missingFor("study")), (counts.battery or 0) > 0
+      and compositionButton("portable", missingFor("portable")) or ui.box({ flexGrow = 1 }) }))
   if #missing > 0 then
     table.insert(options, ui.separator({ color = "outline_variant" }))
     table.insert(options, ui.row({ gap = 8, align = "center" }, {
@@ -626,55 +454,45 @@ function render()
       color = "on_surface_variant", maxLines = 2 }))
   end
   table.insert(options, ui.separator({ color = "outline_variant" }))
-  table.insert(options, ui.row({ gap = 8, align = "center" }, {
-    ui.button({ text = tr("editor"), variant = "ghost", controlSize = "sm",
-      enabled = not busy, onClick = openNativeEditor }),
-    ui.spacer({ flexGrow = 1 }),
-    ui.button({ text = tr("import"), variant = "ghost", controlSize = "sm",
-      enabled = not busy, onClick = importClipboard }),
-  }))
-  table.insert(options, ui.row({ gap = 7, align = "center" }, {
-    ui.input({ key = "composition:name:" .. tostring(nameInputGeneration),
-      value = savedName, placeholder = tr("save_name"),
-      width = 245, controlSize = "sm", onChange = function(value) savedName = tostring(value or "") end }),
-    ui.button({ text = tr("save"), variant = "outline", controlSize = "sm",
-      enabled = not busy and #library.items < 8, onClick = saveCurrent }),
-  }))
+  table.insert(options, ui.button({ text = tr("editor"), variant = "ghost", controlSize = "sm",
+    enabled = not busy, onClick = openNativeEditor }))
 
-  local selectedSaved = currentCustom and library.items[currentCustom]
-  local statusText
-  if selectedSaved then
-    local noun = affectedCount == 1 and tr("affected_one") or tr("affected_many")
-    statusText = tr("pending") .. " · " .. selectedSaved.name .. " · "
-      .. tostring(affectedCount) .. " " .. noun
-  elseif choice ~= "" then
-    local noun = affectedCount == 1 and tr("affected_one") or tr("affected_many")
-    statusText = tr("pending") .. " · " .. tostring(affectedCount) .. " " .. noun
-  else
-    statusText = tr("applied") .. " · " .. tr("current_layout")
+  local selectedPreset = choice:match("^builtin:(.+)$")
+  local selectedName = (selectedPreset and presets[selectedPreset] and tr(presets[selectedPreset].title))
+    or tr("current_layout")
+  local appliedName = tr("current_layout")
+  if choice == "" then
+    for _, id in ipairs({ "minimal", "everyday", "ambient", "system", "study" }) do
+      local absent = false
+      for role, required in pairs(presets[id].required) do
+        if (counts[role] or 0) < required then absent = true; break end
+      end
+      if not absent and #presetSteps(id) == 0 then appliedName = tr(presets[id].title); break end
+    end
   end
-  if #missing > 0 and choice ~= "" then
-    statusText = statusText .. " · " .. tr("missing_widgets") .. " " .. table.concat(missing, ", ")
-  end
+  local pending = choice ~= "" and (#steps > 0 or #missing > 0)
+  local statusText = pending and (tr("draft") .. " · " .. selectedName .. " · "
+    .. tostring(affectedCount) .. " " .. tr(affectedCount == 1 and "affected_one" or "affected_many"))
+    or (tr("applied") .. " · " .. (choice ~= "" and selectedName or appliedName))
+  if #missing > 0 and pending then statusText = statusText .. " · " .. tr("missing_widgets") .. ": " .. table.concat(missing, ", ") end
+  local journal = loadJournal()
 
   local body = {
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
         ui.label({ text = tr("title"), fontSize = 21, fontWeight = "bold", maxLines = 1 }),
-        ui.label({ text = tr("subtitle"), fontSize = 11, color = "on_surface_variant", maxLines = 2 }),
+        ui.label({ text = tr("subtitle"), fontSize = 11, color = "on_surface_variant", maxLines = 3 }),
       }),
       ui.button({ glyph = "close", tooltip = tr("close"), variant = "ghost", controlSize = "sm",
         onClick = function() panel.close() end }),
     }),
-    ui.separator({ color = "outline_variant" }),
-    ui.label({ text = tr("preview_label"), fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
-    ui.row({ gap = 12, align = "center", justify = "space_between" }, {
-      ui.column({ gap = 5, flexGrow = 1, align = "stretch" }, managed),
-      sketch(),
-    }),
+    ui.label({ text = tr("inventory_summary") .. " · " .. tostring(presentTotal) .. " "
+      .. tr("present") .. " · " .. tostring(activeTotal) .. " " .. tr("active") .. " · "
+      .. tostring(missingTotal) .. " " .. tr(missingTotal == 1 and "missing_one" or "missing_many"), fontSize = 10,
+      color = missingTotal > 0 and "tertiary" or "on_surface_variant", maxLines = 2 }),
     ui.scroll({ key = "composition-options", flexGrow = 1, gap = 8, align = "stretch" }, options),
-    ui.label({ text = statusText, fontSize = 11, color = #missing > 0 and "tertiary"
-      or (choice ~= "" and "secondary" or "on_surface_variant"), maxLines = 2 }),
+    ui.label({ text = statusText, fontSize = 11, fontWeight = "medium",
+      color = pending and "secondary" or "primary", maxLines = 2 }),
   }
   if notice then table.insert(body, ui.label({ text = notice, fontSize = 11,
     color = (notice == tr("failed") or notice == tr("invalid")) and "error" or "on_surface_variant",
@@ -682,19 +500,19 @@ function render()
   table.insert(body, ui.separator({ color = "outline_variant" }))
   table.insert(body, ui.row({ gap = 8, align = "center", justify = "space_between" }, {
     ui.button({ text = tr("undo"), variant = "ghost", controlSize = "sm",
-      enabled = not busy and loadJournal() ~= nil and loadJournal().phase == "applied",
+      enabled = not busy and journal ~= nil and journal.phase == "applied",
       onClick = function() local record = loadJournal(); if record then beginRestore(record) end end }),
     ui.button({ text = tr("discard"), variant = "outline", controlSize = "sm",
-      enabled = not busy and choice ~= "", onClick = function() choice = ""; notice = nil; render() end }),
+      enabled = not busy and pending, onClick = function() choice = ""; notice = nil; render() end }),
     ui.button({ text = #missing > 0 and tr("apply_available") or tr("apply"),
-      variant = "primary", controlSize = "sm", enabled = not busy and #steps > 0,
+      variant = #steps > 0 and "primary" or "ghost", controlSize = "sm",
+      enabled = not busy and #steps > 0,
       onClick = function() applySteps(prepareChoiceSteps(), #missing > 0) end }),
   }))
   panel.render(ui.column({ gap = 6, padding = 12, align = "stretch", flexGrow = 1 }, body))
 end
 function onOpen()
-  busy, notice, choice, savedName, savedIndex, nameInputGeneration = false, nil, "", "", 0, 0
-  if not loadLibrary() then notice = tr("invalid") end
+  busy, notice, choice = false, nil, ""
   local record = loadJournal()
   if record and record.phase == "applying" then
     beginRestore(record, tr("recovered"))

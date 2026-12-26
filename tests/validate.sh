@@ -64,10 +64,10 @@ test -s "$plugin_dir/desktop_tools.luau"
 test -s "$plugin_dir/desktop_tools_panel.luau"
 rg -q 'desktop_widgets\.widget_order' "$plugin_dir/desktop_compositions.luau"
 rg -q 'config-set' "$plugin_dir/desktop_compositions.luau"
-rg -q 'validateComposition' "$plugin_dir/desktop_compositions.luau"
+rg -q 'local function safePath' "$plugin_dir/desktop_compositions.luau"
 rg -q 'desktop-composition-transaction.json' "$plugin_dir/desktop_compositions.luau"
 rg -q 'affected_one' "$plugin_dir/translations/en.json"
-rg -q 'copyToClipboard' "$plugin_dir/desktop_compositions.luau"
+rg -q 'desktop-widgets-edit' "$plugin_dir/desktop_compositions.luau"
 rg -q 'desktop_compositions' "$plugin_dir/desktop_tools_panel.luau"
 test -s "$plugin_dir/spatial_overview.luau"
 test -s "$plugin_dir/workspace-model.luau"
@@ -195,7 +195,8 @@ for fixture in ("system_atlas_review.py", "hyprbars_review.py", "hyprbars_scale_
                 "workspace_output_review.py", "screenshot_freeze_review.py",
                 "launcher_pins_review.py", "studio_dock_size_review.py",
                 "display_compact_review.py", "super_tab_conflict_review.py",
-                "xdg_launch_review.py"):
+                "xdg_launch_review.py", "composition_native_roles_review.py",
+                "native_composition_completion_review.py", "compositions_review.py"):
     ast.parse((root / "tests/fixtures" / fixture).read_text())
 ast.parse((root / "tests/fixtures/gtk3_theme_probe.py").read_text())
 hyprbars = (root / "scripts/hyprbars-controls.lua").read_text()
@@ -224,7 +225,11 @@ composition_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', composition_source))
 composition_keys.update({"quiet", "quiet_tip", "everyday", "everyday_tip", "ambient_tip",
                          "system", "system_tip", "clock", "calendar", "ambient",
                          "missing_widgets", "add_widgets", "missing_tip", "apply_available",
-                         "partial_applied"})
+                         "partial_applied", "instances_title", "recipes_title", "inventory_summary",
+                         "present", "active", "missing", "missing_count", "missing_short", "needs",
+                         "unknown_output", "widget_active", "widget_hidden", "no_instances", "study",
+                         "study_tip", "portable", "portable_tip", "draft", "timer", "tasks", "schedule",
+                         "quick", "battery", "system"})
 tools_source = (root / "integrations/noctalia/plugins/ambient-instrument/desktop_tools_panel.luau").read_text()
 tools_keys = set(re.findall(r'tr\("([a-z0-9_]+)"\)', tools_source))
 tools_keys.update({"mode_everyday", "mode_ambient", "mode_gaming", "mode_unknown",
@@ -255,6 +260,20 @@ for locale in ("en", "es"):
         raise SystemExit(f"Missing {locale} compositor-preference translations: {missing}")
 if 'media_player = "media"' not in composition_source or 'sysmon = "system"' not in composition_source:
     raise SystemExit("Native media_player/sysmon widgets are not recognized by composition presets")
+if "placement_width" in composition_source or "placement_height" in composition_source:
+    raise SystemExit("Desktop composition writes fields outside the Noctalia 5.6 native widget schema")
+if any(token in composition_source for token in (
+        "desktop-compositions.json", "copyToClipboard", "clipboardText", "snapshotComposition")):
+    raise SystemExit("Desktop composition stores a second layout library outside native Settings")
+if "desktop-composition-transaction.json" not in composition_source or "restoreSteps" not in composition_source:
+    raise SystemExit("Desktop composition does not retain its reversible transaction journal")
+for role in ("editorial_clock", "agenda", "day_board", "pomodoro", "weekly_schedule", "quick_access"):
+    if f'after-hours/ambient-instrument:{role}' not in composition_source:
+        raise SystemExit(f"Desktop composition does not recognize local widget role: {role}")
+grid_a = (root / "integrations/noctalia/plugins/ambient-instrument/widget_grid.luau").read_text()
+grid_b = (root / "integrations/noctalia/plugins/system-atlas/widget_grid.luau").read_text()
+if grid_a != grid_b or 'column = 304' not in grid_a or 'gap = 16' not in grid_a:
+    raise SystemExit("After Hours plugin packages do not share the same grid contract")
 if 'noctalia.getenv("AFTER_HOURS_NOCTALIA_MODE")' not in tools_source:
     raise SystemExit("Desktop Tools does not show the actual session behavior mode")
 if 'openBuiltinPanel("control-center", "system")' not in tools_source or 'openBuiltinPanel("clipboard")' not in tools_source:
@@ -282,8 +301,9 @@ for locale in ("en", "es"):
     for key in ("widgets_summary", "widget_clock", "widget_calendar", "widget_volume", "widgets_none"):
         if f"studio.{key}" not in catalog:
             raise SystemExit(f"Missing {locale} STUDIO translation: studio.{key}")
-if 'height = 476' not in (root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text():
-    raise SystemExit("Desktop composition panel is not constrained for compact outputs")
+composition_manifest = (root / "integrations/noctalia/plugins/ambient-instrument/plugin.toml").read_text()
+if 'height = "content"' not in composition_manifest or "max_height = 680" not in composition_manifest:
+    raise SystemExit("Desktop composition panel does not use a bounded content height")
 preference_source = (root / "scripts/compositor-preferences.py").read_text()
 for key in ("touchpad_tap_to_click", "touchpad_disable_while_typing", "touchpad_clickfinger_behavior"):
     if f'"{key}"' not in preference_source:
