@@ -289,11 +289,19 @@ def doctor(root, profile):
         print("AVISO: hay dos raíces XDG_HOME iguales.")
     for label, path in (("perfil", profile), ("stage", root)):
         print(f"Lock {label}: {_lock_state(path / ('session.lock' if label == 'perfil' else 'stage.lock'))}.")
-    present = [name for name in (*RECOVERY_RECORDS, "service-recovery.pending") if (profile / name).exists()]
+    present = pending_records(profile)
     if present:
-        print("Registros de sesión presentes: " + ", ".join(present) + ". Conserva los archivos; revisa status y recover.")
+        print("Recuperación pendiente: " + ", ".join(present)
+              + ". Conserva los archivos y ejecuta `after-hours.py recover` desde el entorno original.")
     else:
         print("Registros de recuperación: ninguno en el perfil consultado.")
+    special = special_profile_entries(profile)
+    if special:
+        counts = ", ".join(f"{kind}={count}" for kind, count in sorted(special.items()))
+        print("Entradas especiales detectadas en config/state: " + counts
+              + ". Los backups omiten sockets, FIFOs y dispositivos.")
+    else:
+        print("Entradas especiales en config/state: ninguna.")
     ownership = profile / "session-state.json"
     if ownership.is_file() and not ownership.is_symlink():
         try:
@@ -379,9 +387,48 @@ def doctor(root, profile):
     print("Utilidades opcionales: " + ", ".join(f"{name}={'sí' if shutil.which(name) else 'no'}" for name in optional) + ".")
 
 
+def pending_records(profile):
+    return [name for name in (*RECOVERY_RECORDS, "service-recovery.pending")
+            if (profile / name).exists()]
+
+
+def session_status(profile):
+    """Return a clear read-only state, including orphaned recovery markers."""
+    operation = profile / "session.lock"
+    if operation.is_file():
+        with operation.open("r") as profile_lock:
+            try:
+                fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return "supervised (starting, running or restoring)"
+    return "recovery pending" if pending_records(profile) else "stopped"
+
+
+def special_profile_entries(profile):
+    """Count non-regular inodes in the live config/state trees without reading them."""
+    counts = {}
+    labels = ((stat.S_ISSOCK, "socket"), (stat.S_ISFIFO, "FIFO"),
+              (stat.S_ISBLK, "block-device"), (stat.S_ISCHR, "char-device"))
+    for folder in ("config", "state"):
+        base = profile / folder
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for directory, subdirs, files in os.walk(base, followlinks=False):
+            for name in (*subdirs, *files):
+                path = Path(directory) / name
+                try:
+                    mode = path.lstat().st_mode
+                except OSError:
+                    continue
+                for predicate, label in labels:
+                    if predicate(mode):
+                        counts[label] = counts.get(label, 0) + 1
+                        break
+    return counts
+
+
 def idle(profile, operation="changing releases"):
-    pending = [name for name in (*RECOVERY_RECORDS, "service-recovery.pending")
-               if (profile / name).exists()]
+    pending = pending_records(profile)
     if pending:
         labels = {"starting the session": "iniciar la sesión",
                   "installing or updating the release": "instalar o actualizar la release",
@@ -436,9 +483,18 @@ def backup(profile):
                 skipped.append(path.relative_to(profile).as_posix())
         return ignored
 
-    for folder in ("config", "state"):
-        if (profile / folder).is_dir():
-            shutil.copytree(profile / folder, dest / folder, symlinks=True, ignore=ignore_special)
+    try:
+        for folder in ("config", "state"):
+            if (profile / folder).is_dir():
+                shutil.copytree(profile / folder, dest / folder, symlinks=True, ignore=ignore_special)
+    except BaseException as error:
+        try:
+            shutil.rmtree(dest)
+        except OSError as cleanup_error:
+            raise RuntimeError(
+                f"Backup copy failed ({error}); its new temporary directory could not be removed ({cleanup_error})"
+            ) from error
+        raise
     if skipped:
         print(f"Backup skipped {len(skipped)} special entries:",
               json.dumps(sorted(skipped)[:12]), "(first 12)" if len(skipped) > 12 else "")
@@ -941,24 +997,17 @@ def main():
             print("Profile:", profile)
             operation = profile / "session.lock"
             if operation.is_file():
-                with operation.open("r") as profile_lock:
-                    try:
-                        fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    except BlockingIOError:
-                        print("Session: supervised (starting, running or restoring)")
-                    else:
-                        if any((profile / name).exists() for name in RECOVERY_RECORDS):
-                            print("Session: recovery pending")
-                        else:
-                            print("Session: stopped")
+                print("Session:", session_status(profile))
                 if (profile / "supervisor.log").exists():
                     print("Supervisor log:", profile / "supervisor.log")
                 if (profile / "mode-restart.log").exists():
                     print("Mode restart log:", profile / "mode-restart.log")
             else:
-                print("Session: stopped")
-            if (profile / "service-recovery.pending").exists():
-                print("Auxiliary service recovery: pending (run after-hours recover)")
+                print("Session:", session_status(profile))
+            pending = pending_records(profile)
+            if pending:
+                print("Registros pendientes:", ", ".join(pending))
+                print("Conserva los registros y ejecuta `after-hours.py recover` antes de iniciar o cambiar releases.")
             return
         if command_name == "restart-mode":
             need(args.mode in BEHAVIOR_MODES, "Provide --mode everyday, ambient or gaming")

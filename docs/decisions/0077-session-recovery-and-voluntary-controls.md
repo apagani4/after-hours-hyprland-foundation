@@ -125,3 +125,21 @@ the checkout. To restore a running shell use `python3 scripts/after-hours.py
 restore`. For a recovery record, `python3 scripts/after-hours.py recover`
 retains ambiguous records and retries pending auxiliary services. No command
 in this decision is run against the personal compositor by the nested tests.
+
+## Backup and recovery-status follow-up
+
+The read-only status command treats every recognized recovery record,
+including `service-recovery.pending`, as pending recovery whenever the
+session lock is not actively held. It lists the records and points to
+`after-hours.py recover`; `doctor` reports the same state and counts special
+inodes in the live `config/` and `state/` trees without reading their content.
+Release profile backups omit Unix sockets, FIFOs and device nodes. If copying
+a regular file fails, only the unique temporary backup directory created by
+that attempt is removed; earlier backups are retained. The original I/O error
+is propagated.
+
+This favors a clear recovery gate and preserves evidence over silently
+continuing with a partial backup. The unit test creates synthetic socket and
+FIFO entries and injects a copy error after a partial destination write. It
+checks that the earlier backup survives and the newly created partial copy is
+removed. This does not exercise filesystem failure modes on every filesystem.
