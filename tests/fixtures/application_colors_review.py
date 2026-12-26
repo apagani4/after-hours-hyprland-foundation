@@ -22,6 +22,10 @@ def main():
     s = Session(release)
     keys = Input(input_tool)
     s.start("--theme", "viaduct", "--app-colors")
+    s.msg("config-set", "shell.lang", '"es"')
+    check(s.msg("config-get", "shell.lang") == "'es'",
+          "Application color review did not select Spanish")
+    time.sleep(.65)
 
     def click(x, y):
         keys.move(x, y)

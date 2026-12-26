@@ -25,6 +25,10 @@ def main():
     session = Session(runtime)
     launched = []
     session.start("--theme", "viaduct", "--mode", "everyday")
+    session.msg("config-set", "shell.lang", '"es"')
+    check(session.msg("config-get", "shell.lang") == "'es'",
+          "Application surface review did not select Spanish")
+    time.sleep(.65)
 
     def close_group(processes, expected_classes):
         for process in processes:
