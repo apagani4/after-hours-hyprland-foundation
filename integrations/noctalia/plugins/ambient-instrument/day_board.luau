@@ -1,4 +1,6 @@
 local contract = require("./widget_contract.luau")
+-- Keep Noctalia’s aspect-fit measurement independent of which records are visible.
+local cardWidth, cardHeight = table.unpack(contract.grid.sizes["1x2"])
 local store = require("./local_store.luau")
 local function tr(key) return noctalia.tr("local_widgets." .. key) end
 
@@ -37,6 +39,8 @@ function update()
   for _, item in ipairs(tasks) do if not item.done then table.insert(open, item) end end
   local hasContent = #tasks > 0 or notes ~= ""
   contract.setVisible(hasContent)
+  local _, padding = contract.spacing()
+  local textWidth = cardWidth - 2 * padding
   local children = {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "checklist", size = 17, color = "primary" }),
@@ -47,23 +51,23 @@ function update()
   }
   if #open == 0 then
     table.insert(children, ui.label({ text = #tasks > 0 and tr("tasks_complete") or tr("no_tasks"),
-      fontSize = 11, color = "on_surface_variant", maxLines = 2 }))
+      fontSize = 11, color = "on_surface_variant", maxWidth = textWidth, maxLines = 2 }))
   else
     for index = 1, math.min(4, #open) do
       local item = open[index]
       table.insert(children, ui.row({ key = "open-task:" .. item.id, gap = 6, align = "center" }, {
         ui.button({ glyph = "circle", tooltip = tr("mark_done"), variant = "ghost", controlSize = "sm",
           onClick = function() toggle(item.id) end }),
-        ui.label({ text = item.title, fontSize = 11, color = "on_surface", flexGrow = 1, maxLines = 2 }),
+        ui.label({ text = item.title, fontSize = 11, color = "on_surface", flexGrow = 1, maxWidth = textWidth - 48, maxLines = 1 }),
       }))
     end
   end
   if notes ~= "" then
     local firstLine = notes:match("([^\n]+)") or ""
     table.insert(children, ui.label({ text = firstLine, fontSize = 13,
-      color = "on_surface_variant", maxLines = 2 }))
+      color = "on_surface_variant", maxWidth = textWidth, maxLines = 2 }))
   end
-  desktopWidget.render(ui.column(contract.merge({ gap = 5, align = "stretch" }), children))
+  desktopWidget.render(ui.column(contract.merge({ gap = 5, width = cardWidth, height = cardHeight, align = "stretch" }), children))
 end
 
 update()

@@ -37,6 +37,12 @@ def main():
     try:
         session.stop()
         install_native_catalog(session, 1920, 1080)
+        session.start("--theme", "paper", "--mode", "ambient", register=False)
+        session.stop()
+        session.start("--theme", "paper", "--mode", "ambient", register=False)
+        session.msg("config-set", "shell.lang", '"es"')
+        shot("00-normal-after-restart")
+        session.stop()
         board.write_text('{"version":1,"tasks":[],"notes":""}')
         schedule.write_text('{"version":1,"blocks":[]}')
         session.start("--theme", "paper", "--mode", "ambient", register=False)
@@ -97,6 +103,7 @@ def main():
         session.start("--theme", "paper", "--mode", "ambient", register=False)
         check(read(board) == saved_board and read(schedule) == saved_schedule,
               "Restart changed persisted widget content")
+        shot("09-extreme-after-restart")
         print("PASS task CRUD, note isolation and weekly CRUD with restart")
     finally:
         if session.process and session.process.poll() is None:

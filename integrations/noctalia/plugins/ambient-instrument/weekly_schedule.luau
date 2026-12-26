@@ -1,5 +1,7 @@
 local order = require("./schedule_order.luau")
 local contract = require("./widget_contract.luau")
+-- Keep Noctalia’s aspect-fit measurement independent of which records are visible.
+local cardWidth, cardHeight = table.unpack(contract.grid.sizes["1x2"])
 local store = require("./local_store.luau")
 local function tr(key) return noctalia.tr("local_widgets." .. key) end
 
@@ -27,6 +29,8 @@ function update()
   local blocks = load()
   table.sort(blocks, order)
   contract.setVisible(#blocks > 0)
+  local _, padding = contract.spacing()
+  local textWidth = cardWidth - 2 * padding
   local rows = {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "calendar-time", size = 17, color = "primary" }),
@@ -37,18 +41,18 @@ function update()
   }
   if #blocks == 0 then
     table.insert(rows, ui.label({ text = tr("no_schedule"), fontSize = 11,
-      color = "on_surface_variant", maxLines = 2 }))
+      color = "on_surface_variant", maxWidth = textWidth, maxLines = 2 }))
   else
     for index = 1, math.min(4, #blocks) do
       local item = blocks[index]
       table.insert(rows, ui.column({ gap = 1, align = "stretch" }, {
         ui.label({ text = tr("day_" .. tostring(item.day)) .. " · " .. item.start .. "–" .. item.finish,
           fontSize = 12, color = "primary", maxLines = 1 }),
-        ui.label({ text = item.title, fontSize = 11, color = "on_surface", maxLines = 2 }),
+        ui.label({ text = item.title, fontSize = 11, color = "on_surface", maxWidth = textWidth, maxLines = 1 }),
       }))
     end
   end
-  desktopWidget.render(ui.column(contract.merge({ gap = 6, align = "stretch" }), rows))
+  desktopWidget.render(ui.column(contract.merge({ gap = 6, width = cardWidth, height = cardHeight, align = "stretch" }), rows))
 end
 
 update()

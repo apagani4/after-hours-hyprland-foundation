@@ -77,10 +77,10 @@ function render()
   local rows = {}
   for _, item in ipairs(blocks) do
     table.insert(rows, ui.row({ key = "schedule:" .. item.id, gap = 7, align = "center" }, {
-      ui.column({ gap = 1, flexGrow = 1, align = "start" }, {
+      ui.column({ gap = 1, flexGrow = 1, align = "stretch" }, {
         ui.label({ text = tr("day_" .. tostring(item.day)) .. " · " .. item.start .. "–" .. item.finish,
           fontSize = 10, color = "primary", maxLines = 1 }),
-        ui.label({ text = item.title, fontSize = 11, color = "on_surface", maxLines = 2 }),
+        ui.label({ text = item.title, fontSize = 11, color = "on_surface", maxWidth = 560, maxLines = 2 }),
       }),
       ui.button({ glyph = "trash", tooltip = tr("delete_block"), variant = "ghost", controlSize = "sm",
         onClick = function() deleteBlock(item.id) end }),

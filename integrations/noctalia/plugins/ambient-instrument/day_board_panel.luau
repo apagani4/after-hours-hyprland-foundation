@@ -71,9 +71,9 @@ function render()
       ui.button({ glyph = item.done and "check" or "circle", tooltip = item.done and tr("mark_open") or tr("mark_done"),
         variant = "ghost", controlSize = "sm", onClick = function() setDone(item.id) end }),
       ui.label({ text = item.title, fontSize = 11, color = "on_surface",
-        flexGrow = 1, maxLines = 2 }),
-      item.done and ui.label({ text = tr("task_completed"), fontSize = 10,
-        color = "on_surface_variant" }) or nil,
+        flexGrow = 1, maxWidth = item.done and 400 or 488, maxLines = 2 }),
+      item.done and ui.label({ text = tr("task_completed"), fontSize = 11, fontWeight = "medium",
+        color = "on_surface" }) or nil,
       ui.button({ glyph = "trash", tooltip = tr("delete_task"), variant = "ghost", controlSize = "sm",
         onClick = function() deleteTask(item.id) end }),
     }))
@@ -104,7 +104,7 @@ function render()
       end }),
     ui.row({ gap = 8, align = "center", justify = "space_between" }, {
       notice and ui.label({ text = notice, fontSize = 10, color = "error", flexGrow = 1, maxLines = 2 }) or ui.label({ text = tr(notes ~= savedNotes and "notes_dirty" or "notes_saved"),
-        fontSize = 10, color = "on_surface_variant", flexGrow = 1 }),
+        fontSize = 11, fontWeight = "medium", color = "on_surface", flexGrow = 1 }),
       ui.button({ text = tr("save_notes"), variant = "primary", controlSize = "sm",
         onClick = function() save(true); render() end }),
     }),
