@@ -51,7 +51,10 @@ function update()
   end
 
   if player == nil and hideWhenIdle then
-    contract.setVisible(false)
+    -- Preserve the existing hard hide when the MPRIS provider leaves. The
+    -- generic `always` contract means an empty agenda may remain visible, but
+    -- a stale last-played title is never an acceptable empty-state surface.
+    desktopWidget.setVisible(false)
     return
   end
   contract.setVisible(player ~= nil or not hideWhenIdle)
