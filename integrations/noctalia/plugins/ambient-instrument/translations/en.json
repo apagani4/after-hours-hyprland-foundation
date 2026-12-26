@@ -1,4 +1,6 @@
 {
+  "local_widgets.notes_dirty": "Unsaved changes",
+  "local_widgets.notes_saved": "Saved",
   "settings.grid_card.label": "Grid format",
   "settings.grid_card.description": "Fit the player to a compact column.",
   "settings.show_seconds.label": "Show seconds",

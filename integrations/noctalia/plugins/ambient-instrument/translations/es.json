@@ -1,4 +1,6 @@
 {
+  "local_widgets.notes_dirty": "Cambios sin guardar",
+  "local_widgets.notes_saved": "Guardada",
   "settings.grid_card.label": "Formato de rejilla",
   "settings.grid_card.description": "Ajusta el reproductor a una columna compacta.",
   "settings.show_seconds.label": "Mostrar segundos",

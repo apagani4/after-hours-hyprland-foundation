@@ -2,6 +2,8 @@ local store = require("./local_store.luau")
 local function tr(key) return noctalia.tr("local_widgets." .. key) end
 local tasks, notes, draftTask, notice, inputGeneration = {}, "", "", nil, 0
 
+local savedNotes = ""
+
 local function clean(value, limit)
   if type(value) ~= "string" then return "" end
   value = value:gsub("[%z\1-\8\11\12\14-\31]", "")
@@ -13,6 +15,7 @@ local function load()
   local data = store.load("day-board.json", {})
   tasks = type(data.tasks) == "table" and data.tasks or {}
   notes = clean(data.notes, 4000)
+  savedNotes = notes
   local valid = {}
   for _, item in ipairs(tasks) do
     if type(item) == "table" and type(item.id) == "string" and type(item.title) == "string" then
@@ -23,8 +26,10 @@ local function load()
   tasks = valid
 end
 
-local function save()
-  if store.save("day-board.json", { version = 1, tasks = tasks, notes = notes }) then
+local function save(includeNotes)
+  local nextNotes = includeNotes and notes or savedNotes
+  if store.save("day-board.json", { version = 1, tasks = tasks, notes = nextNotes }) then
+    savedNotes = nextNotes
     notice = nil
     return true
   end
@@ -90,11 +95,16 @@ function render()
       #rows > 0 and rows or { ui.label({ text = tr("no_tasks"), fontSize = 11, color = "on_surface_variant" }) }),
     ui.label({ text = tr("notes_heading"), fontSize = 12, fontWeight = "bold" }),
     ui.input({ key = "day-board-notes", value = notes, multiline = true, height = 132,
-      placeholder = tr("notes_placeholder"), onChange = function(value) notes = clean(value, 4000) end }),
+      placeholder = tr("notes_placeholder"), onChange = function(value)
+        local wasDirty = notes ~= savedNotes
+        notes = clean(value, 4000)
+        if wasDirty ~= (notes ~= savedNotes) then render() end
+      end }),
     ui.row({ gap = 8, align = "center", justify = "space_between" }, {
-      notice and ui.label({ text = notice, fontSize = 10, color = "error", flexGrow = 1, maxLines = 2 }) or ui.spacer({ flexGrow = 1 }),
+      notice and ui.label({ text = notice, fontSize = 10, color = "error", flexGrow = 1, maxLines = 2 }) or ui.label({ text = tr(notes ~= savedNotes and "notes_dirty" or "notes_saved"),
+        fontSize = 10, color = "on_surface_variant", flexGrow = 1 }),
       ui.button({ text = tr("save_notes"), variant = "primary", controlSize = "sm",
-        onClick = function() save(); render() end }),
+        onClick = function() save(true); render() end }),
     }),
   }
   panel.render(ui.column({ gap = 9, padding = 16, fill = "surface", radius = 12, align = "stretch" }, body))
