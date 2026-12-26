@@ -51,6 +51,7 @@ def main():
         launch_guide()
         until(lambda: len(inspect()[1]) == 2, "The second terminal did not open")
         path = evidence / "01-kitty-light-and-dark.png"
+        keys.move(1320, 720)
         capture(path)
         clients = inspect()[1]
         dark = next(c for c in clients if c["pid"] == first)
@@ -64,6 +65,7 @@ def main():
         sp.run([sys.executable, helper, "alacritty"], env=env, check=True, timeout=5)
         until(lambda: any(c["class"] == "Alacritty" for c in inspect()[1]), "Alacritty did not open")
         path = evidence / "02-alacritty-light.png"
+        keys.move(1320, 720)
         capture(path)
         alacritty = next(c for c in inspect()[1] if c["class"] == "Alacritty")
         check(min(read_at(path, alacritty)) > 200, "Alacritty did not use Paper")

@@ -97,6 +97,7 @@ def main():
         focus(keys, b["address"])
         keys.send("keys", "d56", "d15", "u15")
         until(switcher_visible, "Alt+Tab did not reveal the native WindowSwitcher")
+        keys.move(1340, 740, "Review-A")
         capture(evidence / "native-window-switcher-1366.png", "Review-A")
         release_alt(keys)
         until(lambda: read("activewindow").get("address") == a["address"],
@@ -135,6 +136,7 @@ def main():
         focus(keys, b["address"])
         keys.send("keys", "d56", "d15", "u15")
         until(switcher_visible, "Native switcher did not open at 1920×1080")
+        keys.move(1890, 1050, "Review-A")
         capture(evidence / "native-window-switcher-1920.png", "Review-A")
         release_alt(keys)
         until(lambda: read("activewindow").get("address") == a["address"],

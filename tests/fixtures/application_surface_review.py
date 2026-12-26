@@ -9,16 +9,17 @@ import time
 
 from PIL import Image, ImageStat
 
-from review import capture, check, inspect, outputs, read
+from review import Input, capture, check, inspect, outputs, read
 from review_apps import launch, prepare
 from review_session import Session
 from spatial_review import until
 
 
 def main():
-    runtime, evidence_root = sys.argv[1:]
+    runtime, input_binary, evidence_root = sys.argv[1:]
     evidence = Path(evidence_root)
     evidence.mkdir(parents=True, exist_ok=True)
+    pointer = Input(input_binary)
     outputs((1366, 768, 1, 0, 0, 0))
     prepare()
     session = Session(runtime)
@@ -64,6 +65,7 @@ def main():
                 return sum(ImageStat.Stat(patch).mean) / 3
 
         baseline = evidence / "01-firefox-dolphin-kate-libadwaita.png"
+        pointer.move(1320, 720, "Review-A")
         capture(baseline)
         light = appearance(baseline, next(c for c in first_clients if c["class"].lower() == "zenity"))
         close_group(first, first_classes)
@@ -102,6 +104,7 @@ def main():
         time.sleep(.6)
         dark_image = evidence / "02-libadwaita-prefer-dark.png"
         clients = {c["class"].lower(): c for c in inspect()[1]}
+        pointer.move(1320, 720, "Review-A")
         capture(dark_image)
         dark = appearance(dark_image, clients["zenity"])
         check(light > 150 and dark < 100 and light - dark > 90,
