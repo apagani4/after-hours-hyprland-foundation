@@ -91,11 +91,11 @@ def main():
         capture(evidence / f"{role}-native-editor.png")
         check(role == "clock", "This fixture only adds the default native Clock type")
         # The editor's documented new-widget type defaults to Clock.
-        click(600, 95)
+        click(width // 2 - 83, 95)
         check(len(widgets()) == len(before),
               "Native editor wrote its draft before the user chose Done")
         capture(evidence / f"{role}-native-widget-draft.png")
-        click(1145, 95)  # Native Done action persists the user's addition.
+        click(width // 2 + 464, 95)  # Native Done action persists the user's addition.
         until(lambda: not editing() and len(widgets()) == len(before) + 1,
               "Native editor did not save exactly one widget")
         after = widgets()
