@@ -239,6 +239,18 @@ def main():
             pointer.click(allow_hover_redraw=True)
             marker = locale_dir / "synthetic-kitty-launch-requested"
             until(marker.exists, "Quick Access did not launch the pinned Kitty DesktopEntry")
+            received = dict(line.split("=", 1) for line in marker.read_text().splitlines())
+            for key in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME",
+                        "XDG_CACHE_HOME", "XDG_DATA_DIRS"):
+                check(received.get(key) == os.environ.get(key),
+                      f"Quick Access did not restore caller {key}")
+                check(str(session.state) not in received[key],
+                      f"Quick Access leaked the shell profile through {key}")
+            check(received.get("AFTER_HOURS_APP_XDG_CONFIG_HOME") == "<unset>",
+                  "Quick Access passed its caller mapping to the app")
+            (evidence / "quick-access-xdg.txt").write_text(
+                "Caller XDG roots restored; shell profile and caller mapping absent.\n")
+
             until(lambda: any(item.get("initialClass", "").lower().startswith("kitty")
                               for item in inspect()[1]), "Pinned Kitty did not map after launch")
             clients = inspect()[1]
