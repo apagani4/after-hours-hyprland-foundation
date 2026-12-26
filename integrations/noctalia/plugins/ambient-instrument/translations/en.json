@@ -1,4 +1,5 @@
 {
+  "local_widgets.task_completed": "Completed",
   "local_widgets.notes_dirty": "Unsaved changes",
   "local_widgets.notes_saved": "Saved",
   "settings.grid_card.label": "Grid format",

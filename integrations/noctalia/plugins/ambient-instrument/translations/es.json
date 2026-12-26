@@ -1,4 +1,5 @@
 {
+  "local_widgets.task_completed": "Completada",
   "local_widgets.notes_dirty": "Cambios sin guardar",
   "local_widgets.notes_saved": "Guardada",
   "settings.grid_card.label": "Formato de rejilla",

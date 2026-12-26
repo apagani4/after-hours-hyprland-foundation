@@ -72,6 +72,8 @@ function render()
         variant = "ghost", controlSize = "sm", onClick = function() setDone(item.id) end }),
       ui.label({ text = item.title, fontSize = 11, color = "on_surface",
         flexGrow = 1, maxLines = 2 }),
+      item.done and ui.label({ text = tr("task_completed"), fontSize = 10,
+        color = "on_surface_variant" }) or nil,
       ui.button({ glyph = "trash", tooltip = tr("delete_task"), variant = "ghost", controlSize = "sm",
         onClick = function() deleteTask(item.id) end }),
     }))

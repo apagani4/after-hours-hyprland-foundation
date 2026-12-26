@@ -477,6 +477,11 @@ function render()
   if #missing > 0 and pending then statusText = statusText .. " · " .. tr("missing_widgets") .. ": " .. table.concat(missing, ", ") end
   local journal = loadJournal()
 
+  local compact = false
+  local focused = noctalia.focusedOutputName()
+  for _, output in ipairs(noctalia.outputs()) do
+    if output.name == focused then compact = output.height <= 540; break end
+  end
   local body = {
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 2, flexGrow = 1, align = "start" }, {
@@ -490,7 +495,7 @@ function render()
       .. tr("present") .. " · " .. tostring(activeTotal) .. " " .. tr("active") .. " · "
       .. tostring(missingTotal) .. " " .. tr(missingTotal == 1 and "missing_one" or "missing_many"), fontSize = 10,
       color = missingTotal > 0 and "tertiary" or "on_surface_variant", maxLines = 2 }),
-    ui.scroll({ key = "composition-options", flexGrow = 1, gap = 8, align = "stretch" }, options),
+    ui.scroll({ key = "composition-options", height = compact and 248 or nil, flexGrow = compact and 0 or 1, gap = 8, align = "stretch" }, options),
     ui.label({ text = statusText, fontSize = 11, fontWeight = "medium",
       color = pending and "secondary" or "primary", maxLines = 2 }),
   }
