@@ -86,7 +86,7 @@ def main():
         time.sleep(.2)
         capture(evidence / f"{role}-missing-role-guidance.png")
         before = widgets()
-        panel_click(.50, .70)  # Native editor guidance after scrolling the recipe list.
+        panel_click(.50, .78)  # Native editor guidance after scrolling the recipe list.
         until(editing, "Missing-widget route did not open the native editor")
         capture(evidence / f"{role}-native-editor.png")
         check(role == "clock", "This fixture only adds the default native Clock type")
