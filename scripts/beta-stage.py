@@ -384,8 +384,19 @@ def doctor(root, profile):
             print(f"{unit}: {state}.")
         except (OSError, sp.TimeoutExpired):
             print(f"{unit}: no se pudo consultar.")
-    optional = ("grim", "slurp", "tesseract", "cliphist", "playerctl")
-    print("Utilidades opcionales: " + ", ".join(f"{name}={'sí' if shutil.which(name) else 'no'}" for name in optional) + ".")
+    optional = {name: shutil.which(name) for name in
+                ("grim", "slurp", "wl-copy", "tesseract", "cliphist", "playerctl")}
+    print("Utilidades opcionales: " + ", ".join(
+        f"{name}={'sí' if available else 'no'}" for name, available in optional.items()) + ".")
+    missing_capture = [name for name in ("grim", "slurp", "wl-copy") if not optional[name]]
+    if missing_capture:
+        print("Captura de respaldo sin Noctalia: no disponible; falta " + ", ".join(missing_capture) + ".")
+    if not optional["tesseract"]:
+        print("OCR del helper de captura: no disponible.")
+    if not optional["cliphist"]:
+        print("Historial del portapapeles con cliphist: no disponible.")
+    if not optional["playerctl"]:
+        print("playerctl: auxiliar de diagnóstico; los widgets multimedia usan MPRIS nativo.")
 
 
 def pending_records(profile):

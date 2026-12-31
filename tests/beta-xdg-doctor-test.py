@@ -1,10 +1,13 @@
 """Exercise XDG duplication detection and read-only lock reporting on fixtures."""
+from contextlib import redirect_stdout
 import importlib.util
+from io import StringIO
 from pathlib import Path
 import os
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 
 module_path = Path(__file__).resolve().parents[1] / "scripts/beta-stage.py"
@@ -46,5 +49,18 @@ with tempfile.TemporaryDirectory(prefix="ah-doctor-") as temporary:
     finally:
         child.terminate()
         child.wait(timeout=2)
+
+    result = StringIO()
+    with patch.dict(os.environ, clean, clear=True), patch.object(
+            stage.shutil, "which", side_effect=lambda name: "/fixture/" + name if name == "grim" else None
+    ), redirect_stdout(result):
+        stage.doctor(base / "releases", profile)
+    output = result.getvalue()
+    assert "grim=sí" in output and "wl-copy=no" in output
+    assert "Captura de respaldo sin Noctalia: no disponible; falta slurp, wl-copy." in output
+    assert "OCR del helper de captura: no disponible." in output
+    assert "Historial del portapapeles con cliphist: no disponible." in output
+    assert "los widgets multimedia usan MPRIS nativo." in output
+    assert not profile.exists()
 
 print("PASS XDG duplication warnings and read-only profile-lock inspection")

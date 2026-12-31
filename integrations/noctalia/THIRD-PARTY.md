@@ -49,7 +49,7 @@ The patch is a development artifact, not a redistribution of Noctalia. Any
 future distribution of a derived runtime must retain Noctalia's MIT notice,
 identify the exact upstream revision and disclose the After Hours changes.
 
-The fifteen local patches include upstream diff context. The exact upstream
+The [Noctalia patch series](../../patches/README.md) includes upstream diff context. The exact upstream
 notice from v5.6.0 is retained in
 [`patches/noctalia-v5.6/LICENSE.upstream`](../../patches/noctalia-v5.6/LICENSE.upstream).
 Neither runtime binary is distributed from this repository. Viaduct's new
