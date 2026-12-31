@@ -21,6 +21,8 @@ def main():
     session = Session(runtime, repo=Path(os.environ["AH_REVIEW_REPO"]))
     session.start("--theme", "viaduct", "--mode", "everyday")
     try:
+        session.msg("config-set", 'plugin_settings."after-hours/ambient-instrument".overview_layout',
+                    '"desktop_strip"')
         launch("kitty", "Overview origin window")
         launch("kitty", "Overview remaining window")
         until(lambda: len(inspect()[1]) == 2, "Synthetic Overview clients did not map")
