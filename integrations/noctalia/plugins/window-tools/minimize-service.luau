@@ -8,6 +8,7 @@ local MINIMIZED_WORKSPACE = "special:after-hours-minimized"
 local MAX_TITLE = 180
 local MAX_CLASS = 120
 local SAFETY_REFRESH_MS = 8000
+local IDLE_SAFETY_REFRESH_MS = 30000
 local state = { windows = {}, order = {}, origins = {}, busy = false, pending = nil,
   lastRefresh = 0, generation = 0, subscription = nil }
 
@@ -296,12 +297,16 @@ local function refresh()
             table.insert(nextOrder, address)
           end
         end
+        local pruned = false
         for address in pairs(state.origins) do
-          if not byAddress[address] then state.origins[address] = nil end
+          if not byAddress[address] then
+            state.origins[address] = nil
+            pruned = true
+          end
         end
+        if pruned then saveOrigins() end
         state.windows, state.order = nextWindows, nextOrder
         state.lastRefresh = noctalia.nowMs()
-        saveOrigins()
         publish()
       end
     end
@@ -545,7 +550,10 @@ noctalia.setUpdateInterval(1500)
 
 function update()
   local now = noctalia.nowMs()
-  if now - state.lastRefresh >= SAFETY_REFRESH_MS then refresh() end
+  -- Keep the short safety interval when there is state to recover or no event stream.
+  local idle = state.subscription ~= nil and #state.windows == 0 and next(state.origins) == nil
+  local interval = idle and IDLE_SAFETY_REFRESH_MS or SAFETY_REFRESH_MS
+  if now - state.lastRefresh >= interval then refresh() end
 end
 
 function onOutputsChanged() refresh() end
