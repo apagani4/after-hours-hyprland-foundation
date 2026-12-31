@@ -43,10 +43,8 @@ def main():
               "Window-tools did not retain the origin tied to PID/address")
         print(f"Overview minimized target: address={target['address']} pid={target['pid']} "
               f"origin={record['workspaceName']}; client-count={len(inspect()[1])}")
-        # At 1366x768 the centered Overview card places its first Restore
-        # button at this measured location. Input.move rechecks output and
-        # cursor geometry before each pointer click.
-        pointer.move(1056, 235)
+        # Click the first compact tray item at its reviewed 1366x768 position.
+        pointer.move(315, 304)
         pointer.click(client=next(c for c in inspect()[1]
                                   if c["address"] == target["address"]))
         until(lambda: next(client for client in inspect()[1] if client["address"] == target["address"])
