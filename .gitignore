@@ -1,4 +1,6 @@
 *.log
+*.tmp
+*.swp
 *.png
 *.jpg
 *.jpeg
@@ -8,8 +10,7 @@ __pycache__/
 !assets/backgrounds/*.png
 !assets/backgrounds/noctalia-creative/dusk.png
 !assets/backgrounds/noctalia-creative/*.jpg
-.env
-.env.local
+.env*
 config/personal/local*
 config/hardware/*.lua
 !config/hardware/*.example.lua

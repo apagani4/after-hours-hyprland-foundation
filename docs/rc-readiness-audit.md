@@ -48,8 +48,7 @@ artefactos exportados.
 - El arranque lee `hyprctl monitors -j`, transforma la geometría lógica y
   recorre las salidas detectadas (`scripts/noctalia-session.sh:525-532,
   824-852`). El modelo espacial agrupa y ordena monitores por geometría y nombre
-  (`workspace-model.luau:100-116`). Esas rutas no fijan DP-1/DP-3 como nombres
-  funcionales.
+  (`workspace-model.luau:100-116`). Esas rutas usan los nombres detectados.
 - Los modos `1366x768` y `1920x1080` en `tests/fixtures/` son fixtures
   reproducibles. Sirven para revisar layouts, escalas y etiquetas, pero no
   prueban todas las resoluciones, escalas, transformaciones o drivers.
@@ -151,8 +150,7 @@ en el flujo actual ni se revisó una superficie separada.
   base de publicación o migrar la rama requiere una decisión separada. No se
   publicó ni se hizo push.
 - Falta reproducir una instalación limpia fuera de CachyOS, cubrir otras
-  distribuciones, GPU, drivers y topologías reales. DP-1/DP-3 son nombres de
-  datos locales, no supuestos funcionales del portable; la prueba anidada no
+  distribuciones, GPU, drivers y topologías reales. Los nombres de conectores observados pertenecen al equipo de prueba; la prueba anidada no
   certifica VRR, frametimes ni juegos.
 - Las pruebas anidadas con `shell.lang=es` y locale `es_ES.utf8` muestran
   `Guía` y calendario en español. `Ambient Instrument` permanece como nombre

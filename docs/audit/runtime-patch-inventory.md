@@ -36,7 +36,7 @@ The Hyprbars README describes its separate build and safety boundaries.
 
 - The active shell scripts, Noctalia integrations and compositor configuration
   contain no literal personal home path, fixed NVIDIA selector, or mandatory
-  CachyOS selector. The `DP-1/DP-3` literal in `scripts/beta-stage.py:326` is a
+  CachyOS selector. The connector-name check in `scripts/beta-stage.py` is a
   doctor detection pattern. The hardware example uses placeholder output IDs.
   The CachyOS 5.6.0-2.1 extraction is the documented local recovery runtime.
   Clean-install portability on another distro requires its own test.
