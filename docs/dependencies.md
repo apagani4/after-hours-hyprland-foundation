@@ -46,7 +46,7 @@ artifact and is unsuitable for CPUs that do not meet that ISA level.
 - Waybar for recovery mode.
 - `pavucontrol` for the external audio mixer action.
 - `playerctl` is useful for external testing, but is not a runtime dependency;
-  the shell uses Quickshell's native MPRIS service.
+  the current shell uses Noctalia's MPRIS service. The historical shell uses Quickshell's MPRIS service.
 - `hyprpaper` for the optional original background helper. The helper also
   requires `jq` to order active monitors dynamically; it does not persist
   monitor names in the repository.

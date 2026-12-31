@@ -1,17 +1,21 @@
-# Publication handoff
+# Preparación de publicación en GitHub
 
-This document records the checks required before any owner-authorized GitHub
-publication. It does not create a repository, change a remote, select a public
-license, or publish commits.
+La creación de un remoto pertenece al flujo histórico. La preparación
+actual parte del remoto existente y de la rama
+`experiment/widget-catalog-and-compositions`, que contiene la integración
+Noctalia. Revisar la URL de push antes de interactuar con GitHub.
+El `main` local conserva la shell histórica de Quickshell.
 
-Before publication, inspect the configured remote and its destination directly
-in the target checkout. Do not infer the destination from the remote name, and
-do not assume that `main` contains the current Noctalia foundation: the local
-`main` history still contains the legacy Quickshell/Atlas shell. The owner must
-choose a publication base or authorize a migration separately.
+La [licencia MIT](../LICENSE) y los [avisos de terceros](../THIRD_PARTY_NOTICES.md)
+están versionados. El propietario aún debe resolver los recursos pendientes
+y decidir si publica el historial con sus metadatos Git o prepara una
+exportación limpia. También debe confirmar el titular y elegir la rama
+predeterminada. El cambio de visibilidad afecta al repositorio, incluidas
+otras ramas, tags y contenido ya alojado. Revisar ese material por separado.
 
-Publication remains blocked until the root license and third-party notices,
-asset provenance and distribution rights, source hygiene, reproducible clean
-installation, and supported-platform claims have been reviewed. An
-`informe.txt`, local preview evidence, build state, or private beta release
-must not be added as a substitute for that review.
+Antes de publicar, comprobar que el README renderiza en la rama elegida
+y que la descripción de compatibilidad se limita a lo probado. Los
+informes locales, las capturas de trabajo, los perfiles y las releases
+privadas se conservan fuera de Git. La
+[guía de visibilidad de GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)
+describe los efectos del cambio.

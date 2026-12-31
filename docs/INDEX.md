@@ -5,6 +5,7 @@
 - [Build and audit the Noctalia v5.6.0 runtime](development/noctalia-v5.6-runtime.md)
 - [Stage, start and roll back a private beta release](development/beta-stage.md)
 - [Review changes in an isolated nested compositor](development/nested-review.md)
+- [Manual gaming benchmark](development/gaming-benchmark.md)
 - [Dependencies and optional tools](dependencies.md)
 
 ## Architecture decisions
@@ -17,6 +18,10 @@
 
 ## Audits and evidence
 
+- [Pre-publication baseline](audit/pre-public-baseline.md)
+- [Runtime patch inventory](audit/runtime-patch-inventory.md)
+- [Nested idle comparison](audit/nested-idle-validation.md)
+- [Publication handoff](github.md)
 - [Private beta candidate review](audit/private-beta-candidate.md)
 - [Noctalia v5.6.0 source map](audit/noctalia-v5.6-source-map.md)
 - [Asset provenance records](../assets/README.md)

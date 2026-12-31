@@ -1,5 +1,11 @@
 # Auditoría de preparación para Beta pública / RC
 
+La preparación actual ya incluye [LICENSE](../LICENSE) y
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). Sigue pendiente la
+confirmación de derechos de varios medios y la decisión sobre los
+metadatos Git y la rama por defecto. Los apartados fechados conservan
+los resultados de sus respectivas revisiones.
+
 ## Alcance y método
 
 Lectura de la rama `experiment/foundation-noctalia` después de la fase 6
@@ -67,7 +73,7 @@ artefactos exportados.
 | --- | --- | --- |
 | Observatory | `assets/backgrounds/noctalia-creative/observatory.SOURCES.md` nombra NASA Earth Observatory / Black Marble 2016, registra URL, tres crops y una nota de dominio público sujeta a la guía de medios de NASA. | Revisar la guía de medios aplicable a redistribución, atribución, marcas y uso de NASA; conservar la fuente original y documentar el proceso/hash de cada crop. La nota local no sustituye una revisión de licencia para el paquete. |
 | Viaduct | `viaduct.SOURCES.md` dice que la ilustración es ficticia, generada con la herramienta de imagen incorporada de OpenAI, describe el prompt y declara que no se suministró referencia externa. | Registrar fecha/herramienta y hash del original/crop si están disponibles; revisar términos de uso pertinentes para redistribución y confirmar que no hay assets de terceros incorporados. El documento no concede ni afirma una licencia de terceros. |
-| Repositorio completo | No hay un archivo raíz `LICENSE`/`COPYING`/`NOTICE` en el checkout. | Elegir y revisar una licencia raíz y tratar separadamente código, wallpapers, fuentes, iconos y assets generados. No inferir que el permiso de una imagen cubre el resto del repositorio. |
+| Repositorio completo | MIT raíz y avisos de terceros versionados en la preparación actual. | Confirmar titular y revisar por separado recursos pendientes e historial. |
 
 No se emite una conclusión legal en esta auditoría. No se cambiaron los archivos
 de procedencia ni se añadió una licencia raíz.
@@ -139,11 +145,9 @@ en el flujo actual ni se revisó una superficie separada.
 
 ### Bloqueantes y pendientes hacia Beta pública
 
-- No existe `LICENSE` raíz ni `THIRD_PARTY_NOTICES.md` versionado. El
-  propietario debe escoger y revisar la licencia raíz; hay que separar código,
-  fuentes, iconos, wallpapers y assets generados. Los registros de Dusk,
-  Observatory/NASA y Viaduct no sustituyen esa revisión de redistribución,
-  atribución y marcas.
+- La preparación actual resolvió la ausencia de licencia raíz y avisos.
+  La decisión de redistribución para Dusk, Observatory/NASA, Viaduct y sus
+  capturas sigue pendiente.
 - El `main` local sigue en `d2a7b37` y contiene rutas heredadas de
   Quickshell/Atlas (`scripts/desktop-action.sh`, `install.sh`, `rollback.sh`,
   `shell-mode.sh`). No es antecesor de `experiment/restyle-phase2`; elegir una
