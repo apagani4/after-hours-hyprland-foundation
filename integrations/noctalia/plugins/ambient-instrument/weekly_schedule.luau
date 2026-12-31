@@ -34,7 +34,7 @@ function update()
   local rows = {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({ name = "calendar-time", size = 17, color = "primary" }),
-      ui.label({ text = tr("schedule_title"), fontSize = 13, fontWeight = "bold", minWidth = 140, maxLines = 1, flexGrow = 1 }),
+      ui.label({ text = tr("schedule_title"), fontSize = 13, fontWeight = "bold", maxLines = 1, flexGrow = 1 }),
       ui.button({ glyph = "edit", tooltip = tr("edit_schedule"), variant = "ghost", controlSize = "sm",
         onClick = function() noctalia.togglePanel("after-hours/ambient-instrument:weekly_schedule_panel") end }),
     }),
