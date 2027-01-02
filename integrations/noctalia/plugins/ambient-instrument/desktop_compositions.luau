@@ -6,6 +6,8 @@ local grid = require("./widget_grid.luau")
 local function tr(key) return noctalia.tr("compositions." .. key) end
 local profile = noctalia.pluginDataDir()
 local journalPath = profile and (profile .. "/desktop-composition-transaction.json") or nil
+local MAX_JOURNAL_BYTES = 65536
+local MAX_JOURNAL_STEPS = 160
 local busy, notice, choice = false, nil, ""
 local widgetRows, outputRows = {}, {}
 
@@ -147,9 +149,9 @@ local function activeOutput(widget)
 end
 
 local function persist(path, value)
-  if not path then return false end
+  if not path or #value.steps > MAX_JOURNAL_STEPS then return false end
   local encoded = noctalia.json.encode(value)
-  if type(encoded) ~= "string" or #encoded > 65536 then return false end
+  if type(encoded) ~= "string" or #encoded > MAX_JOURNAL_BYTES then return false end
   local pending = path .. ".new"
   if not noctalia.writeFile(pending, encoded) then return false end
   return noctalia.renameFile(pending, path) == true
@@ -158,11 +160,11 @@ end
 local function loadJournal()
   if not journalPath then return nil end
   local data = noctalia.readFile(journalPath)
-  if not data or #data > 32768 then return nil end
+  if not data or #data > MAX_JOURNAL_BYTES then return nil end
   local record = noctalia.json.decode(data)
   if type(record) ~= "table" or record.version ~= 1
       or (record.phase ~= "applying" and record.phase ~= "applied")
-      or type(record.steps) ~= "table" or #record.steps > 160 then return nil end
+      or type(record.steps) ~= "table" or #record.steps > MAX_JOURNAL_STEPS then return nil end
   for _, step in ipairs(record.steps) do
     if type(step) ~= "table" or not safePath(step.path) or type(step.before) ~= type(step.after)
         or tomlValue(step.before) == nil or tomlValue(step.after) == nil then return nil end
