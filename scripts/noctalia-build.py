@@ -112,7 +112,13 @@ def main():
     parser.add_argument("-j", "--jobs", type=int, default=3)
     parser.add_argument("--write-manifest", type=Path,
                         help="write the audited identity JSON outside the checkout")
+    parser.add_argument("--read-only", action="store_true",
+                        help="audit without writing a companion manifest")
     args = parser.parse_args()
+    require(not args.read_only or (args.action == "audit" and not args.write_manifest),
+            "--read-only requires audit without --write-manifest")
+    if args.read_only:
+        os.environ["GIT_OPTIONAL_LOCKS"] = "0"
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", args.name) and args.jobs > 0, "Invalid name or jobs")
     dev = args.dev.resolve()
     require(not dev.is_relative_to(REPO), "Keep builds outside After Hours")
@@ -123,7 +129,7 @@ def main():
             "Patch gap or duplicate number")
     if args.action == "audit":
         require(git(src, "rev-parse", "HEAD").decode().strip() == TAG, "Unexpected source revision")
-        with tempfile.TemporaryDirectory(dir=dev) as tmp:
+        with tempfile.TemporaryDirectory(dir=None if args.read_only else dev) as tmp:
             expected = replay(base, Path(tmp) / "control", patches, temporary=True)
     else:
         require(not build.exists(), "Existing build directory")
@@ -147,7 +153,8 @@ def main():
     # `scripts/after-hours.py stage` consumes this exact companion file. Keep
     # the audited provenance with the build so staging never depends on a
     # separately remembered --write-manifest path or a manual copy.
-    write_manifest(build / "after-hours-manifest.json", result)
+    if not args.read_only:
+        write_manifest(build / "after-hours-manifest.json", result)
     if args.write_manifest:
         destination = args.write_manifest.expanduser().resolve()
         require(not destination.is_relative_to(REPO), "Keep generated manifests outside After Hours")

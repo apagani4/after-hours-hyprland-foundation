@@ -182,3 +182,27 @@ Se dejó staged la candidata `21a192a11ecb-432f3217a5d3` en el prefijo privado
 de releases, sin seleccionarla ni iniciar sesión. `Current`/`Previous` se
 mantuvieron intactos y el perfil personal continúa `stopped`, sin registros de
 recuperación. No se clasifica nada como `Accepted`.
+
+## Consolidación sobre `1a960ab` · 2027-01-02
+
+| Área | Estado y evidencia |
+| --- | --- |
+| Sesión y releases | **Functional** en pruebas aisladas. `fd19725` cubre diagnóstico de recuperación e inodos especiales. `1a960ab` acepta exactamente un sufijo ` (deleted)` en el ejecutable Hyprland. `after-hours.py` delega al gestor, que distingue inicio, restauración y recuperación y compara el inventario y los hashes del manifiesto con la revisión de destino antes de stage. 0020 conserva el XDG del llamante en lanzamientos nativos. Se mantiene la decisión de no migrar diarios activos entre releases. |
+| STUDIO y Composiciones | **Functional** en pruebas aisladas. STUDIO registra apply/undo e identifica cambios externos. Composiciones opera sobre instancias existentes, guía al editor nativo cuando faltan widgets y mantiene Apply inactivo sin cambios aplicables. Se unificaron los límites de lectura y escritura del diario (64 KiB y 160 operaciones) y se verificó la restauración de un diario interrumpido sintético de 40 KiB a 931×511. Falta cobertura exhaustiva de fallos de persistencia e interrupciones simultáneas. |
+| Preferencias Tanda 1 y 2 | **Functional** para aceleración `adaptive/flat`, desplazamiento, XKB, delay/rate de repetición, Num Lock y foco en fullscreen. El inventario de atajos es de lectura. Los atajos portables concretos tienen handles reversibles, incluida la prueba optativa de Alt+Tab. Queda abierta la edición general de atajos. VRR muestra el estado observado por salida. Falta conocer la regla configurada por monitor para ofrecer reversión segura. Véase [ADR 0086](decisions/0086-compositor-preferences-phase3.md). |
+| Español | Los tres plugins locales tienen paridad de claves (572, 12 y 59). El catálogo fijado de Noctalia tiene 18 claves `launcher.browser.*` sin ES, correspondientes a 14 textos ingleses distintos de la revisión histórica. Son recursos nativos en `assets/translations/es.json`, con consumidores en `src/shell/launcher/launcher_panel.cpp:1630`. Completar la traducción requiere cambiar los recursos del runtime y empaquetarlos. |
+| Apps y portabilidad | **Functional** para el alcance validado en CachyOS. Los fragmentos Kitty por apariencia son optativos y acotados al nuevo terminal de la Guía. Dolphin conserva su tema Qt del entorno. La comparación de hardware y distro sigue abierta. Los ejemplos de hardware y los tamaños sintéticos de prueba no son selectores de producción. |
+| A1.3 y A2 | A1.3 quedó **Functional** en las tres variantes sintéticas desde [ADR 0084](decisions/0084-a13-dock-input-region-commit.md). A2 conserva la supresión del OSD LockKeys en fullscreen/Gaming de 0018. La política de capas del equipo, fullscreen real y comportamiento con el segundo monitor requieren prueba física. Véase [protocolo de gaming](development/gaming-benchmark.md). |
+| Alt+Tab breve | **Experimental**. Sigue pendiente confirmar tap breve y transferencia de foco en el runtime exacto. Los puntos a contrastar son `scripts/noctalia-session.sh:285–287` y `:425–434` (ruta inicial frente a reaplicación), y `src/shell/switcher/window_switcher_shortcut_state.h:27–30,58–71` en la base fijada (Alt puede soltarse antes de que llegue el foco). Reproducir ambos recorridos antes de decidir si basta el comando de apertura o requiere ajuste nativo. |
+
+### Auditoría de procedencia
+
+`scripts/noctalia-build.py audit phase1-xdg-app-launch-79218f6 --read-only`
+reproduce los 20 parches en un directorio temporal y compara la fuente, los
+recursos y el binario existente. No escribe el manifiesto del build.
+Verificado sobre upstream `a5444b9`, diff de fuente
+`09a935fce967487b506e6a8b8b987deb26cb91ad708b7082f4bf988bc5e7ae4b`
+y binario SHA-256
+`432f3217a5d3c6e902a994bde0e7ec9ab64760804f691ccb2bd4fbc9b8338066`.
+No se recompiló. El [estado pre-público](audit/pre-public-verification.md)
+mantiene abiertos activos, historial e instalación portable.
