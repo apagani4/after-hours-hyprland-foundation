@@ -1,9 +1,10 @@
-"""Check recovery diagnostics with synthetic profile records only."""
+"""Check recovery diagnostics and executable names with synthetic inputs."""
 import importlib.util
 import json
 import os
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -18,6 +19,23 @@ def load_module(name, path):
 
 manager = load_module("after_hours_beta_stage", REPO / "scripts/beta-stage.py")
 guard = load_module("after_hours_session_guard", REPO / "scripts/session-guard.py")
+
+proc = Path("/proc/12345")
+for target, expected in (
+    ("/usr/bin/Hyprland", True),
+    ("/usr/bin/Hyprland (deleted)", True),
+    ("/usr/bin/hyprland (deleted)", True),
+    ("/usr/bin/kitty (deleted)", False),
+    ("/usr/bin/Hyprland-wrapper (deleted)", False),
+    ("/usr/bin/Hyprland (deleted) (deleted)", False),
+):
+    with patch.object(guard.os, "readlink", return_value=target) as readlink:
+        assert guard.compositor_executable(proc) is expected, target
+        readlink.assert_called_once_with(proc / "exe")
+
+for error in (FileNotFoundError, ProcessLookupError, PermissionError):
+    with patch.object(guard.os, "readlink", side_effect=error):
+        assert guard.compositor_executable(proc) is False, error.__name__
 
 with tempfile.TemporaryDirectory(prefix="after-hours-recovery-message-") as temporary:
     profile = Path(temporary) / "profile"
@@ -73,4 +91,4 @@ with tempfile.TemporaryDirectory(prefix="after-hours-recovery-message-") as temp
     else:
         raise AssertionError("A foreign compositor record was accepted")
 
-print("PASS start/update recovery messages and foreign-compositor recovery hint")
+print("PASS compositor executable names, start/update recovery messages and foreign-compositor recovery hint")

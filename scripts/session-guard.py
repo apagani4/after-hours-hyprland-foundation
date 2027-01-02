@@ -83,7 +83,8 @@ def compositor_socket(values=None):
 
 def compositor_executable(proc):
     try:
-        return Path(os.readlink(proc / "exe")).name.casefold() == "hyprland"
+        target = os.readlink(proc / "exe").removesuffix(" (deleted)")
+        return Path(target).name.casefold() == "hyprland"
     except (FileNotFoundError, ProcessLookupError, PermissionError):
         return False
 
