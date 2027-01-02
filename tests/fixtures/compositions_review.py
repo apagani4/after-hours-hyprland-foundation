@@ -1,4 +1,5 @@
 """Review composition state and geometry on isolated synthetic output sizes."""
+import json
 from pathlib import Path
 import sys
 import time
@@ -90,6 +91,23 @@ def main():
         until(lambda: effective_widgets(widgets()) == effective_widgets(original),
               "Undo did not restore effective native settings")
         capture(evidence / f"{width}x{height}-undo-restored.png")
+        if (width, height) == (931, 511):
+            pointer.key(1)
+            until(lambda: not session.status().get("panelOpen"), "Composition panel did not close")
+            widget_id = next(key for key, value in original.items() if value["type"] == "calendar")
+            setting = f"desktop_widgets.widget.{widget_id}.enabled"
+            session.msg("config-set", setting, "false")
+            journal = (session.state / "state/noctalia/plugins/data/after-hours/ambient-instrument"
+                       / "desktop-composition-transaction.json")
+            transaction = {"version": 1, "phase": "applying", "steps": [
+                {"path": setting, "before": True, "after": False},
+            ]}
+            # Valid JSON at a size the writer accepts and the old reader rejected.
+            journal.write_text(json.dumps(transaction).ljust(40 * 1024))
+            session.panel("desktop_compositions")
+            until(lambda: widgets()[widget_id].get("enabled", True) and not journal.exists(),
+                  "An interrupted composition with a 40 KiB journal did not recover")
+            capture(evidence / "931x511-interrupted-journal-recovered.png")
         print(f"PASS compositions {width}x{height}: panel within output, applied/draft/missing/undo states verified")
     finally:
         if session.process and session.process.poll() is None:
